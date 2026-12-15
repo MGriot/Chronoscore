@@ -25,6 +25,7 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 - **Screen readers:** each seat reads as one line with Add, Subtract, Enter a value and Edit actions; controls carry their roles, states and headings.
 - Commander preset counts commander casts for the tax.
 - Release workflow, changelog, contributing guide, issue templates and store listing text.
+- Chronoscore is now licensed under GPL-3.0-or-later.
 
 ### Changed
 

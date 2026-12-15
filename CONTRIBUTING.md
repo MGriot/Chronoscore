@@ -36,6 +36,10 @@ Everything shared lives in `composeApp/src/commonMain/kotlin/io/chronoscore/`.
 - **Line endings.** Source files use CRLF in the working tree; `.gitattributes` and `core.autocrlf` keep the repository consistent.
 - **No network.** The Android app has no `INTERNET` permission. Changes that need one won't be merged.
 
+## License
+
+Chronoscore is licensed under `GPL-3.0-or-later` (see `LICENSE`). By opening a pull request you agree that your contribution is licensed the same way.
+
 ## Commits and pull requests
 
 Write commit subjects in the imperative and in plain words ("Darts legs and sets with stats"), with a short body listing what changed. Keep one topic per pull request. CI runs the tests and an Android release build on every push; a red build blocks the merge.

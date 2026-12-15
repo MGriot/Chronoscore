@@ -198,6 +198,10 @@ Other folders:
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised, what a change needs and how releases are made, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Store listing text and screenshots live in `fastlane/metadata/android/` (English and Italian).
 
+## License
+
+Chronoscore is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License or (at your option) any later version (`GPL-3.0-or-later`). It comes without any warranty.
+
 ## Credits
 
 Fonts: [Inter and Inter Tight](https://github.com/rsms/inter), SIL Open Font License 1.1 (see `docs/licenses/Inter-OFL.txt`).
