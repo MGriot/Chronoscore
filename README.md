@@ -194,6 +194,10 @@ Other folders:
 | `docs/ui-kit/` | The Chronoscore UI Kit the interface follows |
 | `tools/` | Icon and documentation image generators |
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised, what a change needs and how releases are made, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Store listing text and screenshots live in `fastlane/metadata/android/` (English and Italian).
+
 ## Credits
 
 Fonts: [Inter and Inter Tight](https://github.com/rsms/inter), SIL Open Font License 1.1 (see `docs/licenses/Inter-OFL.txt`).

@@ -1,0 +1,30 @@
+Chronoscore keeps score for the games you play at the table. One phone or tablet in the middle shows every seat, each turned toward its player, and you count by tapping: the left half of a seat takes one off, the right half adds one, and holding repeats.
+
+<b>Built for the table</b>
+• 1 to 8 seats, each turned toward its player (in 30° steps), in a neutral or coloured style
+• Counters per seat (Poison, Energy, VP…), a keypad that takes equations, and Edit all seats in one step
+• Match log by round with undo and redo; tap any entry to correct it
+• Dice up to d1000, a coin, a first-player picker and a turn-order shuffle
+
+<b>Turns and time</b>
+• Turn tracker, passing the deal, match clock, seat timers and turn limits
+• Timer mode: a chess clock for up to 8 seats, with increment or delay
+
+<b>Games with their own scoring</b>
+• Darts: X01 with double out, Cricket, Around the Clock and Shanghai, legs and sets, averages and checkout rate
+• Tennis, padel, table tennis, badminton, volleyball: point by point, with deuce or the golden point, tie-breaks and the serve
+• Ten-pin bowling, frame by frame with strikes and spares
+• Score sheets: Yahtzee, 7 Wonders, or your own categories
+• Round sheet with calculators for Scopa, Scopone, Briscola, Burraco, Scala 40 and bocce
+• Magic: The Gathering extras: commander damage, Monarch, Initiative, Day/Night
+• Teams, win rules, result rules and presets for dozens of games
+
+<b>After the match</b>
+• Saved matches by game, players and stats, head to head and records, a score-by-round chart
+• Share the result as a picture or text
+• Backups to a file you keep, and CSV export
+
+<b>Private by design</b>
+Chronoscore has no internet permission, no ads and no accounts. Everything stays on your device.
+
+Works with TalkBack: every seat reads its name, score and turn, with actions to add, subtract or enter a value.

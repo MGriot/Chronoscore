@@ -1,0 +1,4 @@
+• Cricket keypad shows only the numbers that score, so every mark stays in view
+• Long names fit on slanted seats, and every counter stays visible
+• Better contrast in the Colored style and the Light theme
+• One result picker in the seat editor: Auto, Winner or Out

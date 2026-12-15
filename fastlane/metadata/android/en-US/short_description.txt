@@ -1,0 +1,1 @@
+Offline scorekeeper for board, card, darts and table games: up to 8 seats.
