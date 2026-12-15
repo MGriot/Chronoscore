@@ -14,6 +14,7 @@
     <string name="all">Tutti</string>
     <string name="all_games">Tutti i giochi</string>
     <string name="all_seats">Tutti i posti</string>
+    <string name="allow_bluetooth">Consenti</string>
     <string name="angle">Angolo %1$s°</string>
     <string name="appearance">Aspetto</string>
     <string name="apply">Applica</string>
@@ -200,12 +201,18 @@
     <string name="increment">Incremento</string>
     <string name="increment_note">Ogni posto guadagna il bonus dopo ogni turno finito in tempo.</string>
     <string name="initiative">Iniziativa</string>
+    <string name="invite_advertise_failed">Il Bluetooth non è partito. Spegnilo e riaccendilo, poi riprova.</string>
+    <string name="invite_bluetooth_off">Il Bluetooth è spento.</string>
     <string name="invite_help">Solo i dispositivi di questa rete raggiungono il tavolo, e solo mentre ospiti. La pagina non si apre? Il Wi-Fi di hotel e uffici spesso tiene separati i dispositivi: attiva invece l'hotspot di questo dispositivo. Su un computer, consenti Chronoscore nel firewall.</string>
+    <string name="invite_help_bluetooth">La pagina si apre dal sito di Chronoscore, quindi ai telefoni degli ospiti servono dati mobili o Wi-Fi solo per questo; poi i punteggi passano solo via Bluetooth. Restate entro una decina di metri. Il collegamento Bluetooth non è cifrato.</string>
+    <string name="invite_needs_permission">Per ospitare via Bluetooth, Chronoscore ha bisogno del permesso Dispositivi nelle vicinanze. Se la richiesta non compare, consentilo in Impostazioni › App › Chronoscore › Autorizzazioni.</string>
+    <string name="invite_no_bluetooth">Questo dispositivo non può ospitare via Bluetooth. Usa il Wi-Fi.</string>
     <string name="invite_no_network">Nessuna rete Wi-Fi né hotspot. Collega questo dispositivo al Wi-Fi o attiva il suo hotspot, poi riprova.</string>
     <string name="invite_no_port">Impossibile aprire il tavolo: un'altra app sta usando la connessione. Riprova.</string>
     <string name="invite_players">Invita giocatori</string>
     <string name="invite_qr_description">Codice QR per entrare in questo tavolo</string>
     <string name="invite_scan">Gli ospiti lo inquadrano con la fotocamera del telefono e il tavolo si apre nel browser, senza app. Devono essere sulla stessa rete Wi-Fi di questo dispositivo, o sul suo hotspot.</string>
+    <string name="invite_scan_bluetooth">Gli ospiti lo inquadrano con la fotocamera del telefono, toccano Connetti e scelgono questo dispositivo nell'elenco. Funziona con Chrome, Edge o Samsung Internet su Android e sui computer. Non su iPhone: per gli iPhone usa il Wi-Fi.</string>
     <string name="invite_starting">Apertura del tavolo…</string>
     <string name="keep_screen_on">Tieni lo schermo acceso</string>
     <string name="keep_screen_on_note">Mentre si gioca una partita. Menu, impostazioni e una partita finita lasciano andare lo schermo in standby come al solito.</string>
@@ -470,6 +477,7 @@
     <string name="short_poison">VEL</string>
     <string name="short_treasure">TES</string>
     <string name="show_counter">Mostra %1$s sul tavolo</string>
+    <string name="shown_as">Compare come: %1$s</string>
     <string name="side_wins">%1$s vince</string>
     <string name="spare_pins">Spare, %1$s</string>
     <string name="speech_add">Aggiungi %1$s</string>
@@ -580,10 +588,13 @@
     <string name="total">Totale</string>
     <string name="total_caps">TOTALE</string>
     <string name="total_speech">totale %1$s</string>
+    <string name="transport_bluetooth">Bluetooth</string>
+    <string name="transport_wifi">Wi-Fi</string>
     <string name="try_again">Riprova</string>
     <string name="turn_deals_caps">TURNO · DISTRIB.</string>
     <string name="turn_limit">Limite di turno</string>
     <string name="turn_limit_note">I timer dei posti e il limite di turno richiedono i turni attivi.</string>
+    <string name="turn_on_bluetooth">Accendi il Bluetooth</string>
     <string name="turn_order">Ordine di turno</string>
     <string name="turn_order_result">Ordine di turno → %1$s</string>
     <string name="turn_tracker">Turni</string>
@@ -599,6 +610,8 @@
     <string name="update_preset">Aggiorna "%1$s"</string>
     <string name="updated_preset">Preset "%1$s" aggiornato</string>
     <string name="upper_sum">Somma superiore</string>
+    <string name="use_bluetooth">Usa il Bluetooth</string>
+    <string name="use_wifi">Usa il Wi-Fi</string>
     <string name="vibrate_note">Un breve tocco per ogni cambio di punteggio, freccetta e turno, così puoi contare senza guardare. Segue l'impostazione di vibrazione al tocco del telefono.</string>
     <string name="vibrate_on_taps">Vibra ai tocchi</string>
     <string name="visit_caps">VISITA</string>

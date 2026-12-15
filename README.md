@@ -53,10 +53,10 @@ New in 1.1. Each of these is optional and set per match:
 - **Magic: The Gathering extras:** per-opponent commander damage, Monarch, Initiative and Day/Night.
 - **Players & stats:** saved players and their wins, win rate, averages and time on turns.
 - **Backups:** export and import everything as a JSON file, or a match as CSV, through the system file picker.
-- **Party table:** Invite players shows a QR code; guests on the same Wi-Fi (or the host's hotspot) open the table in their phone's browser, no app needed, and watch or keep their own seat's score. See [docs/multi-device.md](docs/multi-device.md).
+- **Party table:** Invite players shows a QR code; guests on the same Wi-Fi (or the host's hotspot) open the table in their phone's browser, no app needed, and watch or keep their own seat's score. An Android host can use Bluetooth instead, for guests with Chrome, Edge or Samsung Internet. See [docs/multi-device.md](docs/multi-device.md).
 - **Private:**
   - No ads, accounts or tracking, and no server anywhere.
-  - The Android app holds the `INTERNET` permission only for the party table: nothing listens unless you host, and then only devices on your network can reach it. Cloud backup is off.
+  - The Android app holds the `INTERNET` and Bluetooth permissions only for the party table: nothing listens or advertises unless you host, and then only devices on your network or in Bluetooth range can reach it. Cloud backup is off.
   - Data lives only in a local SQLite database.
 
 New in 1.2:

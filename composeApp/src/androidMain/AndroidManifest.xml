@@ -8,6 +8,15 @@
       talks to no server on the internet. See docs/multi-device.md.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      Only for hosting a party table over Bluetooth: advertise the table and take guests'
+      connections. Asked for (Nearby devices) when the host picks Bluetooth; no location use.
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- Not needed: strip it if a library merges it in. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 

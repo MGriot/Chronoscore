@@ -1,8 +1,14 @@
 <!doctype html>
-<!-- Chronoscore guest page: served by the host on the local network. See docs/multi-device.md. -->
+<!--
+  Chronoscore guest page. Over Wi-Fi the host serves it on the local network (#k=key); for
+  Bluetooth it is published on the project's site (#r=room&k=key), because Web Bluetooth needs
+  HTTPS. See docs/multi-device.md.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0b0c">
@@ -11,6 +17,7 @@
 <style>
   :root { --bg:#0b0b0c; --surface:#18181b; --raised:#222226; --outline:#2e2e33; --text:#fafafa; --muted:#a1a1aa; --accent:#fafafa; }
   * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
   html, body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
   body { padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
   header { display:flex; align-items:center; gap:10px; padding:16px 0 12px; border-bottom:1px solid var(--outline); margin-bottom:16px; }
@@ -57,6 +64,7 @@
   ul.table .pts { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
   .message { text-align:center; padding:48px 8px; color:var(--muted); }
   .message p { color:var(--text); font-size:18px; margin:0 0 18px; }
+  .message p.hint { color:var(--muted); font-size:15px; }
   #toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--text); color:#0b0b0c; padding:10px 16px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90vw; }
   #toast.show { opacity:1; }
 </style>
@@ -84,6 +92,11 @@ const EN = {
   endTurn: 'End turn', changeSeat: 'Change seat', minus: 'Take away', plus: 'Add', newValue: 'New value',
   you: 'you', winner: 'Winner', out: 'out', seatTaken: 'Someone else took that seat.', notSent: "Didn't go through. Try again.",
   retry: 'Join again', reconnecting: 'Reconnecting…', online: 'Live',
+  btTitle: 'Join over Bluetooth', btHelp: "Tap Connect, then pick the host's device in the list.", connect: 'Connect',
+  connecting: 'Connecting…', notFound: 'No table found nearby. Move closer to the host, check that Bluetooth is on, and try again.',
+  btUnsupported: "This browser can't use Bluetooth. Open the page in Chrome, Edge or Samsung Internet, or ask the host to switch to Wi-Fi.",
+  btIphone: "iPhone browsers can't use Bluetooth. Ask the host to switch to Wi-Fi.",
+  btLost: 'Lost the table. Move closer to the host and connect again.', btRetry: 'Connect again',
 };
 const IT = {
   joining: 'Ingresso al tavolo…', noKey: 'Apri questa pagina inquadrando il codice QR sul dispositivo che ospita.',
@@ -97,6 +110,11 @@ const IT = {
   endTurn: 'Fine turno', changeSeat: 'Cambia posto', minus: 'Togli', plus: 'Aggiungi', newValue: 'Nuovo valore',
   you: 'tu', winner: 'Vince', out: 'fuori', seatTaken: 'Quel posto è già occupato.', notSent: 'Non è arrivato. Riprova.',
   retry: 'Rientra', reconnecting: 'Riconnessione…', online: 'In diretta',
+  btTitle: 'Entra via Bluetooth', btHelp: "Tocca Connetti, poi scegli il dispositivo di chi ospita nell'elenco.", connect: 'Connetti',
+  connecting: 'Connessione…', notFound: 'Nessun tavolo qui vicino. Avvicinati a chi ospita, controlla che il Bluetooth sia acceso e riprova.',
+  btUnsupported: 'Questo browser non può usare il Bluetooth. Apri la pagina con Chrome, Edge o Samsung Internet, o chiedi a chi ospita di passare al Wi-Fi.',
+  btIphone: 'I browser di iPhone non possono usare il Bluetooth: chiedi a chi ospita di passare al Wi-Fi.',
+  btLost: 'Tavolo perso. Avvicinati a chi ospita e riconnettiti.', btRetry: 'Riconnetti',
 };
 const lang = (navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en';
 const T = lang === 'it' ? IT : EN;
@@ -110,6 +128,7 @@ function shown(name) {
 }
 const fmt = (s, a) => s.replace('%1', a);
 const safeColor = c => /^#[0-9a-fA-F]{6}$/.test(c) ? c : '#71717a';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // Every text goes in as a text node, never as HTML: names come from other people's phones.
 function el(tag, attrs, ...kids) {
@@ -125,22 +144,18 @@ function el(tag, attrs, ...kids) {
   return e;
 }
 
-const key = new URLSearchParams(location.hash.slice(1)).get('k');
+const params = new URLSearchParams(location.hash.slice(1));
+const key = params.get('k');
+const roomId = /^[0-9a-f]{8}$/.test(params.get('r') || '') ? params.get('r') : null;
 const tokenKey = 'chronoscore-token:' + key;
 let token = sessionStorage.getItem(tokenKey);
-let data = null, message = null, stream = null, choosing = false, watching = false, toastTimer = 0;
+let data = null, message = null, choosing = false, watching = false, toastTimer = 0;
 const app = document.getElementById('app');
 
-async function post(path, body) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  let j = {};
-  try { j = await r.json(); } catch (_) {}
-  if (!r.ok) { const e = new Error(j.error || String(r.status)); e.code = j.error; e.status = r.status; throw e; }
-  return j;
-}
-
-function say(text, retry) { message = { text, retry }; data = null; render(); }
+function say(text, retry, hint) { message = { text, retry, hint }; data = null; render(); }
 function forget() { token = null; sessionStorage.removeItem(tokenKey); }
+function remember(t) { token = t; sessionStorage.setItem(tokenKey, t); }
+function myName() { return localStorage.getItem('chronoscore-name') || ''; }
 function toast(text) {
   const t = document.getElementById('toast');
   t.textContent = text; t.classList.add('show');
@@ -151,42 +166,144 @@ function online(on) {
   s.hidden = false; s.classList.toggle('off', !on);
   document.getElementById('statusText').textContent = on ? T.online : T.reconnecting;
 }
+function showTable(update) { data = update; message = null; online(true); render(); }
+function joinRefused(code) { forget(); say({ locked: T.locked, full: T.full, wrong_key: T.wrongKey }[code] || T.cantReach, true); }
+function goodbye(reason) { forget(); say(reason === 'removed' ? T.removed : T.closed, reason !== 'removed'); }
+function refusedChange(code) { toast(code === 'seat_taken' ? T.seatTaken : T.notSent); }
 
-async function join() {
-  if (!key) return say(T.noKey, false);
-  say(T.joining, false);
-  try {
-    const r = await post('/api/join', { key, name: localStorage.getItem('chronoscore-name') || '' });
-    token = r.token;
-    sessionStorage.setItem(tokenKey, token);
-    listen();
-  } catch (e) {
-    say({ locked: T.locked, full: T.full, wrong_key: T.wrongKey }[e.code] || T.cantReach, true);
-  }
-}
+// ---- Over Wi-Fi: requests to the host, updates as server-sent events. ----
+const wifi = {
+  stream: null,
+  async post(path, body) {
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let j = {};
+    try { j = await r.json(); } catch (_) {}
+    if (!r.ok) { const e = new Error(j.error || String(r.status)); e.code = j.error; e.status = r.status; throw e; }
+    return j;
+  },
+  start() { if (token) wifi.listen(); else wifi.join(); },
+  async join() {
+    if (!key) return say(T.noKey, false);
+    say(T.joining, false);
+    try {
+      remember((await wifi.post('/api/join', { key, name: myName() })).token);
+      wifi.listen();
+    } catch (e) {
+      joinRefused(e.code);
+    }
+  },
+  listen() {
+    if (wifi.stream) wifi.stream.close();
+    const stream = wifi.stream = new EventSource('/api/events?token=' + encodeURIComponent(token));
+    stream.addEventListener('table', ev => showTable(JSON.parse(ev.data)));
+    stream.addEventListener('bye', ev => { stream.close(); wifi.stream = null; goodbye(JSON.parse(ev.data).reason); });
+    stream.onerror = () => {
+      online(false);
+      // The browser retries a dropped stream by itself. A refused one (the host no longer knows
+      // this guest) closes for good: join again.
+      if (stream.readyState === EventSource.CLOSED) { wifi.stream = null; forget(); setTimeout(wifi.join, 1500); }
+    };
+  },
+  claim(seat, name) { return wifi.post('/api/claim', { token, seat, name }); },
+  act(command) {
+    wifi.post('/api/act', { token, command }).catch(e => {
+      if (e.status === 410) { forget(); wifi.join(); } else refusedChange(e.code);
+    });
+  },
+};
 
-function listen() {
-  if (stream) stream.close();
-  stream = new EventSource('/api/events?token=' + encodeURIComponent(token));
-  stream.addEventListener('table', ev => { data = JSON.parse(ev.data); message = null; online(true); render(); });
-  stream.addEventListener('bye', ev => {
-    stream.close(); stream = null; forget();
-    const why = JSON.parse(ev.data).reason;
-    say(why === 'removed' ? T.removed : T.closed, why !== 'removed');
-  });
-  stream.onerror = () => {
+// ---- Over Bluetooth: one message stream each way, cut into frames (see Frames in Link.kt). ----
+const SERVICE = roomId ? roomId + '-6368-726f-6e6f-73636f726521' : null;
+const TO_HOST = 'c5c00001-6368-726f-6e6f-73636f726521';
+const TO_GUEST = 'c5c00002-6368-726f-6e6f-73636f726521';
+const LAST = 1, DEFLATED = 2, FRAME = 512, MAX_MESSAGE = 65536;
+const bt = {
+  device: null, toHost: null, outbox: Promise.resolve(), inbox: Promise.resolve(), parts: [], size: 0, leaving: false,
+  start() {
+    if (!key) return say(T.noKey, false);
+    if (!navigator.bluetooth) return say(/iPhone|iPad|iPod/.test(navigator.userAgent) ? T.btIphone : T.btUnsupported, false);
+    message = { text: T.btTitle, hint: T.btHelp, retry: true, label: T.connect }; render();
+  },
+  // Picking the host needs a tap: the browser shows its list only then.
+  async connect() {
+    try {
+      bt.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+      bt.device.addEventListener('gattserverdisconnected', bt.dropped);
+    } catch (e) {
+      message = { text: T.btTitle, hint: T.notFound, retry: true, label: T.connect }; render();
+      return;
+    }
+    say(T.connecting, false);
+    try { await bt.open(); } catch (_) { say(T.btLost, true); }
+  },
+  async open() {
+    bt.leaving = false; bt.parts = []; bt.size = 0;
+    const server = await bt.device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE);
+    bt.toHost = await service.getCharacteristic(TO_HOST);
+    const toGuest = await service.getCharacteristic(TO_GUEST);
+    // One shared handler: adding it again after a reconnect can't double the frames.
+    toGuest.addEventListener('characteristicvaluechanged', bt.heard);
+    await toGuest.startNotifications();
+    await bt.send({ type: 'join', key, name: myName(), token });
+  },
+  async dropped() {
+    if (bt.leaving) return;
     online(false);
-    // The browser retries a dropped stream by itself. A refused one (the host no longer knows
-    // this guest) closes for good: join again.
-    if (stream && stream.readyState === EventSource.CLOSED) { stream = null; forget(); setTimeout(join, 1500); }
-  };
-}
+    // Out of range for a moment: come back to the same seat with the token.
+    for (let i = 1; i <= 5; i++) {
+      await sleep(1000 * i);
+      if (bt.leaving) return;
+      try { await bt.open(); return; } catch (_) {}
+    }
+    say(T.btLost, true);
+  },
+  heard(ev) { bt.frame(ev.target.value); },
+  frame(view) {
+    const bytes = new Uint8Array(view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength));
+    if (!bytes.length) return;
+    bt.parts.push(bytes.subarray(1)); bt.size += bytes.length - 1;
+    if (bt.size > MAX_MESSAGE) { bt.parts = []; bt.size = 0; return; }
+    if (!(bytes[0] & LAST)) return;
+    const whole = new Uint8Array(bt.size);
+    let at = 0;
+    for (const p of bt.parts) { whole.set(p, at); at += p.length; }
+    bt.parts = []; bt.size = 0;
+    const packed = (bytes[0] & DEFLATED) !== 0;
+    // One message at a time, in order.
+    bt.inbox = bt.inbox.then(async () => {
+      const json = packed ? await new Response(new Blob([whole]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer() : whole;
+      bt.receive(JSON.parse(new TextDecoder().decode(json)));
+    }).catch(() => {});
+  },
+  receive(m) {
+    if (m.type === 'joined') { remember(m.token); online(true); }
+    else if (m.type === 'table') showTable({ table: m.table, you: m.you });
+    else if (m.type === 'refused') { if (m.to === 'join') { bt.hangUp(); joinRefused(m.error); } else refusedChange(m.error); }
+    else if (m.type === 'bye') { bt.hangUp(); goodbye(m.reason); }
+  },
+  hangUp() { bt.leaving = true; try { bt.device.gatt.disconnect(); } catch (_) {} },
+  send(m) {
+    const bytes = new TextEncoder().encode(JSON.stringify(m));
+    const frames = [];
+    for (let at = 0; at < bytes.length; at += FRAME - 1) {
+      const part = bytes.subarray(at, at + FRAME - 1);
+      const f = new Uint8Array(part.length + 1);
+      f[0] = at + FRAME - 1 >= bytes.length ? LAST : 0;
+      f.set(part, 1);
+      frames.push(f);
+    }
+    const write = c => (c.writeValueWithResponse ? c.writeValueWithResponse.bind(c) : c.writeValue.bind(c));
+    const sent = bt.outbox.then(async () => { for (const f of frames) await write(bt.toHost)(f); });
+    bt.outbox = sent.catch(() => {});
+    return sent;
+  },
+  // A refused seat comes back as a message; the toast shows it then.
+  claim(seat, name) { return bt.send({ type: 'claim', seat, name }); },
+  act(command) { bt.send({ type: 'act', command }).catch(() => toast(T.notSent)); },
+};
 
-function act(command) {
-  post('/api/act', { token, command }).catch(e => {
-    if (e.status === 410) { forget(); join(); } else toast(T.notSent);
-  });
-}
+const link = roomId ? bt : wifi;
 
 function adjust(delta, counter) {
   // Shown at once; the host's next update confirms it.
@@ -195,7 +312,7 @@ function adjust(delta, counter) {
     if (counter) { const c = seat.counters.find(x => x.id === counter); if (c) c.value += delta; } else seat.score += delta;
     render();
   }
-  act(counter ? { type: 'adjust', delta, counter } : { type: 'adjust', delta });
+  link.act(counter ? { type: 'adjust', delta, counter } : { type: 'adjust', delta });
 }
 
 function typeValue(name, current, counter) {
@@ -203,23 +320,22 @@ function typeValue(name, current, counter) {
   if (v == null) return;
   const n = parseInt(v.replace('−', '-'), 10);
   if (Number.isNaN(n)) return;
-  act(counter ? { type: 'set', value: n, counter } : { type: 'set', value: n });
+  link.act(counter ? { type: 'set', value: n, counter } : { type: 'set', value: n });
 }
 
 async function pick(seat, typed) {
   const name = typed.trim().slice(0, 20);
   localStorage.setItem('chronoscore-name', name);
   try {
-    await post('/api/claim', { token, seat: seat.id });
+    await link.claim(seat.id, name);
     choosing = false; watching = false;
-    if (name && name !== seat.name) act({ type: 'rename', name });
   } catch (e) {
-    toast(e.code === 'seat_taken' ? T.seatTaken : T.notSent);
+    refusedChange(e.code);
   }
 }
 
 async function watch() {
-  try { await post('/api/claim', { token, seat: null }); } catch (_) {}
+  try { await link.claim(null, ''); } catch (_) {}
   choosing = false; watching = true; render();
 }
 
@@ -232,7 +348,7 @@ function stepButton(delta, counter, small) {
 }
 
 function picker(t, you) {
-  const input = el('input', { type: 'text', maxlength: '20', autocomplete: 'nickname', value: localStorage.getItem('chronoscore-name') || '' });
+  const input = el('input', { type: 'text', maxlength: '20', autocomplete: 'nickname', value: myName() });
   const seats = t.seats.map(s => {
     const taken = you.taken.includes(s.id);
     return el('button', { class: 'seat-pick', disabled: taken, on: { click: () => pick(s, input.value) } },
@@ -262,7 +378,7 @@ function mySeat(t, s) {
       el('b', {}, String(c.value)),
       t.guestsScore ? stepButton(c.step, c.id, true) : null)),
     t.guestsScore ? null : el('p', { class: 'note' }, T.hostScores),
-    turn && t.guestsScore ? el('button', { class: 'primary', on: { click: () => act({ type: 'end_turn' }) } }, T.endTurn) : null,
+    turn && t.guestsScore ? el('button', { class: 'primary', on: { click: () => link.act({ type: 'end_turn' }) } }, T.endTurn) : null,
     el('button', { class: 'link', on: { click: () => { choosing = true; render(); } } }, T.changeSeat));
 }
 
@@ -280,12 +396,16 @@ function tableList(t, you) {
     el('span', { class: 'pts' }, String(s.score)))));
 }
 
+function retry() { if (link === bt) bt.connect(); else wifi.join(); }
+
 function render() {
   app.replaceChildren();
   if (message) {
     document.getElementById('status').hidden = true;
+    const label = message.label || (link === bt ? T.btRetry : T.retry);
     app.append(el('div', { class: 'message' }, el('p', {}, message.text),
-      message.retry ? el('button', { class: 'secondary', on: { click: join } }, T.retry) : null));
+      message.hint ? el('p', { class: 'hint' }, message.hint) : null,
+      message.retry ? el('button', { class: link === bt ? 'primary' : 'secondary', on: { click: retry } }, label) : null));
     return;
   }
   if (!data) return;
@@ -299,7 +419,7 @@ function render() {
   app.append(el('h2', {}, T.table), tableList(t, you));
 }
 
-if (token) listen(); else join();
+link.start();
 </script>
 </body>
 </html>

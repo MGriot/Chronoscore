@@ -215,7 +215,7 @@ class LanPartyHost(
             }
             "/api/claim" -> {
                 val claim = PartyJson.decodeFromString(ClaimRequest.serializer(), body)
-                answer(room.claim(claim.token, claim.seat))
+                answer(room.claim(claim.token, claim.seat, claim.name))
             }
             "/api/act" -> {
                 val act = PartyJson.decodeFromString(ActRequest.serializer(), body)

@@ -111,7 +111,7 @@ data class JoinRequest(val key: String, val name: String = "")
 data class JoinReply(val guest: String, val token: String)
 
 @Serializable
-data class ClaimRequest(val token: String, val seat: String? = null)
+data class ClaimRequest(val token: String, val seat: String? = null, val name: String = "")
 
 @Serializable
 data class ActRequest(val token: String, val command: GuestCommand)

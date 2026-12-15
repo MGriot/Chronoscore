@@ -356,7 +356,10 @@ class RenderSmokeTest {
     }
 
     /** A host that is already open, with one guest on a seat and one watching. */
-    private class OpenHost(vm: GameViewModel) : io.chronoscore.party.PartyHost {
+    private class OpenHost(
+        vm: GameViewModel,
+        override val transport: io.chronoscore.party.PartyTransport = io.chronoscore.party.PartyTransport.WIFI,
+    ) : io.chronoscore.party.PartyHost {
         override val room = kotlinx.coroutines.flow.MutableStateFlow<io.chronoscore.party.PartyRoom?>(
             io.chronoscore.party.PartyRoom({ vm.session.value }, vm::dispatch).also { room ->
                 val priya = (room.join(room.key, "Priya") as io.chronoscore.party.JoinResult.Joined).guest
@@ -365,12 +368,21 @@ class RenderSmokeTest {
             },
         )
         override val state = kotlinx.coroutines.flow.MutableStateFlow<io.chronoscore.party.PartyState>(
-            io.chronoscore.party.PartyState.On(
-                url = "http://192.168.1.23:8765/#k=0123456789abcdef0123456789abcdef",
-                address = "http://192.168.1.23:8765",
-                network = "Wi-Fi",
-                networks = listOf("Wi-Fi", "Hotspot"),
-            ),
+            if (transport == io.chronoscore.party.PartyTransport.WIFI) {
+                io.chronoscore.party.PartyState.On(
+                    url = "http://192.168.1.23:8765/#k=0123456789abcdef0123456789abcdef",
+                    address = "http://192.168.1.23:8765",
+                    network = "Wi-Fi",
+                    networks = listOf("Wi-Fi", "Hotspot"),
+                )
+            } else {
+                io.chronoscore.party.PartyState.On(
+                    url = io.chronoscore.party.PartyBluetooth.JOIN_PAGE + "#r=1a2b3c4d&k=0123456789abcdef0123456789abcdef",
+                    address = "Galaxy S24",
+                    network = "Bluetooth",
+                    networks = emptyList(),
+                )
+            },
         )
         override fun start() {}
         override fun stop() {}
@@ -381,11 +393,21 @@ class RenderSmokeTest {
     fun rendersInvite() {
         val vm = kitTable()
         val english = java.util.Locale.getDefault()
-        for ((tag, locale) in listOf("en" to java.util.Locale.ENGLISH, "it" to java.util.Locale.ITALIAN)) {
+        val wifiOnly = io.chronoscore.party.PartyHosting(listOf(OpenHost(vm)))
+        val both = io.chronoscore.party.PartyHosting(
+            listOf(OpenHost(vm), OpenHost(vm, io.chronoscore.party.PartyTransport.BLUETOOTH)),
+        ).also { it.use(io.chronoscore.party.PartyTransport.BLUETOOTH) }
+        val shots = listOf(
+            Triple("en", java.util.Locale.ENGLISH, wifiOnly),
+            Triple("it", java.util.Locale.ITALIAN, wifiOnly),
+            Triple("bluetooth_en", java.util.Locale.ENGLISH, both),
+            Triple("bluetooth_it", java.util.Locale.ITALIAN, both),
+        )
+        for ((tag, locale, hosting) in shots) {
             java.util.Locale.setDefault(locale)
             try {
-                ImageComposeScene(720, 1700, Density(1.5f)) {
-                    ChronoscoreTheme(ThemeMode.DARK) { io.chronoscore.ui.dialogs.InviteDialog(OpenHost(vm), vm.session.value) {} }
+                ImageComposeScene(720, 1800, Density(1.5f)) {
+                    ChronoscoreTheme(ThemeMode.DARK) { io.chronoscore.ui.dialogs.InviteDialog(hosting, vm.session.value) {} }
                 }.use { scene ->
                     scene.render(0)
                     scene.snapshot("dialog_invite_$tag")
