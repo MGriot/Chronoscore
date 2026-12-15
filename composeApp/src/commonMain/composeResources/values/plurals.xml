@@ -28,4 +28,8 @@
         <item quantity="one">%1$s match · wins count matches with a result.</item>
         <item quantity="other">%1$s matches · wins count matches with a result.</item>
     </plurals>
+    <plurals name="teams_of_count">
+        <item quantity="one">%1$s team of %2$s</item>
+        <item quantity="other">%1$s teams of %2$s</item>
+    </plurals>
 </resources>

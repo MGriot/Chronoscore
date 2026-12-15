@@ -396,29 +396,22 @@ internal fun SeatHeader(
         Spacer(Modifier.width(8.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             val nameStyle = ChronoTheme.type.label.copy(fontWeight = FontWeight.SemiBold, letterSpacing = if (compact) 0.5.sp else 1.sp)
-            if (buttons) {
-                Text(
-                    player.name.uppercase(), style = nameStyle, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                        .clickable(onClickLabel = stringResource(Res.string.edit_named, player.name), role = Role.Button, onClick = callbacks.onEdit),
-                )
-            } else {
-                // A slanted seat's name line is short: shrink the name (down to 9 sp) before cutting it.
-                BoxWithConstraints(Modifier.weight(1f, fill = false)) {
-                    val measurer = rememberTextMeasurer()
-                    val label = player.name.uppercase()
-                    val room = constraints.maxWidth
-                    val fitted = remember(label, room, nameStyle) {
-                        NAME_SIZES.map { nameStyle.copy(fontSize = it.sp, letterSpacing = if (it < 11f) 0.sp else 0.5.sp) }
-                            .firstOrNull { measurer.measure(label, it, maxLines = 1).size.width <= room }
-                            ?: nameStyle.copy(fontSize = NAME_SIZES.last().sp, letterSpacing = 0.sp)
-                    }
-                    Text(
-                        label, style = fitted,
-                        color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable(onClickLabel = stringResource(Res.string.edit_named, player.name), role = Role.Button, onClick = callbacks.onEdit),
-                    )
+            // A long name ("Giocatore 1", "Alessandro" on a phone, any name on a slanted seat)
+            // shrinks down to 9 sp before it is cut.
+            BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                val measurer = rememberTextMeasurer()
+                val label = player.name.uppercase()
+                val room = constraints.maxWidth
+                val fitted = remember(label, room, nameStyle) {
+                    listOf(nameStyle).plus(NAME_SIZES.map { nameStyle.copy(fontSize = it.sp, letterSpacing = if (it < 11f) 0.sp else 0.5.sp) })
+                        .firstOrNull { measurer.measure(label, it, maxLines = 1).size.width <= room }
+                        ?: nameStyle.copy(fontSize = NAME_SIZES.last().sp, letterSpacing = 0.sp)
                 }
+                Text(
+                    label, style = fitted,
+                    color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable(onClickLabel = stringResource(Res.string.edit_named, player.name), role = Role.Button, onClick = callbacks.onEdit),
+                )
             }
             if (player.isTeam && !compact) {
                 Spacer(Modifier.width(6.dp))

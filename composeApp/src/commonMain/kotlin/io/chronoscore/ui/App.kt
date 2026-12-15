@@ -125,7 +125,10 @@ private fun OpenDialog.duringPlay(): Boolean = when (this) {
  */
 @Composable
 fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn: (Boolean) -> Unit = {}) {
-    val session by viewModel.session.collectAsState()
+    val storedSession by viewModel.session.collectAsState()
+    // The UI shows default seat names ("Player 3") in the app's language; dispatch turns them back.
+    val seatNames = rememberSeatNames()
+    val session = remember(storedSession, seatNames) { storedSession.withShownNames(seatNames) }
     val utility by viewModel.utility.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val seatStyle by viewModel.seatStyle.collectAsState()
@@ -142,10 +145,10 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
     var libraryNotice by remember { mutableStateOf<(@Composable () -> String)?>(null) }
     // Score taps, darts and turn changes tick, so a count can be followed without looking.
     val feedback = LocalHapticFeedback.current
-    val dispatch: (GameAction) -> Unit = remember(haptics, feedback) {
+    val dispatch: (GameAction) -> Unit = remember(haptics, feedback, seatNames) {
         { action ->
             if (haptics && action.ticks()) feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-            viewModel.dispatch(action)
+            viewModel.dispatch(action.withStoredNames(seatNames))
         }
     }
     val now = rememberNow(session.timing.isRunning)
@@ -300,7 +303,8 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                 onCustomize = { dialog = OpenDialog.NewGame(it) },
             )
             is OpenDialog.NewGame -> NewGameDialog(
-                session = session,
+                // The stored names: setup works out each seat's default name the way the engine does.
+                session = storedSession,
                 knownGames = knownGames(library),
                 presets = presets,
                 onStart = { setup ->
@@ -628,7 +632,7 @@ private fun CenterStrip(
             )
         }
         CenterHub(
-            gameName = session.gameName,
+            gameName = session.gameName?.let { builtInName(it) },
             canUndo = session.canUndo,
             canRedo = session.canRedo,
             // Darts, points and rolls decide the scores, so they can't be edited by hand.

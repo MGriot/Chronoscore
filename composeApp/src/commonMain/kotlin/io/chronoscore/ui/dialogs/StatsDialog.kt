@@ -152,9 +152,9 @@ private fun HeadToHeadCard(a: PlayerStats, b: PlayerStats, h: HeadToHead) {
         Text(stringResource(Res.string.head_to_head_caps), style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(width = 3.dp, height = 22.dp).background(parseHex(a.colorHex)))
-            Text(a.name, style = ChronoTheme.type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(builtInName(a.name), style = ChronoTheme.type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text("${h.firstWins}  –  ${h.secondWins}", style = ChronoTheme.type.counter.copy(fontSize = 20.sp), color = c.text)
-            Text(b.name, style = ChronoTheme.type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            Text(builtInName(b.name), style = ChronoTheme.type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
             Box(Modifier.size(width = 3.dp, height = 22.dp).background(parseHex(b.colorHex)))
         }
         Text(
@@ -183,7 +183,7 @@ private fun StatsRow(s: PlayerStats, selected: Boolean, onClick: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    s.name, style = ChronoTheme.type.body.copy(fontWeight = FontWeight.Medium), color = c.text,
+                    builtInName(s.name), style = ChronoTheme.type.body.copy(fontWeight = FontWeight.Medium), color = c.text,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
                 // Counted by seat name rather than a saved player.

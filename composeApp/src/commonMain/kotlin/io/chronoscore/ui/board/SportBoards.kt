@@ -94,7 +94,7 @@ fun RallyBoard(
         val call = state.callout(rules)?.let { stringResource(it.words) }
         val status = when {
             outcome.finished -> state.winnerId?.let(session::player)?.let { (stringResource(Res.string.side_wins, it.name) + " ") + state.sets.joinToString(" ") { s -> s.label() } }
-            else -> listOfNotNull("${rules.sport.setWord} ${state.set}".takeIf { rules.setsToWin > 1 }, call).joinToString(" · ").ifEmpty { null }
+            else -> listOfNotNull(rules.sport.setLabel(state.set).takeIf { rules.setsToWin > 1 }, call).joinToString(" · ").ifEmpty { null }
         }
         Text(
             status ?: " ", style = ChronoTheme.type.label.copy(fontSize = 12.sp), color = c.text,
@@ -140,9 +140,19 @@ private val Callout.words: StringResource
         Callout.ADVANTAGE -> Res.string.advantage
     }
 
-/** "Set", or "Game" where the sport calls its sets games (table tennis, badminton). */
-val RallySport.setWord: String
-    get() = if (this == RallySport.TABLE_TENNIS || this == RallySport.BADMINTON) "Game" else "Set"
+/** Whether the sport calls its sets games (table tennis, badminton). */
+private val RallySport.setsAreGames: Boolean
+    get() = this == RallySport.TABLE_TENNIS || this == RallySport.BADMINTON
+
+/** "Set 2", or "Game 2" where the sport calls its sets games. */
+@Composable
+private fun RallySport.setLabel(n: Int): String =
+    stringResource(if (setsAreGames) Res.string.game_n else Res.string.set_n, n)
+
+/** The won-sets column head: "Sets", or "Games" where the sport calls its sets games. */
+@Composable
+private fun RallySport.setsHead(): String =
+    stringResource(if (setsAreGames) Res.string.games_head else Res.string.sets)
 
 private val SET_COLUMN = 26.dp
 private val TOTAL_COLUMN = 44.dp
@@ -160,7 +170,7 @@ private fun ScoreLine(state: RallyState, rules: RallyRules, sides: List<Player>,
                 Text("${n + 1}", style = head, color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.width(SET_COLUMN))
             }
             if (countsGames) Text(stringResource(Res.string.games_caps), style = head, color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.width(TOTAL_COLUMN))
-            Text(rules.sport.setWord.uppercase() + "S", style = head, color = c.muted, textAlign = TextAlign.End, modifier = Modifier.width(TOTAL_COLUMN))
+            Text(rules.sport.setsHead().uppercase(), style = head, color = c.muted, textAlign = TextAlign.End, modifier = Modifier.width(TOTAL_COLUMN))
         }
         sides.forEachIndexed { i, p ->
             Row(

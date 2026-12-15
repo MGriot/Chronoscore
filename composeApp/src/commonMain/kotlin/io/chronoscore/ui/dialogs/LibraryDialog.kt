@@ -180,7 +180,7 @@ private fun MatchRow(
                 style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.muted,
             )
             Text(
-                summary.playerNames.joinToString(" · "),
+                summary.playerNames.map { builtInName(it) }.joinToString(" · "),
                 style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.muted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )

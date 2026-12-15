@@ -40,6 +40,8 @@ import io.chronoscore.ui.formatScore
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.parseHex
 import kotlin.math.roundToInt
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Each seat's score at the end of every round, one line per seat in its colour. Seat colours
@@ -65,7 +67,7 @@ fun ScoreChart(session: GameSession, modifier: Modifier = Modifier) {
         // The legend reads the picked round, or the latest one.
         val at = picked ?: (rounds - 1)
         Text(
-            if (at == 0) "Start" else "After round $at",
+            if (at == 0) stringResource(Res.string.start) else stringResource(Res.string.after_round, at),
             style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -79,10 +81,13 @@ fun ScoreChart(session: GameSession, modifier: Modifier = Modifier) {
                 }
             }
         }
-        val description = players.joinToString("; ") { p -> "${p.name}: " + series[p.id].orEmpty().joinToString(", ") }
+        val description = stringResource(
+            Res.string.score_by_round_desc,
+            players.joinToString("; ") { p -> "${p.name}: " + series[p.id].orEmpty().joinToString(", ") },
+        )
         Canvas(
             Modifier.fillMaxWidth().height(160.dp)
-                .semantics { contentDescription = "Score by round. $description" }
+                .semantics { contentDescription = description }
                 .pointerInput(rounds) {
                     fun pick(x: Float) {
                         val plot = size.width - AXIS_GUTTER.toPx()
@@ -123,7 +128,7 @@ fun ScoreChart(session: GameSession, modifier: Modifier = Modifier) {
                 drawCircle(color, 4.dp.toPx(), point)
             }
         }
-        Text("Tap or drag across the chart to read a round.", style = ChronoTheme.type.body.copy(fontSize = 12.sp), color = c.muted)
+        Text(stringResource(Res.string.chart_hint), style = ChronoTheme.type.body.copy(fontSize = 12.sp), color = c.muted)
     }
 }
 

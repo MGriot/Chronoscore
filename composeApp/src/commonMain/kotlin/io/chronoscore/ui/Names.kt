@@ -1,6 +1,9 @@
 package io.chronoscore.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import io.chronoscore.engine.GameAction
+import io.chronoscore.model.GameSession
 import io.chronoscore.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -11,9 +14,63 @@ import org.jetbrains.compose.resources.stringResource
  * in the app's language here; a name the player typed is shown as it is.
  */
 @Composable
-fun builtInName(name: String): String = BuiltInNames[name]?.let { stringResource(it) } ?: name
+fun builtInName(name: String): String = BuiltInNames[name]?.let { stringResource(it) } ?: rememberSeatNames().shown(name)
+
+/**
+ * The engine's default seat names, "Player 3" and "Team 2", in the app's language. The UI shows
+ * [shown] names and turns them back with [stored] before they reach the engine, which relies on
+ * the English names (a seat still called "Team n" is renamed when the game turns solo).
+ */
+class SeatNames(private val player: String, private val team: String) {
+    private val playerBack = player.toPattern()
+    private val teamBack = team.toPattern()
+
+    /** True when the app's language names seats as the engine does, so nothing needs changing. */
+    val isEnglish: Boolean get() = player == "Player $MARK" && team == "Team $MARK"
+
+    fun shown(name: String): String = AutoName.matchEntire(name)?.let { m ->
+        (if (m.groupValues[1] == "Player") player else team).replace(MARK, m.groupValues[2])
+    } ?: name
+
+    fun stored(name: String): String =
+        playerBack.matchEntire(name)?.let { "Player ${it.groupValues[1]}" }
+            ?: teamBack.matchEntire(name)?.let { "Team ${it.groupValues[1]}" }
+            ?: name
+
+    private fun String.toPattern() = Regex(split(MARK).joinToString("""(\d+)""") { Regex.escape(it) })
+
+    private companion object {
+        const val MARK = "\u0000"
+        val AutoName = Regex("""(Player|Team) (\d+)""")
+    }
+}
+
+@Composable
+fun rememberSeatNames(): SeatNames {
+    val player = stringResource(Res.string.player_n, "\u0000")
+    val team = stringResource(Res.string.team_n, "\u0000")
+    return remember(player, team) { SeatNames(player, team) }
+}
+
+/** The session as the UI shows it: default seat and member names in the app's language. */
+fun GameSession.withShownNames(names: SeatNames): GameSession =
+    if (names.isEnglish) this
+    else copy(
+        players = players.map { p ->
+            p.copy(name = names.shown(p.name), members = p.members.map { it.copy(name = names.shown(it.name)) })
+        },
+    )
+
+/** [this] action with any shown default seat names turned back into the names the engine keeps. */
+fun GameAction.withStoredNames(names: SeatNames): GameAction = when {
+    names.isEnglish -> this
+    this is GameAction.RenamePlayer -> copy(name = names.stored(name.trim()))
+    this is GameAction.SetTeamMembers -> copy(members = members.map { it.copy(name = names.stored(it.name.trim())) })
+    else -> this
+}
 
 private val BuiltInNames: Map<String, StringResource> = mapOf(
+    "Match" to Res.string.name_match,
     // Counters
     "Poison" to Res.string.name_poison,
     "Commander" to Res.string.name_commander,

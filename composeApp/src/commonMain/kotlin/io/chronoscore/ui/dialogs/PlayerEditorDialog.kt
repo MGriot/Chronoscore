@@ -36,6 +36,7 @@ import io.chronoscore.model.Player
 import io.chronoscore.model.Profile
 import io.chronoscore.model.SubCounterPresets
 import io.chronoscore.model.TeamMember
+import io.chronoscore.ui.builtInName
 import io.chronoscore.ui.formatDuration
 import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoShapes
@@ -184,17 +185,17 @@ fun PlayerEditorDialog(
         player.subCounters.forEach { counter ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    counter.name, style = ChronoTheme.type.body, color = if (counter.hidden) c.muted else c.text,
+                    builtInName(counter.name), style = ChronoTheme.type.body, color = if (counter.hidden) c.muted else c.text,
                     modifier = Modifier.weight(1f),
                 )
                 Text("${counter.value}", style = ChronoTheme.type.counter.copy(fontSize = 17.sp), color = c.text)
                 // Hidden counters keep counting but leave the table, e.g. Energy until it matters.
                 IconTap(
                     if (counter.hidden) ChronoIcons.EyeOff else ChronoIcons.Eye,
-                    if (counter.hidden) stringResource(Res.string.show_counter, counter.name) else stringResource(Res.string.hide_counter, counter.name),
+                    if (counter.hidden) stringResource(Res.string.show_counter, builtInName(counter.name)) else stringResource(Res.string.hide_counter, builtInName(counter.name)),
                     tint = c.muted,
                 ) { dispatch(GameAction.SetCounterHidden(player.id, counter.id, !counter.hidden)) }
-                IconTap(ChronoIcons.Trash, stringResource(Res.string.remove_named, counter.name), tint = c.muted) {
+                IconTap(ChronoIcons.Trash, stringResource(Res.string.remove_named, builtInName(counter.name)), tint = c.muted) {
                     dispatch(GameAction.RemoveSubCounter(player.id, counter.id))
                 }
             }
@@ -341,7 +342,7 @@ private fun StepEditor(player: Player, seatIds: List<String>, dispatch: (GameAct
     SectionLabel(stringResource(Res.string.tap_step))
     StepRow(stringResource(Res.string.score), player.scoreStep) { dispatch(GameAction.SetStep(listOf(player.id), null, it)) }
     player.subCounters.forEach { counter ->
-        StepRow(counter.name, counter.step) { dispatch(GameAction.SetStep(listOf(player.id), counter.name, it)) }
+        StepRow(builtInName(counter.name), counter.step) { dispatch(GameAction.SetStep(listOf(player.id), counter.name, it)) }
     }
     if (seatIds.size > 1) {
         Pill(stringResource(Res.string.steps_every_seat), Modifier.fillMaxWidth()) {

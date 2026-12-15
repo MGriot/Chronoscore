@@ -8,7 +8,6 @@ import io.chronoscore.model.MatchOptions
 import io.chronoscore.model.PresetCategory
 import io.chronoscore.model.category
 import io.chronoscore.model.sameSetupAs
-import io.chronoscore.model.seatsLabel
 import io.chronoscore.ui.dialogs.newGameAction
 import io.chronoscore.ui.dialogs.rematch
 import kotlin.test.Test
@@ -43,8 +42,8 @@ class FlowTest : EngineTest() {
         assertTrue(catan.sameSetupAs(catan.copy(teamSize = 1)))
         assertFalse(catan.sameSetupAs(catan.copy(playerCount = 5)))
         assertFalse(catan.sameSetupAs(catan.copy(options = catan.options.copy(matchClock = true))))
-        assertEquals("4 players", catan.seatsLabel())
-        assertEquals("2 teams of 2", builtIn("Scopone").seatsLabel())
+        assertEquals(4, catan.playerCount)
+        assertEquals(2, builtIn("Scopone").teamSize)
     }
 
     @Test
