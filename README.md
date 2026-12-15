@@ -33,12 +33,13 @@ To get a Linux build, build it from source (see below).
 - **Counting by touch:**
   - Tap the left half of a seat for −1 or the right half for +1.
   - Hold to repeat. After about a second it speeds up to steps of ±5.
+  - Each seat's score and counters can count in steps of 5, 10 or any value up to 1000.
   - A running delta shows next to the name until you pause.
 - **Keypad** to set a value or add/subtract an amount, on one seat or on all seats.
 - **Up to 4 counters per seat**, such as Poison, Commander, Energy, VP, Fouls or Tax, plus custom ones.
 - **Edit all seats:** change a score or counter across the table in one step. One undo reverts the whole change.
 - **Table utilities:** d4–d20, custom dX up to d1000, several dice per roll, a coin flip, a first-player picker and a turn-order shuffle.
-- **Match log:** changes grouped by round, with single-step undo.
+- **Match log:** changes grouped by round, with undo and redo. Tap an entry to correct or delete it.
 - **Saved matches:** every match keeps its own history, grouped by game (for example Catan or Commander), and any match can be continued.
 - **Neutral or Colored seat style**, plus System, Dark or Light theme.
 
@@ -94,6 +95,15 @@ New in 1.4:
 - **Calculator keypad:** type a whole equation with **+ − × ÷** and **( )** (for example `12+5×3`), see the result and *old → new* preview as you type, then Apply. Start with **+** or **−** to change the current value (`+5`) instead of setting it. **Edit all seats** uses the same keys; the old Set / Add / Sub switch is gone.
 - **Winner and loser marks:** mark a seat **Winner** or **Loser** by hand from its editor, or mark single members of a team. A marked member shows ✓ or ✗, and Stats count that result for them.
 - **Result rules:** in Match options and New game, add rules like *0 points = loser* or *score ≥ 10 = winner*. A Loser is out and a Winner ends the match. Rules are saved with presets and backups.
+
+Since 1.4.2 (not yet released):
+
+- **Redo** after Undo, from the hub or the match log; in darts it throws the undone dart again.
+- **Correct any log entry:** tap it in the match log to change or delete it. Later entries on that counter move with it.
+- **Tap step per counter:** count the score or a counter in fives, tens or any step up to 1000, shown on the seat as **−5 / +5**.
+- **Round limit:** end a match after a set number of rounds, highest or lowest score wins; it combines with a target.
+- **Screen on only while playing:** menus, setup and a finished match let the screen sleep, and the desktop app now keeps the display awake too. It can be turned off in Appearance.
+- **Commander preset** counts commander casts (*Casts*) for the tax.
 
 In 1.4.2:
 

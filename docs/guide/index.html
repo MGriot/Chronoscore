@@ -359,6 +359,7 @@
   <ul>
     <li><strong>Tap</strong> the left half for −1 or the right half for +1.</li>
     <li><strong>Hold</strong> to repeat. After about a second it switches to steps of ±5.</li>
+    <li>A seat can count in bigger steps, such as 5 for Burraco or 10 for Uno (<kbd>✎</kbd> → <em>Tap step</em>). Its halves then read <strong>−5 / +5</strong>, and counter chips show their own step (<em>VP ±2</em>).</li>
     <li>While you count, the <strong>running delta</strong> (for example <strong>−7</strong>) shows next to the name. When you pause, it folds into the match log as one entry, so one Undo reverts the whole press.</li>
   </ul>
 </section>
@@ -369,6 +370,7 @@
   <div class="table-wrap"><table>
     <tr><th>Button</th><th>Action</th></tr>
     <tr><td>↶ Undo</td><td>Reverts the last change, or the last batch. Dimmed when the log is empty.</td></tr>
+    <tr><td>↷ Redo</td><td>Shows after an Undo and puts the undone change back. A new change clears it.</td></tr>
     <tr><td>⚄ Dice</td><td>Opens the <a href="#utilities">table utilities</a>.</td></tr>
     <tr><td>▦ Edit all seats</td><td>Changes a score or counter on many seats at once.</td></tr>
     <tr><td>☰ Log</td><td>Opens the <a href="#log">match log</a>, organized by round.</td></tr>
@@ -396,7 +398,7 @@
   <h2>Counters</h2>
   <div class="split">
     <div>
-      <p>Each seat holds up to <strong>4 counters</strong>: Poison, Commander, Energy, VP, Fouls, Tax, or one you name yourself.</p>
+      <p>Each seat holds up to <strong>4 counters</strong>: Poison, Commander, Casts, Energy, VP, Fouls, Tax, or one you name yourself.</p>
       <ul>
         <li>One seat: <em>✎ → Counters</em>, or on desktop <strong>+ COUNTER</strong>, which shows while the pointer is over a seat.</li>
         <li>Whole table: <em>Menu → Counters on every seat</em>. Turning a counter on adds it to every seat at 0. A half-filled switch means it's only on some seats. Seats that already hold 4 counters are skipped and named.</li>
@@ -435,6 +437,7 @@
         <li><strong>Monarch</strong> (with a crown) and <strong>Initiative</strong> (MTG extras on).</li>
         <li><strong>Saved player</strong>: save this seat as a player, or pick an existing one. It takes that player's name and color, and the seat's results count toward their <a href="#stats">stats</a>.</li>
         <li>Choose a color, manage counters, or remove the seat (tap twice to confirm).</li>
+        <li><strong>Tap step</strong>: how much one tap adds or takes away, for the score and each counter (1 to 10, then 15, 20, 25, 50, 100 and up to 1000). <em>Use these steps on every seat</em> copies them to the table, and they carry over into the same game's next match.</li>
       </ul>
     </div>
     <figure class="dialog"><img src="../images/dialog-editor.png" alt="Edit seat with 1.1 options"></figure>
@@ -528,6 +531,7 @@
     <tr><td><strong>Low out</strong> (elimination)</td><td>A seat at or below the threshold (0 by default) is <span class="tag outline">OUT</span>. The last seat standing wins.</td><td>Life-total games, Magic</td></tr>
     <tr><td><strong>High out</strong></td><td>For penalty points: a seat at or above the threshold (101 by default) is <span class="tag outline">OUT</span>. The last seat standing wins.</td><td>Scala 40</td></tr>
   </table></div>
+  <p><strong>Round limit</strong> combines with any rule: the match ends once that many rounds are played, and the best score left wins (highest, or lowest with <em>Lowest wins</em>). With a target too, whichever comes first ends it. The turn bar reads <em>Round 3 / 10</em>, and the round sheet heads its round column <em>OF 10</em>.</p>
   <ul>
     <li>Seats that are out are <strong>dimmed</strong> and lose their − / +, but stay editable: long-press one, or tap ✎, to fix a mistake.</li>
     <li>The winner gets a ring and a <span class="tag">WINNER</span> tag, and the <strong>result bar</strong> replaces the turn bar. A tie names everyone tied; if nobody is left standing, it's a draw.</li>
@@ -650,7 +654,7 @@
   <p>A preset is a ready-made match setup: number of players, starting score, counters on every seat, game name, and match options. Start one in one tap from <a href="#quick-start">Home</a>, or pick one in step 1 of <a href="#new-game">New game</a>, where it fills in the setup and you can still adjust it. Presets are grouped: <em>Your presets</em>, <em>Card games</em>, <em>Board games</em>, <em>Darts</em>, <em>Timers</em> and <em>Bocce &amp; boules</em>.</p>
   <div class="table-wrap"><table>
     <tr><th>Built-in preset</th><th>Setup</th></tr>
-    <tr><td>Commander</td><td>4 players at 40, Poison counter, turn tracker, Elimination, MTG extras</td></tr>
+    <tr><td>Commander</td><td>4 players at 40, Poison and Casts counters (Casts: times the commander was cast, for the tax), turn tracker, Elimination, MTG extras</td></tr>
     <tr><td>Magic 1v1</td><td>2 players at 20, Poison counter, Elimination, MTG extras</td></tr>
     <tr><td>Hearts</td><td>4 players at 0, Round sheet, Target 100 with lowest wins</td></tr>
     <tr><td>Race to 10</td><td>4 players at 0, turn tracker, Target 10</td></tr>
@@ -694,7 +698,8 @@
     <div>
       <p>Every change is listed under its round: the player, what changed (Score, a counter, or <em>Cmdr · opponent</em>), the change (green up, red down) and the resulting value.</p>
       <ul>
-        <li><strong>Undo</strong> reverts the most recent entry, or a whole batch (Edit all seats, commander damage).</li>
+        <li><strong>Undo</strong> reverts the most recent entry, or a whole batch (Edit all seats, commander damage). <strong>Redo</strong> puts it back.</li>
+        <li><strong>Tap an entry to correct it:</strong> type its new change (<em>+5</em>, <em>−3</em> or an equation) and Apply. The counter moves by the difference and later entries on that counter move with it. <em>Delete entry</em> (tap twice) removes the change. Darts entries come from the darts, so use Undo there.</li>
         <li><strong>Next round →</strong> starts a new round by hand, which is useful without the turn tracker.</li>
       </ul>
     </div>
@@ -764,8 +769,9 @@
       <ul>
         <li><strong>Seat style:</strong> <em>Neutral</em> (dark cards with a color bar) or <em>Colored</em> (each card filled with the seat's color).</li>
         <li><strong>Theme:</strong> System, Dark or Light.</li>
+        <li><strong>Keep the screen on</strong> (on by default): the screen stays awake while a match is played, and sleeps as usual in menus, setup and once a match is decided.</li>
       </ul>
-      <p>Both are in <em>Menu → Appearance</em> and apply to every match.</p>
+      <p>All of them are in <em>Menu → Appearance</em> and apply to every match.</p>
     </div>
     <figure class="dialog"><img src="../images/dialog-appearance.png" alt="Appearance"></figure>
   </div>
@@ -779,6 +785,7 @@
     <li>On wide windows, seat headers show the keypad and rotate buttons and spell tags out in full (<em>MONARCH</em> instead of <em>MON</em>). The − half of each seat is faintly tinted, and <strong>+ COUNTER</strong> shows while the pointer is over a seat.</li>
     <li>The round sheet keeps a readable width, centred in the window.</li>
     <li>Closing the window saves the match and pauses its clock.</li>
+    <li>While a match is played, the app asks Windows or Linux to keep the display awake (see <a href="#appearance">Keep the screen on</a>).</li>
     <li>Export and import use the normal Windows or Linux file dialog.</li>
   </ul>
 </section>

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,6 +54,7 @@ import io.chronoscore.ui.dialogs.AppearanceDialog
 import io.chronoscore.ui.dialogs.CommanderDialog
 import io.chronoscore.ui.dialogs.CountersAllSeatsDialog
 import io.chronoscore.ui.dialogs.EditAllSeatsDialog
+import io.chronoscore.ui.dialogs.EntryDialog
 import io.chronoscore.ui.dialogs.HandDialog
 import io.chronoscore.ui.dialogs.HistoryDialog
 import io.chronoscore.ui.dialogs.IconTap
@@ -92,10 +94,23 @@ private sealed interface OpenDialog {
     data class Commander(val playerId: String, val rotated: Boolean) : OpenDialog
     /** [manual] types one seat's points even when the match has a hand calculator. */
     data class RoundPoints(val playerId: String, val round: Int, val manual: Boolean = false) : OpenDialog
+    /** Correct or delete one match log entry; closing it returns to the log. */
+    data class EntryEdit(val entryId: String) : OpenDialog
 }
 
+/** Dialogs used while playing; with any other open (setup, library, stats, menus) the match is on hold. */
+private fun OpenDialog.duringPlay(): Boolean = when (this) {
+    OpenDialog.None, OpenDialog.History, OpenDialog.Utilities, OpenDialog.EditAllSeats, OpenDialog.CountersAllSeats,
+    is OpenDialog.Keypad, is OpenDialog.Editor, is OpenDialog.Commander, is OpenDialog.RoundPoints, is OpenDialog.EntryEdit -> true
+    else -> false
+}
+
+/**
+ * [keepScreenOn] is called with true while a match is being played (and the setting is on),
+ * and with false otherwise; the platform keeps the display awake meanwhile.
+ */
 @Composable
-fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge) {
+fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn: (Boolean) -> Unit = {}) {
     val session by viewModel.session.collectAsState()
     val utility by viewModel.utility.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
@@ -104,6 +119,7 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge) {
     val presets by viewModel.presets.collectAsState()
     val profiles by viewModel.profiles.collectAsState()
     val allSessions by viewModel.allSessions.collectAsState()
+    val keepScreenOnSetting by viewModel.keepScreenOn.collectAsState()
     var dialog by remember {
         mutableStateOf(if (viewModel.consumeStartScreen()) OpenDialog.Start else OpenDialog.None)
     }
@@ -116,6 +132,13 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge) {
     val timedOut = session.options.timeControl?.outOnTimeout == true && session.timing.isRunning &&
         session.activePlayerId?.let(session::player)?.let { session.liveClockMillis(it, now) }?.let { it <= 0 } == true
     LaunchedEffect(timedOut) { if (timedOut) dispatch(GameAction.TimeOut) }
+
+    // The display stays on while the match is played; menus, setup and a decided match let it sleep.
+    val awake = keepScreenOnSetting && dialog.duringPlay() && !outcome.finished
+    DisposableEffect(awake) {
+        keepScreenOn(awake)
+        onDispose { keepScreenOn(false) }
+    }
 
     // The library list is refreshed whenever a dialog that shows saved games opens.
     LaunchedEffect(dialog) {
@@ -245,6 +268,8 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge) {
                 onThemeMode = viewModel::setThemeMode,
                 onSeatStyle = viewModel::setSeatStyle,
                 onDismiss = dismiss,
+                keepScreenOn = keepScreenOnSetting,
+                onKeepScreenOn = viewModel::setKeepScreenOn,
             )
             OpenDialog.Utilities -> UtilitiesDialog(
                 state = utility,
@@ -262,8 +287,22 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge) {
                 onUndo = { dispatch(GameAction.Undo) },
                 onNextRound = { dispatch(GameAction.NextRound) },
                 onDismiss = dismiss,
-                canUndo = session.canUndo,
+                onRedo = { dispatch(GameAction.Redo) },
+                onEditEntry = { dialog = OpenDialog.EntryEdit(it) },
             )
+            is OpenDialog.EntryEdit -> {
+                val entry = session.historyLog.firstOrNull { it.id == d.entryId }
+                if (entry == null) {
+                    LaunchedEffect(Unit) { dialog = OpenDialog.History }
+                } else {
+                    EntryDialog(
+                        session = session,
+                        entry = entry,
+                        onApply = { delta -> dispatch(GameAction.EditEntry(entry.id, delta)) },
+                        onDismiss = { dialog = OpenDialog.History },
+                    )
+                }
+            }
             OpenDialog.Menu -> MenuDialog(
                 session = session,
                 knownGames = knownGames(library),
@@ -404,6 +443,7 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge) {
                         isInitiative = session.initiativeId == player.id,
                         profiles = profiles,
                         onSaveProfile = { viewModel.saveProfileFromSeat(player.id) },
+                        seatIds = session.players.map { it.id },
                     )
                 }
             }
@@ -424,9 +464,6 @@ private fun quickStartPresets(session: GameSession, recentGames: List<String>, p
     val fill = presets.filter { it.gameName?.lowercase() != current }
     return (recent + fill).distinctBy { it.id }.take(3)
 }
-
-/** Undo has something to take back: a logged change, or a dart (misses aren't logged). */
-private val GameSession.canUndo: Boolean get() = historyLog.isNotEmpty() || darts.isNotEmpty()
 
 /** What a seat shows for the optional features that are on. */
 private fun seatStatus(session: GameSession, outcome: Outcome, player: Player, now: Long): SeatStatus {
@@ -481,9 +518,11 @@ private fun CenterStrip(
         CenterHub(
             gameName = session.gameName,
             canUndo = session.canUndo,
+            canRedo = session.canRedo,
             // Darts scores come from the darts thrown, so they can't be edited by hand.
             canEditAll = session.options.darts == null,
             onUndo = { dispatch(GameAction.Undo) },
+            onRedo = { dispatch(GameAction.Redo) },
             onDice = onDice,
             onEditAll = onEditAll,
             onLog = onLog,
@@ -497,8 +536,10 @@ private fun CenterStrip(
 private fun CenterHub(
     gameName: String?,
     canUndo: Boolean,
+    canRedo: Boolean,
     canEditAll: Boolean,
     onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onDice: () -> Unit,
     onEditAll: () -> Unit,
     onLog: () -> Unit,
@@ -527,6 +568,8 @@ private fun CenterHub(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconTap(ChronoIcons.Undo, "Undo", enabled = canUndo, onClick = onUndo)
+                // Only after an Undo, so the hub stays narrow the rest of the time.
+                if (canRedo) IconTap(ChronoIcons.Redo, "Redo", onClick = onRedo)
                 IconTap(ChronoIcons.Dice, "Dice & utilities", onClick = onDice)
                 if (canEditAll) IconTap(ChronoIcons.Grid, "Edit all seats", onClick = onEditAll)
                 IconTap(ChronoIcons.Log, "Match log", onClick = onLog)

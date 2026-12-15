@@ -14,6 +14,7 @@ import io.chronoscore.model.Mark
 import io.chronoscore.model.MatchOptions
 import io.chronoscore.engine.cleanMembers
 import io.chronoscore.model.Profile
+import io.chronoscore.model.ScoreHistoryEntry
 import io.chronoscore.model.TeamMember
 import io.chronoscore.model.Timing
 import kotlinx.serialization.EncodeDefault
@@ -41,6 +42,8 @@ internal data class SessionState(
     val initiativeId: String? = null,
     val dayNight: DayNight? = null,
     val darts: List<Dart> = emptyList(),
+    val redo: List<ScoreHistoryEntry> = emptyList(),
+    val redoDarts: List<Dart> = emptyList(),
 )
 
 /** Seat-level extras stored in player.extras_json. */
@@ -55,6 +58,9 @@ internal data class PlayerExtras(
     val rotation: Int? = null,
     val members: List<TeamMember> = emptyList(),
     val mark: Mark = Mark.NONE,
+    val scoreStep: Int = 1,
+    /** Tap step of each sub-counter that doesn't count in ones, by counter id. */
+    val counterSteps: Map<String, Int> = emptyMap(),
 )
 
 /** A full local backup: every saved match, preset and player profile. */
@@ -106,7 +112,9 @@ internal fun GameSession.sanitized(): GameSession? {
             name = p.name.trim().take(Limits.MAX_NAME_LENGTH).ifEmpty { "Player ${i + 1}" },
             colorHex = p.colorHex.takeIf { Regex("#[0-9A-Fa-f]{6}").matches(it) } ?: Accents.all[i % Accents.all.size],
             primaryScore = p.primaryScore.clamp(),
-            subCounters = p.subCounters.take(Limits.MAX_SUB_COUNTERS).map { it.copy(value = it.value.clamp()) },
+            subCounters = p.subCounters.take(Limits.MAX_SUB_COUNTERS)
+                .map { it.copy(value = it.value.clamp(), step = it.step.coerceIn(1, Limits.MAX_STEP)) },
+            scoreStep = p.scoreStep.coerceIn(1, Limits.MAX_STEP),
             timeMillis = p.timeMillis.coerceAtLeast(0),
             rotation = normalizedRotation(p.rotation),
             members = p.members.cleanMembers(),
@@ -126,6 +134,8 @@ internal fun GameSession.sanitized(): GameSession? {
         monarchId = monarchId?.takeIf { it in ids },
         initiativeId = initiativeId?.takeIf { it in ids },
         darts = if (opts.darts == null) emptyList() else darts.filter { it.playerId in ids },
+        redo = redo.filter { it.playerId in ids },
+        redoDarts = if (opts.darts == null) emptyList() else redoDarts.filter { it.playerId in ids },
     )
 }
 

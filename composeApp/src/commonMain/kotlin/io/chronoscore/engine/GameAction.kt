@@ -99,6 +99,23 @@ sealed interface GameAction {
 
     data object NextRound : GameAction
     data object Undo : GameAction
+
+    /** Puts back the change (or, in darts, the dart) the last Undo took back. */
+    data object Redo : GameAction
+
+    /**
+     * Corrects one logged change to [delta]; 0 deletes it. The counter moves by the difference,
+     * and later entries on the same counter shift with it. Not available in darts, where the
+     * darts decide the scores.
+     */
+    data class EditEntry(val entryId: String, val delta: Int) : GameAction
+
+    /**
+     * Sets how much one tap adds or takes away. [counterName] null targets the score; otherwise
+     * the sub-counter with that name on each seat (seats without it are skipped).
+     */
+    data class SetStep(val playerIds: List<String>, val counterName: String?, val step: Int) : GameAction
+
     data object ResetScores : GameAction
 
     /**

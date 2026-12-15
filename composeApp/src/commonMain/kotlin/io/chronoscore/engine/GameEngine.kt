@@ -68,6 +68,18 @@ class GameEngine(
     }
 
     fun reduce(session: GameSession, action: GameAction): GameSession = when (action) {
+        GameAction.Undo -> if (session.options.darts != null && session.darts.isNotEmpty()) undoDart(session) else undo(session)
+        GameAction.Redo -> if (session.options.darts != null && session.redoDarts.isNotEmpty()) redoDart(session) else redo(session)
+        else -> change(session, action).let { next ->
+            // Redo only follows Undo: a new change to the log or the darts makes what was undone stale.
+            val stale = next.canRedo && (next.historyLog != session.historyLog || next.darts != session.darts)
+            if (stale) next.copy(redo = emptyList(), redoDarts = emptyList()) else next
+        }
+    }
+
+    private fun change(session: GameSession, action: GameAction): GameSession = when (action) {
+        GameAction.Undo, GameAction.Redo -> reduce(session, action)
+
         is GameAction.Adjust -> when (val t = action.target) {
             is CounterTarget.Commander -> commanderDamage(session, action.playerId, t, action.delta)
             else -> adjust(session, action.playerId, t, action.delta, coalesce = true)
@@ -208,7 +220,21 @@ class GameEngine(
 
         GameAction.NextRound -> session.copy(round = session.round + 1)
 
-        GameAction.Undo -> if (session.options.darts != null && session.darts.isNotEmpty()) undoDart(session) else undo(session)
+        is GameAction.EditEntry -> editEntry(session, action.entryId, action.delta)
+
+        is GameAction.SetStep -> {
+            val step = action.step.coerceIn(1, Limits.MAX_STEP)
+            val ids = action.playerIds.toSet()
+            session.copy(players = session.players.map { p ->
+                when {
+                    p.id !in ids -> p
+                    action.counterName == null -> p.copy(scoreStep = step)
+                    else -> p.copy(subCounters = p.subCounters.map {
+                        if (it.name.equals(action.counterName, ignoreCase = true)) it.copy(step = step) else it
+                    })
+                }
+            })
+        }
 
         GameAction.ResetScores -> {
             val now = clock()
@@ -233,6 +259,8 @@ class GameEngine(
                 initiativeId = null,
                 dayNight = null,
                 darts = emptyList(),
+                redo = emptyList(),
+                redoDarts = emptyList(),
             )
         }
 
@@ -240,6 +268,8 @@ class GameEngine(
             val options = action.options ?: session.options
             val fresh = newSession(action.playerCount, action.startingScore, action.gameName, options, action.counters.orEmpty())
             val teamSize = action.teamSize?.coerceIn(1, Limits.MAX_TEAM_MEMBERS)
+            // Tap steps belong to a game (Uno counts in tens), so they carry over only into the same game.
+            val sameGame = fresh.gameName.equals(session.gameName, ignoreCase = true)
             // Keep names, colors, profiles and (unless counters were given) counter layout for seats that carry over.
             fresh.copy(players = fresh.players.map { p ->
                 val old = session.players.getOrNull(p.seatIndex)
@@ -248,8 +278,11 @@ class GameEngine(
                     colorHex = old.colorHex,
                     rotation = old.rotation,
                     profileId = old.profileId,
-                    subCounters = if (action.counters == null) old.subCounters.map { it.copy(value = 0) } else p.subCounters,
+                    subCounters = if (action.counters == null) {
+                        old.subCounters.map { it.copy(value = 0, step = if (sameGame) it.step else 1) }
+                    } else p.subCounters,
                     members = old.members,
+                    scoreStep = if (sameGame) old.scoreStep else 1,
                 )
                 when {
                     teamSize == null -> carried
@@ -384,15 +417,59 @@ class GameEngine(
     }
 
     private fun undo(session: GameSession): GameSession {
-        val last = session.historyLog.lastOrNull() ?: return session
-        val step = if (last.batchId == null) listOf(last)
-        else session.historyLog.takeLastWhile { it.batchId == last.batchId }
-        var result = session.copy(historyLog = session.historyLog.dropLast(step.size))
+        val step = session.historyLog.lastStep() ?: return session
+        var result = session.copy(historyLog = session.historyLog.dropLast(step.size), redo = session.redo + step)
         step.asReversed().forEach { e ->
             val current = result.player(e.playerId)?.valueOf(e.target) ?: return@forEach
             result = result.withValue(e.playerId, e.target, current - e.delta)
         }
         return result
+    }
+
+    /** Re-applies the last undone step; changes to counters or seats that are gone are skipped. */
+    private fun redo(session: GameSession): GameSession {
+        val step = session.redo.lastStep() ?: return session
+        var result = session.copy(redo = session.redo.dropLast(step.size))
+        val restored = mutableListOf<ScoreHistoryEntry>()
+        step.forEach { e ->
+            val current = result.player(e.playerId)?.valueOf(e.target) ?: return@forEach
+            val next = clampFor(e.target, current + e.delta)
+            if (next == current) return@forEach
+            result = result.withValue(e.playerId, e.target, next)
+            restored += e.copy(delta = next - current, resultingValue = next)
+        }
+        return result.copy(historyLog = result.historyLog + restored)
+    }
+
+    /**
+     * Sets entry [entryId]'s change to [delta] (0 removes it). The counter moves by the
+     * difference and later entries on that counter shift with it, so the log still adds up.
+     * Commander damage keeps its life loss in step.
+     */
+    private fun editEntry(session: GameSession, entryId: String, delta: Int): GameSession {
+        if (session.options.darts != null) return session
+        val index = session.historyLog.indexOfFirst { it.id == entryId }
+        if (index < 0) return session
+        val entry = session.historyLog[index]
+        val current = session.player(entry.playerId)?.valueOf(entry.target) ?: return session
+        val next = clampFor(entry.target, current.toLong() + delta - entry.delta)
+        val shift = next - current
+        val edited = entry.delta + shift
+        if (shift == 0 && edited != 0) return session
+        val log = session.historyLog.mapIndexedNotNull { i, e ->
+            when {
+                i == index -> if (edited == 0) null else e.copy(delta = edited, resultingValue = clampFor(e.target, e.resultingValue.toLong() + shift))
+                i > index && e.playerId == entry.playerId && e.subCounterId == entry.subCounterId ->
+                    e.copy(resultingValue = clampFor(e.target, e.resultingValue.toLong() + shift))
+                else -> e
+            }
+        }
+        val result = session.withValue(entry.playerId, entry.target, next).copy(historyLog = log)
+        if (entry.target !is CounterTarget.Commander || entry.batchId == null) return result
+        // Commander damage also cost that much life, logged in the same batch: keep the two in step.
+        val life = result.historyLog.firstOrNull { it.batchId == entry.batchId && it.playerId == entry.playerId && it.subCounterId == null }
+            ?: return result
+        return editEntry(result, life.id, life.delta - shift)
     }
 
     private fun removePlayer(session: GameSession, playerId: String): GameSession {
@@ -447,6 +524,8 @@ class GameEngine(
             darts = emptyList(),
             historyLog = emptyList(),
             round = 1,
+            redo = emptyList(),
+            redoDarts = emptyList(),
         )
     }
 
@@ -481,12 +560,26 @@ class GameEngine(
     private fun undoDart(session: GameSession): GameSession {
         val last = session.darts.last()
         val trimmed = withDartScores(
-            session.copy(darts = session.darts.dropLast(1), historyLog = session.historyLog.filterNot { it.batchId == last.id }),
+            session.copy(
+                darts = session.darts.dropLast(1),
+                historyLog = session.historyLog.filterNot { it.batchId == last.id },
+                redoDarts = session.redoDarts + last,
+            ),
             batch = null,
         )
         val back = if (trimmed.activePlayerId == last.playerId || trimmed.player(last.playerId) == null) trimmed
         else handOver(trimmed, last.playerId)
         return back.copy(round = last.round)
+    }
+
+    /** Throws the last undone dart again, by the seat that threw it. */
+    private fun redoDart(session: GameSession): GameSession {
+        val dart = session.redoDarts.last()
+        val rest = session.redoDarts.dropLast(1)
+        val base = session.copy(redoDarts = rest)
+        if (base.player(dart.playerId) == null) return base
+        val ready = if (base.activePlayerId == dart.playerId) base else handOver(base, dart.playerId)
+        return throwDart(ready.copy(round = dart.round), dart.segment, dart.multiplier).copy(redoDarts = rest)
     }
 
     /** Sets every seat's score from its darts; with a [batch], logs the changes under it. */
@@ -606,7 +699,10 @@ fun MatchOptions.sanitized(): MatchOptions = (darts?.let { d ->
             bonusSeconds = if (it.bonus == TimeBonus.NONE) 0 else it.bonusSeconds.coerceIn(0, Limits.MAX_BONUS_SECONDS),
         )
     },
-    winRule = winRule.copy(target = winRule.target.coerceIn(Limits.MIN_VALUE, Limits.MAX_VALUE)),
+    winRule = winRule.copy(
+        target = winRule.target.coerceIn(Limits.MIN_VALUE, Limits.MAX_VALUE),
+        roundLimit = winRule.roundLimit?.coerceIn(1, Limits.MAX_ROUND_LIMIT),
+    ),
     resultRules = resultRules.filter { it.mark != Mark.NONE }.take(Limits.MAX_RESULT_RULES)
         .map { it.copy(value = it.value.coerceIn(Limits.MIN_VALUE, Limits.MAX_VALUE)) },
 ) }
@@ -643,6 +739,20 @@ private fun GameSession.withValue(playerId: String, target: CounterTarget, value
     }
 
 private fun Int.clampValue() = coerceIn(Limits.MIN_VALUE, Limits.MAX_VALUE)
+
+/** [value] within what [target] can hold: commander damage runs 0–99, everything else the score limits. */
+private fun clampFor(target: CounterTarget, value: Long): Int = when (target) {
+    is CounterTarget.Commander -> value.coerceIn(0L, GameEngine.MAX_COMMANDER_DAMAGE.toLong())
+    else -> value.coerceIn(Limits.MIN_VALUE.toLong(), Limits.MAX_VALUE.toLong())
+}.toInt()
+
+private fun clampFor(target: CounterTarget, value: Int): Int = clampFor(target, value.toLong())
+
+/** The last undo step: the last entry, or the whole batch it belongs to. */
+private fun List<ScoreHistoryEntry>.lastStep(): List<ScoreHistoryEntry>? {
+    val last = lastOrNull() ?: return null
+    return if (last.batchId == null) listOf(last) else takeLastWhile { it.batchId == last.batchId }
+}
 
 /** Snaps [degrees] to a rotation step in 0 until 360. */
 fun normalizedRotation(degrees: Int): Int {

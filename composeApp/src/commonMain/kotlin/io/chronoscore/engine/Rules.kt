@@ -40,6 +40,12 @@ fun GameSession.outcome(): Outcome {
     val marked = alive.filter { it.resultMark(options.resultRules) == Mark.WINNER }
     if (marked.isNotEmpty()) return Outcome(eliminated, marked.map { it.id }, finished = true)
 
+    // Every round has been played: the best score left standing wins.
+    if (roundLimitReached) {
+        val best = if (rule.lowerIsBetter) alive.minOfOrNull { it.primaryScore } else alive.maxOfOrNull { it.primaryScore }
+        return Outcome(eliminated, alive.filter { it.primaryScore == best }.map { it.id }, finished = true)
+    }
+
     // Darts mode: the darts decide; the win rule is not used.
     if (options.darts != null) {
         val darts = dartsState()

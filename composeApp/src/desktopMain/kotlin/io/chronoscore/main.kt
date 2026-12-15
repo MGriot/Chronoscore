@@ -17,18 +17,20 @@ import org.jetbrains.compose.resources.painterResource
 
 fun main() {
     val viewModel = GameViewModel(SessionRepository(openDesktopDriver()), Dispatchers.IO.limitedParallelism(1))
+    val screenAwake = ScreenAwake()
     application {
         Window(
             onCloseRequest = {
                 viewModel.pauseClock()
                 viewModel.flush()
+                screenAwake.close()
                 exitApplication()
             },
             title = "Chronoscore",
             icon = painterResource(Res.drawable.app_icon),
             state = rememberWindowState(width = 1100.dp, height = 760.dp),
         ) {
-            App(viewModel, remember { DesktopFileBridge(window) })
+            App(viewModel, remember { DesktopFileBridge(window) }, keepScreenOn = screenAwake::set)
         }
     }
 }

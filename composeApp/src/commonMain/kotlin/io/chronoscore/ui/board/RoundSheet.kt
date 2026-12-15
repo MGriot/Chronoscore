@@ -58,11 +58,13 @@ fun RoundSheet(
     val c = ChronoTheme.colors
     val points = session.roundPoints()
     val players = session.players.sortedBy { it.seatIndex }
-    val listState = rememberLazyListState()
-    LaunchedEffect(session.round) { listState.animateScrollToItem((session.round - 1).coerceAtLeast(0)) }
     val rule = session.options.winRule
+    // Once the round limit is played out, the sheet ends on its last round instead of an empty one.
+    val lastRow = rule.roundLimit?.takeIf { session.roundLimitReached } ?: session.round
+    val listState = rememberLazyListState()
+    LaunchedEffect(session.round) { listState.animateScrollToItem((session.round - 1).coerceIn(0, lastRow - 1)) }
     val target = rule.target.takeIf { rule.mode == WinMode.TARGET_SCORE || rule.mode == WinMode.ELIMINATION_ABOVE }
-    val lowWins = (rule.mode == WinMode.TARGET_SCORE && rule.lowestWins) || rule.mode == WinMode.ELIMINATION_ABOVE
+    val lowWins = rule.lowerIsBetter
     // The seat ahead right now; none while everyone is level.
     val standing = players.filter { it.id !in outcome.eliminated }
     val best = if (lowWins) standing.minOfOrNull { it.primaryScore } else standing.maxOfOrNull { it.primaryScore }
@@ -76,7 +78,7 @@ fun RoundSheet(
         ) {
             // Header: seat names with their accent; the active seat and winners are marked.
             SheetRow(Modifier.heightIn(min = 52.dp)) {
-                RoundCell("RND")
+                RoundCell(rule.roundLimit?.let { "OF $it" } ?: "RND")
                 players.forEach { p ->
                     val active = p.id == session.activePlayerId
                     Column(
@@ -114,7 +116,7 @@ fun RoundSheet(
             // then stay at the bottom while the rounds scroll.
             Column(Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth(), state = listState) {
-                    items((1..session.round).toList(), key = { it }) { round ->
+                    items((1..lastRow).toList(), key = { it }) { round ->
                         val current = round == session.round
                         SheetRow(
                             Modifier.heightIn(min = 44.dp)
@@ -177,8 +179,10 @@ fun RoundSheet(
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().padding(8.dp)) {
-                Pill("Next round →", Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, onClick = onNextRound)
+            if (!session.roundLimitReached) {
+                Box(Modifier.fillMaxWidth().padding(8.dp)) {
+                    Pill("Next round →", Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, onClick = onNextRound)
+                }
             }
         }
     }

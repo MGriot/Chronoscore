@@ -40,6 +40,7 @@ private val TurnLimitLabels = listOf("Off", "30s", "1m", "2m", "5m")
 private val Compares = Compare.entries
 
 private val BankMinutes = listOf(1, 3, 5, 10, 15, 30, 60)
+private const val DEFAULT_ROUND_LIMIT = 10
 private val BonusSeconds = listOf(2, 5, 10, 30)
 
 /**
@@ -110,7 +111,7 @@ fun OptionsEditor(options: MatchOptions, onChange: (MatchOptions) -> Unit) {
         },
     )
     when (rule.mode) {
-        WinMode.NONE -> Note("No automatic result. A seat can still be marked out from its editor.")
+        WinMode.NONE -> Note("No target or elimination. A seat can still be marked out from its editor.")
         WinMode.TARGET_SCORE -> {
             NumberField("Target score", rule.target) { set(options.copy(winRule = rule.copy(target = it))) }
             Segmented(
@@ -127,6 +128,23 @@ fun OptionsEditor(options: MatchOptions, onChange: (MatchOptions) -> Unit) {
         WinMode.ELIMINATION_ABOVE -> {
             NumberField("Out at or above", rule.target) { set(options.copy(winRule = rule.copy(target = it))) }
             Note("Penalty points: seats at or above this score are out (Scala 40 plays to 101). The last seat standing wins.")
+        }
+    }
+    val limit = rule.roundLimit
+    SwitchRow(
+        "Round limit",
+        "End the match after a set number of rounds; the best score left wins. Rounds advance with Next round, or after the last seat's turn.",
+        limit != null,
+    ) { on -> set(options.copy(winRule = rule.copy(roundLimit = if (on) DEFAULT_ROUND_LIMIT else null))) }
+    if (limit != null) {
+        NumberField("Rounds", limit) { set(options.copy(winRule = rule.copy(roundLimit = it))) }
+        // A target score already says which way wins; elimination games keep the most (or fewest penalty) points.
+        if (rule.mode == WinMode.NONE) {
+            Segmented(
+                options = listOf("Highest wins", "Lowest wins"),
+                selectedIndex = if (rule.lowestWins) 1 else 0,
+                onSelect = { set(options.copy(winRule = rule.copy(lowestWins = it == 1))) },
+            )
         }
     }
 
@@ -196,6 +214,7 @@ private fun MatchOptions.summaryParts(): List<String> =
             WinMode.ELIMINATION_ABOVE -> add("Out at ${winRule.target}")
             WinMode.NONE -> Unit
         }
+        winRule.roundLimit?.takeIf { darts == null }?.let { add("$it rounds" + if (winRule.mode == WinMode.NONE && winRule.lowestWins) " (low wins)" else "") }
         darts?.let { d ->
             add(
                 when (d.game) {

@@ -69,6 +69,10 @@ class GameViewModel(
     private val _seatStyle = MutableStateFlow(readSetting(KEY_SEAT_STYLE, SeatStyle.NEUTRAL))
     val seatStyle: StateFlow<SeatStyle> = _seatStyle.asStateFlow()
 
+    /** Keep the screen on while a match is being played (not in menus or once it is decided). */
+    private val _keepScreenOn = MutableStateFlow(repository?.setting(KEY_KEEP_SCREEN_ON)?.toBooleanStrictOrNull() ?: true)
+    val keepScreenOn: StateFlow<Boolean> = _keepScreenOn.asStateFlow()
+
     /** Saved matches, most recently played first. Refresh with [refreshLibrary]. */
     private val _library = MutableStateFlow<List<SessionSummary>>(emptyList())
     val library: StateFlow<List<SessionSummary>> = _library.asStateFlow()
@@ -257,6 +261,11 @@ class GameViewModel(
         repository?.putSetting(KEY_SEAT_STYLE, style.name)
     }
 
+    fun setKeepScreenOn(on: Boolean) {
+        _keepScreenOn.value = on
+        repository?.putSetting(KEY_KEEP_SCREEN_ON, on.toString())
+    }
+
     /** Synchronously persists the current state; call on app pause / window close. */
     fun flush() {
         repository?.save(_session.value)
@@ -280,5 +289,6 @@ class GameViewModel(
         const val UTILITY_LOG_SIZE = 10
         private const val KEY_THEME = "theme"
         private const val KEY_SEAT_STYLE = "seat_style"
+        private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     }
 }

@@ -83,6 +83,7 @@ fun TurnBar(
                         // A delay applies to the whole table, so it shows here once instead of on every tile.
                         val delay = o.timeControl?.takeIf { it.bonus == TimeBonus.DELAY }?.bonusLabel()
                         val detail = (if (narrow) "R" else "Round ") + session.round +
+                            (o.winRule.roundLimit?.takeIf { o.darts == null }?.let { " / $it" } ?: "") +
                             (if (o.usesClock && clock != null) " · " + formatDuration(clock.millis) else "") +
                             (delay?.let { " · $it" } ?: "")
                         Text(

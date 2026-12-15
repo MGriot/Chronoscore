@@ -3,7 +3,6 @@ package io.chronoscore.engine
 import io.chronoscore.model.GameSession
 import io.chronoscore.model.Mark
 import io.chronoscore.model.Profile
-import io.chronoscore.model.WinMode
 
 /** One player's record across saved matches. */
 data class PlayerStats(
@@ -37,8 +36,7 @@ fun computeStats(sessions: List<GameSession>, profiles: List<Profile>, game: Str
         .flatMap { s ->
             val outcome = s.outcome()
             // Penalty games (Hearts, Scala 40, Skyjo): the best score is the lowest.
-            val rule = s.options.winRule
-            val lowerIsBetter = rule.lowestWins || rule.mode == WinMode.ELIMINATION_ABOVE
+            val lowerIsBetter = s.options.winRule.lowerIsBetter
             s.players.flatMap { p ->
                 val won = if (outcome.finished) p.id in outcome.winners else null
                 // A team seat counts once for each member, with the team's score and result.

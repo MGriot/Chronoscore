@@ -23,6 +23,9 @@ import io.chronoscore.ui.dialogs.EditAllSeatsDialog
 import io.chronoscore.model.HandCalc
 import io.chronoscore.ui.dialogs.HandDialog
 import io.chronoscore.ui.dialogs.HistoryDialog
+import io.chronoscore.ui.dialogs.EntryDialog
+import io.chronoscore.model.MatchOptions
+import io.chronoscore.model.WinRule
 import io.chronoscore.ui.dialogs.KeypadDialog
 import io.chronoscore.ui.dialogs.LibraryDialog
 import io.chronoscore.ui.dialogs.MenuDialog
@@ -101,6 +104,26 @@ class RenderSmokeTest {
         }
     }
 
+    /** Seats counting in fives show it on their halves and chips; after an Undo the hub offers Redo. */
+    @Test
+    fun rendersStepsAndRedo() {
+        val vm = kitTable()
+        val ids = vm.session.value.players.map { it.id }
+        vm.dispatch(GameAction.SetStep(ids, null, 5))
+        vm.dispatch(GameAction.SetStep(ids, "Tax", 2))
+        vm.dispatch(GameAction.Undo)
+        assertEquals(true, vm.session.value.canRedo)
+        ImageComposeScene(420, 880, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_steps_phone") }
+        ImageComposeScene(1280, 800, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_steps_desktop") }
+        // Tall enough to show the editor's Tap step section without scrolling.
+        val seat = vm.session.value.players[3]
+        ImageComposeScene(720, 3000, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) {
+                PlayerEditorDialog(seat, true, false, {}, {}, {}, seatIds = ids)
+            }
+        }.use { it.snapshot("dialog_editor_steps_full") }
+    }
+
     @Test
     fun rendersDialogs() {
         val vm = kitTable()
@@ -115,7 +138,13 @@ class RenderSmokeTest {
         val dialogs: Map<String, @Composable () -> Unit> = mapOf(
             "keypad" to { KeypadDialog("Mara", "#2563EB", "Score", 40, false, 4, {}, { _, _, _ -> }) },
             "utilities" to { UtilitiesDialog(vm.utility.value, { _, _ -> }, {}, {}, {}, {}) },
-            "log" to { HistoryDialog(session, {}, {}, {}) },
+            "log" to { HistoryDialog(session, {}, {}, {}, onEditEntry = {}) },
+            "log_entry" to { EntryDialog(session, session.historyLog.first(), {}, {}) },
+            "options_round_limit" to { OptionsDialog(MatchOptions(winRule = WinRule(roundLimit = 10)), {}, {}) },
+            "editor_steps" to {
+                val seat = session.players[0].let { p -> p.copy(scoreStep = 5, subCounters = p.subCounters.map { it.copy(step = 2) }) }
+                PlayerEditorDialog(seat, true, false, noop, {}, {}, seatIds = session.players.map { it.id })
+            },
             "menu" to {
                 MenuDialog(session, listOf("Commander", "Catan"), noop, {}, {}, {})
             },

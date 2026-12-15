@@ -35,6 +35,8 @@ data class SubCounter(
     val id: String,
     val name: String, // e.g., "Infect", "Tax", "VP"
     val value: Int = 0,
+    /** How much one tap adds or takes away (holding repeats it). */
+    val step: Int = 1,
 )
 
 /** A hand-set or rule-given result for a seat or a team member. */
@@ -103,8 +105,17 @@ data class Player(
     val members: List<TeamMember> = emptyList(),
     /** Hand-set result for the whole seat; NONE falls back to the match's result rules. */
     val mark: Mark = Mark.NONE,
+    /** How much one tap on the score adds or takes away (holding repeats it). */
+    val scoreStep: Int = 1,
 ) {
     val isTeam: Boolean get() = members.isNotEmpty()
+
+    /** How much one tap on [target] adds or takes away. */
+    fun stepOf(target: CounterTarget): Int = when (target) {
+        CounterTarget.Primary -> scoreStep
+        is CounterTarget.Sub -> subCounters.firstOrNull { it.id == target.subCounterId }?.step ?: 1
+        is CounterTarget.Commander -> 1
+    }
 
     fun valueOf(target: CounterTarget): Int? = when (target) {
         CounterTarget.Primary -> primaryScore
@@ -150,9 +161,19 @@ data class WinRule(
     val mode: WinMode = WinMode.NONE,
     /** Target score for TARGET_SCORE, elimination threshold for ELIMINATION. */
     val target: Int = 0,
-    /** TARGET_SCORE: the lowest score wins (e.g. Hearts) instead of the highest. */
+    /** TARGET_SCORE or [roundLimit]: the lowest score wins (e.g. Hearts) instead of the highest. */
     val lowestWins: Boolean = false,
-)
+    /**
+     * The match ends once this many rounds are played (the round counter moves past it) and the
+     * best score wins; with a target too, whichever comes first ends it. Null for no limit.
+     */
+    val roundLimit: Int? = null,
+) {
+    /** The best score is the lowest: penalty games, or "lowest wins" where a score decides. */
+    val lowerIsBetter: Boolean
+        get() = mode == WinMode.ELIMINATION_ABOVE ||
+            (lowestWins && (mode == WinMode.TARGET_SCORE || (mode == WinMode.NONE && roundLimit != null)))
+}
 
 @Serializable
 enum class TimeBonus {
@@ -324,9 +345,23 @@ data class GameSession(
     val dayNight: DayNight? = null,
     /** Darts mode: every dart thrown, in order; seat scores are derived from these. */
     val darts: List<Dart> = emptyList(),
+    /** Score changes taken back by Undo, oldest first; Redo puts back the last. A new change clears them. */
+    val redo: List<ScoreHistoryEntry> = emptyList(),
+    /** Darts mode: darts taken back by Undo, oldest first; Redo throws the last again. */
+    val redoDarts: List<Dart> = emptyList(),
 ) {
     /** Display name: the game, or "Match" when none is set. */
     val title: String get() = gameName ?: "Match"
+
+    /** Undo has something to take back: a logged change, or a dart (misses aren't logged). */
+    val canUndo: Boolean get() = historyLog.isNotEmpty() || darts.isNotEmpty()
+
+    /** Redo has an undone change or dart to put back. */
+    val canRedo: Boolean get() = redo.isNotEmpty() || redoDarts.isNotEmpty()
+
+    /** The round limit has been played out, so the match is over. */
+    val roundLimitReached: Boolean
+        get() = options.darts == null && options.winRule.roundLimit?.let { round > it } == true
 
     fun player(id: String): Player? = players.firstOrNull { it.id == id }
 
@@ -388,6 +423,8 @@ object Limits {
     const val MIN_BANK_SECONDS = 10
     const val MAX_BANK_SECONDS = 10 * 3600
     const val MAX_BONUS_SECONDS = 600
+    const val MAX_STEP = 1_000
+    const val MAX_ROUND_LIMIT = 999
 
     /** Seats turn in steps of this many degrees. */
     const val ROTATION_STEP = 30
@@ -425,4 +462,4 @@ data class SessionSummary(
 )
 
 /** Common sub-counter names offered when adding a counter. */
-val SubCounterPresets = listOf("Poison", "Commander", "Energy", "VP", "Fouls", "Tax")
+val SubCounterPresets = listOf("Poison", "Commander", "Casts", "Energy", "VP", "Fouls", "Tax")

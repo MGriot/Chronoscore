@@ -211,9 +211,9 @@ fun SeatViewport(
                         Modifier.weight(1f).fillMaxHeight()
                             // Wide seats tint the minus half faintly, so the split reads at a glance.
                             .then(if (wide) Modifier.background(p.text.copy(alpha = 0.03f)) else Modifier)
-                            .repeatingPress(tint) { callbacks.onAdjust(CounterTarget.Primary, -it) },
+                            .repeatingPress(tint) { callbacks.onAdjust(CounterTarget.Primary, -it * player.scoreStep) },
                     )
-                    Box(Modifier.weight(1f).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(CounterTarget.Primary, it) })
+                    Box(Modifier.weight(1f).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(CounterTarget.Primary, it * player.scoreStep) })
                 }
             }
         },
@@ -236,8 +236,10 @@ fun SeatViewport(
             // The score and its − / + marks only draw: taps fall through to the halves underneath.
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (!status.out) {
-                    EdgeIcon(ChronoIcons.Minus, p.muted, compact || tilted, wide, Modifier.align(Alignment.CenterStart), tilted)
-                    EdgeIcon(ChronoIcons.Plus, p.muted, compact || tilted, wide, Modifier.align(Alignment.CenterEnd), tilted)
+                    // A step other than 1 shows on the halves ("−5" / "+5"), so a tap holds no surprise.
+                    val step = player.scoreStep.takeIf { it > 1 }
+                    EdgeIcon(ChronoIcons.Minus, p.muted, compact || tilted, wide, Modifier.align(Alignment.CenterStart), tilted, step?.let { "−$it" })
+                    EdgeIcon(ChronoIcons.Plus, p.muted, compact || tilted, wide, Modifier.align(Alignment.CenterEnd), tilted, step?.let { "+$it" })
                 }
                 AutoSizeText(
                     formatScore(player.primaryScore), p.text,
@@ -636,14 +638,32 @@ internal fun AutoSizeText(text: String, color: Color, modifier: Modifier, tableK
     }
 }
 
+/** The − / + mark on a seat half; [label] ("−5") replaces the icon when the step isn't 1. */
 @Composable
-private fun EdgeIcon(icon: ImageVector, tint: Color, compact: Boolean, wide: Boolean, modifier: Modifier, tight: Boolean = false) {
+private fun EdgeIcon(
+    icon: ImageVector,
+    tint: Color,
+    compact: Boolean,
+    wide: Boolean,
+    modifier: Modifier,
+    tight: Boolean = false,
+    label: String? = null,
+) {
     val size = when {
         compact -> 20.dp
         wide -> 32.dp
         else -> 24.dp
     }
-    Icon(icon, null, modifier.padding(horizontal = if (tight) 2.dp else if (compact) 8.dp else 16.dp).size(size), tint = tint)
+    val placed = modifier.padding(horizontal = if (tight) 2.dp else if (compact) 8.dp else 16.dp)
+    if (label == null) {
+        Icon(icon, null, placed.size(size), tint = tint)
+    } else {
+        val fontSize = with(LocalDensity.current) { (size * 0.8f).toSp() }
+        Text(
+            label, placed, color = tint, maxLines = 1, softWrap = false,
+            style = ChronoTheme.type.counter.copy(fontSize = fontSize, lineHeight = fontSize, fontWeight = FontWeight.SemiBold),
+        )
+    }
 }
 
 @Composable
@@ -661,31 +681,33 @@ private fun SubCounterChip(counter: SubCounter, p: SeatPalette, compact: Boolean
     val side = if (compact) 30.dp else 36.dp
     val target = CounterTarget.Sub(counter.id)
     val tint = p.text.copy(alpha = 0.08f)
+    val step = counter.step
+    val by = if (step > 1) " by $step" else ""
     Row(
         modifier.height(MinTouch + 4.dp).clip(ChronoShapes.control).background(p.chipFill)
             .border(1.dp, p.outline, ChronoShapes.control),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.width(side).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(target, -it) },
+            Modifier.width(side).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(target, -it * step) },
             contentAlignment = Alignment.Center,
-        ) { Icon(ChronoIcons.Minus, "Decrease ${counter.name}", Modifier.size(16.dp), tint = p.muted) }
+        ) { Icon(ChronoIcons.Minus, "Decrease ${counter.name}$by", Modifier.size(16.dp), tint = p.muted) }
         Column(
             Modifier.then(if (compact) Modifier.weight(1f) else Modifier.widthIn(min = 36.dp, max = 96.dp))
                 .clickable { callbacks.onOpenKeypad(target) }.padding(horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                if (compact) counter.shortLabel() else counter.name.uppercase(),
+                (if (compact) counter.shortLabel() else counter.name.uppercase()) + if (step > 1) " ±$step" else "",
                 style = ChronoTheme.type.label.copy(fontSize = 9.sp, letterSpacing = 0.5.sp),
                 color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(counter.value.toString(), style = ChronoTheme.type.counter.copy(fontSize = 17.sp, lineHeight = 18.sp), color = p.text)
         }
         Box(
-            Modifier.width(side).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(target, it) },
+            Modifier.width(side).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(target, it * step) },
             contentAlignment = Alignment.Center,
-        ) { Icon(ChronoIcons.Plus, "Increase ${counter.name}", Modifier.size(16.dp), tint = p.muted) }
+        ) { Icon(ChronoIcons.Plus, "Increase ${counter.name}$by", Modifier.size(16.dp), tint = p.muted) }
     }
 }
 

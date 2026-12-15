@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.chronoscore.engine.GameAction
@@ -58,6 +59,8 @@ fun PlayerEditorDialog(
     isInitiative: Boolean = false,
     profiles: List<Profile> = emptyList(),
     onSaveProfile: () -> Unit = {},
+    /** Every seat at the table, for "Use these steps on every seat". */
+    seatIds: List<String> = listOf(player.id),
 ) {
     var name by remember(player.id) { mutableStateOf(player.name) }
     var customCounter by remember { mutableStateOf("") }
@@ -194,6 +197,9 @@ fun PlayerEditorDialog(
             }
         }
 
+        // Taps count on the seat itself; the round sheet and darts enter scores another way.
+        if (!darts && !options.sheetMode) StepEditor(player, seatIds, dispatch)
+
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (canRemove) {
                 Pill(
@@ -299,6 +305,45 @@ private fun TeamEditor(player: Player, profiles: List<Profile>, dispatch: (GameA
         }
     }
     Note("Members share this seat's score. Mark a member Winner or Loser to give them a result of their own; \"Seat\" follows the seat. Remove every member to make it a single seat again.")
+}
+
+/** Steps a counter can take: every one up to 10, then the round numbers games count in. */
+private val StepLadder = listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 50, 100, 250, 500, 1000)
+
+/** How much one tap adds or takes away, for the score and each counter of this seat. */
+@Composable
+private fun StepEditor(player: Player, seatIds: List<String>, dispatch: (GameAction) -> Unit) {
+    SectionLabel("Tap step")
+    StepRow("Score", player.scoreStep) { dispatch(GameAction.SetStep(listOf(player.id), null, it)) }
+    player.subCounters.forEach { counter ->
+        StepRow(counter.name, counter.step) { dispatch(GameAction.SetStep(listOf(player.id), counter.name, it)) }
+    }
+    if (seatIds.size > 1) {
+        Pill("Use these steps on every seat", Modifier.fillMaxWidth()) {
+            dispatch(GameAction.SetStep(seatIds, null, player.scoreStep))
+            player.subCounters.forEach { dispatch(GameAction.SetStep(seatIds, it.name, it.step)) }
+        }
+    }
+    Note("How much one tap adds or takes away, e.g. 5 for Burraco or 10 for Uno. Holding repeats it, then goes five steps at a time.")
+}
+
+@Composable
+private fun StepRow(label: String, step: Int, onStep: (Int) -> Unit) {
+    val lower = StepLadder.lastOrNull { it < step }
+    val higher = StepLadder.firstOrNull { it > step }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            label, style = ChronoTheme.type.body, color = ChronoTheme.colors.text, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        Stepper(
+            value = "±$step",
+            onDecrement = { lower?.let(onStep) },
+            onIncrement = { higher?.let(onStep) },
+            decrementEnabled = lower != null,
+            incrementEnabled = higher != null,
+        )
+    }
 }
 
 /** Auto/Seat · Winner · Loser, for a seat or one team member. */

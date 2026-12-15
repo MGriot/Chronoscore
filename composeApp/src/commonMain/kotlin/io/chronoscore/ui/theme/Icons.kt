@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 /** Line icons on a 24 grid with a 1.75 stroke (UI kit · Foundations · Icons). Tint with Icon(). */
 object ChronoIcons {
     val Undo = icon("Undo", "M9 14L4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
+    /** Undo, mirrored. */
+    val Redo = icon("Redo", "M15 14l5-5-5-5", "M20 9H9.5a5.5 5.5 0 0 0 0 11H13")
     val Dice = icon(
         "Dice", "M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z",
         dots = listOf(8.5f to 8.5f, 15.5f to 8.5f, 12f to 12f, 8.5f to 15.5f, 15.5f to 15.5f),

@@ -11,7 +11,8 @@ object BuiltInPresets {
             gameName = "Commander",
             playerCount = 4,
             startingScore = 40,
-            counters = listOf("Poison"),
+            // Casts counts how often the commander was cast from the command zone (tax is 2 per cast).
+            counters = listOf("Poison", "Casts"),
             options = MatchOptions(turnTracking = true, mtgExtras = true, winRule = WinRule(WinMode.ELIMINATION, 0)),
         ),
         GamePreset(

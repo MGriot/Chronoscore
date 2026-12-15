@@ -31,6 +31,7 @@ class SessionRepository(
         val state = SessionState(
             session.options, session.activePlayerId, session.timing,
             session.monarchId, session.initiativeId, session.dayNight, session.darts,
+            session.redo, session.redoDarts,
         )
         queries.upsertSession(
             id, session.title, session.startingScore.toLong(), session.round.toLong(),
@@ -41,7 +42,11 @@ class SessionRepository(
         queries.deleteSubCounters(id)
         queries.deletePlayers(id)
         session.players.forEach { p ->
-            val extras = PlayerExtras(p.timeMillis, p.conceded, p.profileId, p.commanderDamage, p.clockMillis, p.rotation, p.members, p.mark)
+            val extras = PlayerExtras(
+                p.timeMillis, p.conceded, p.profileId, p.commanderDamage, p.clockMillis, p.rotation, p.members, p.mark,
+                scoreStep = p.scoreStep,
+                counterSteps = p.subCounters.filter { it.step != 1 }.associate { it.id to it.step },
+            )
             queries.insertPlayer(
                 p.id, id, p.seatIndex.toLong(), p.name, p.colorHex, p.primaryScore.toLong(), if (p.rotation == 180) 1L else 0L,
                 ChronoJson.encodeToString(PlayerExtras.serializer(), extras),
@@ -141,7 +146,9 @@ class SessionRepository(
                 primaryScore = p.primary_score.toInt(),
                 rotation = extras.rotation ?: if (p.is_flipped != 0L) 180 else 0,
                 seatIndex = p.seat_index.toInt(),
-                subCounters = counters[p.id].orEmpty().map { SubCounter(it.id, it.name, it.counter_value.toInt()) },
+                subCounters = counters[p.id].orEmpty().map {
+                    SubCounter(it.id, it.name, it.counter_value.toInt(), step = extras.counterSteps[it.id] ?: 1)
+                },
                 timeMillis = extras.timeMillis,
                 conceded = extras.conceded,
                 profileId = extras.profileId,
@@ -149,6 +156,7 @@ class SessionRepository(
                 clockMillis = extras.clockMillis,
                 members = extras.members,
                 mark = extras.mark,
+                scoreStep = extras.scoreStep,
             )
         }
         if (players.isEmpty()) return null
@@ -174,6 +182,8 @@ class SessionRepository(
             initiativeId = state.initiativeId,
             dayNight = state.dayNight,
             darts = state.darts,
+            redo = state.redo,
+            redoDarts = state.redoDarts,
         )
     }
 }

@@ -118,7 +118,7 @@ fun MenuDialog(
     }
 }
 
-/** Seat style and theme; device settings, not part of the match. */
+/** Seat style, theme and screen; device settings, not part of the match. */
 @Composable
 fun AppearanceDialog(
     themeMode: ThemeMode,
@@ -126,6 +126,8 @@ fun AppearanceDialog(
     onThemeMode: (ThemeMode) -> Unit,
     onSeatStyle: (SeatStyle) -> Unit,
     onDismiss: () -> Unit,
+    keepScreenOn: Boolean = true,
+    onKeepScreenOn: (Boolean) -> Unit = {},
 ) {
     DialogFrame("Appearance", onDismiss, maxWidth = 420.dp) {
         SectionLabel("Seat style", topGap = 0.dp)
@@ -138,6 +140,13 @@ fun AppearanceDialog(
             options = listOf("System", "Dark", "Light"),
             selectedIndex = themeMode.ordinal,
             onSelect = { onThemeMode(ThemeMode.entries[it]) },
+        )
+        SectionLabel("Screen")
+        SwitchRow(
+            "Keep the screen on",
+            "While a match is being played. Menus, setup and a finished match let the screen sleep as usual.",
+            keepScreenOn,
+            onChange = onKeepScreenOn,
         )
     }
 }

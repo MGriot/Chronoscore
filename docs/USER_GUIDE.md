@@ -35,6 +35,7 @@ Starting a new game never deletes the last match. It stays in Saved matches, so 
 Each player has a **seat**, a card showing their name, their score and any counters.
 
 - **The left half subtracts and the right half adds.** Tap a half for ±1. Hold it to repeat, and after about a second it switches to steps of ±5.
+- A seat can count in bigger steps, for example 5 for Burraco or 10 for Uno (**✎ → Tap step**). The halves then show the step (**−5 / +5**) instead of − and +, and holding goes five steps at a time. Counter chips show theirs too (for example *VP ±2*).
 - While you count, the **running delta** (for example **−7**) shows next to the name. When you pause, it folds into the match log as one entry, so one undo reverts the whole press.
 - **Seats in the top half are rotated 180°** so they face the players sitting across from the device. To turn a seat by hand, tap its **⟲** rotate button. Each tap turns it 30°, so a seat can face a player at a corner or along the side of the table. *Edit seat* also has **−30° / +30°** and **Flip 180°**. A tilted seat keeps its whole space: the name and score turn to face the player, the left and right halves of the space still count − and + from that player's side, and **✎** and **⟲** move to the two empty corners. This works on phones too.
 - The header buttons are **#** (keypad), **⟲** (rotate) and **✎** (edit seat). On narrow phone seats only ✎ is shown, and the other actions are inside the seat editor.
@@ -53,6 +54,7 @@ The pill between the two halves of the table holds the shared controls. When the
 | Button | Action |
 | --- | --- |
 | ↶ Undo | Reverts the last change (or the last batch). It's dimmed when the log is empty. |
+| ↷ Redo | Shows after an Undo and puts the undone change back. A new change clears it. |
 | ⚄ Dice | Opens the table utilities |
 | ▦ Edit all seats | Changes a score or counter on many seats at once |
 | ☰ Log | Opens the match log, organized by round |
@@ -116,6 +118,8 @@ Timer mode turns the turn tracker on. Seats take turns in seat order, and the tu
 | Low out (elimination) | Seats at or below the threshold (0 by default) are **OUT**. The last seat standing wins. |
 | High out | For penalty points: seats at or above the threshold (101 by default, as in Scala 40) are **OUT**. The last seat standing wins. |
 
+**Round limit** works with any of these: turn it on and set the number of rounds, and the match ends once that many rounds are played. The best score left wins: the highest, or the lowest with *Lowest wins* (penalty games count the fewest points). With a target too, whichever comes first ends the match. Rounds move on with **Next round →**, or with the turn tracker after the last seat's turn; the turn bar then reads *Round 3 / 10*.
+
 Seats that are out are dimmed but stay editable from their editor. Results are worked out from the scores, so **Undo brings an eliminated seat back**.
 
 #### Result rules and marks
@@ -137,6 +141,7 @@ A scorepad instead of seat cards: one column per seat, one row per round, and to
 
 - The seat in the lead has a line in its colour under its total (the lowest total when lowest wins, as in Hearts).
 - With a target, each total shows it (for example */ 100*) and a thin progress bar.
+- With a round limit, the round column is headed *OF 10*. After the last round the sheet ends there and **Next round →** goes away.
 - On wide screens the sheet stays at a readable width, centred.
 
 #### Hand calculators
@@ -189,7 +194,7 @@ Pick a preset in step 1 of [New game](#new-game) to fill in players, starting sc
 
 | Preset | Setup |
 | --- | --- |
-| Commander | 4 at 40, Poison, turn tracker, Elimination, MTG extras |
+| Commander | 4 at 40, Poison and Casts (times the commander was cast; tax is 2 per cast), turn tracker, Elimination, MTG extras |
 | Magic 1v1 | 2 at 20, Poison, Elimination, MTG extras |
 | Hearts | 4 at 0, Round sheet, Target 100, lowest wins |
 | Race to 10 | 4 at 0, turn tracker, Target 10 |
@@ -227,7 +232,7 @@ A keypad opened from a flipped seat is turned to face that player.
 
 ## Counters
 
-Each seat holds up to **4 counters** (for example Poison, Commander, Energy, VP, Fouls, Tax, or one you name yourself). To add them to one seat, use **✎ → Counters**, or on desktop **+ COUNTER**, which shows while the pointer is over a seat. To add them to the whole table, use **Menu → Counters on every seat**:
+Each seat holds up to **4 counters** (for example Poison, Commander, Casts, Energy, VP, Fouls, Tax, or one you name yourself). To add them to one seat, use **✎ → Counters**, or on desktop **+ COUNTER**, which shows while the pointer is over a seat. To add them to the whole table, use **Menu → Counters on every seat**:
 
 <img src="images/dialog-counters-all.png" width="320" alt="Counters on every seat">
 
@@ -264,7 +269,8 @@ Each seat shows its preview as *old → new*. Seats the change leaves as they ar
 Every change is listed under its round, with the player, what changed, the change (green for up, red for down) and the resulting value.
 
 - **Next round →** starts a new round. With the turn tracker on it is hidden, because passing the last seat's turn already moves the round on.
-- **Undo** reverts the most recent entry.
+- **Undo** reverts the most recent entry, and **Redo** puts it back.
+- **Tap an entry to correct it.** Type its new change (`+5`, `−3`, or an equation) and **Apply**: the counter moves by the difference, and later entries on that counter move with it, so the log still adds up. **Delete entry** (tap twice) takes the change out altogether. Correcting commander damage corrects the life it cost too. Darts entries come from the darts thrown, so in darts use Undo instead.
 
 ## Saved matches and game history
 
@@ -317,6 +323,7 @@ The menu fits on one phone screen:
 
 - **Seat style:** *Neutral* (dark cards with a color bar) or *Colored* (each card filled with the seat's color).
 - **Theme:** System, Dark or Light.
+- **Keep the screen on** (on by default): the screen stays awake while a match is being played. In the menus, Saved matches, New game and once a match is decided, it sleeps as usual. On Windows and Linux the desktop app asks the system to keep the display awake in the same way.
 
 ## New game
 
@@ -344,6 +351,8 @@ Tap a seat's name or **✎** to edit it. The actions are in two groups:
 - **In this match** (depending on the match options): **Give turn**, the result picker **Auto / Winner / Out** (Auto follows the rules; Out concedes), **Clock −1 min / +1 min** (timer mode), **Monarch** and **Initiative**.
 
 Below them: rename the seat, link it to a **Saved player** or make it a team, change its color, manage its counters, or remove the seat (tap twice to confirm).
+
+**Tap step** sets how much one tap adds or takes away, for the score and for each counter: every value from 1 to 10, then 15, 20, 25, 50, 100 and up to 1000. **Use these steps on every seat** copies them to the whole table. Steps carry over into a rematch or another match of the same game. Round sheet and darts matches enter scores another way, so they don't show it.
 
 ## Desktop
 

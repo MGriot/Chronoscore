@@ -102,12 +102,12 @@ fun KeypadDialog(
     }
 }
 
-/** The equation as typed, e.g. "12+5×3"; a hint while empty. */
+/** The equation as typed, e.g. "12+5×3"; [hint] while empty. */
 @Composable
-internal fun EquationLine(text: String) {
+internal fun EquationLine(text: String, hint: String = "12+5×3 · or +5 / −3 to change") {
     val c = ChronoTheme.colors
     Text(
-        text.ifEmpty { "12+5×3 · or +5 / −3 to change" },
+        text.ifEmpty { hint },
         style = ChronoTheme.type.counter.copy(fontSize = 20.sp),
         color = if (text.isEmpty()) c.muted.copy(alpha = 0.7f) else c.text,
         textAlign = TextAlign.End, maxLines = 1,
