@@ -110,6 +110,7 @@ Since 1.4.2 (not yet released):
 - **Darts legs and sets:** play first to 1–7 legs, optionally in sets; each leg opens with the next seat. Cards show legs won and the 3-dart average, and the match log adds a table of averages, best visit, 100+ and 180 visits, checkout rate and best leg.
 - **Score by round chart** in the match log, with every seat's score at any round a tap away.
 - **Head to head and records** in Players & stats: tap two players to compare them; records show the best score, widest win, longest win streak and longest match.
+- **Screen readers:** every seat reads as one line (name, score, turn, counters) with Add, Subtract, Enter a value and Edit as TalkBack actions; darts keys say their ring; headings, switches and choices carry their roles.
 - **Hide a counter** from the table without losing its value, and give a seat a **pattern** (stripes, dots, grid, waves).
 
 In 1.4.2:

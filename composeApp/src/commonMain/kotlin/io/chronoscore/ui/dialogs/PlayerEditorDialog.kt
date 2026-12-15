@@ -365,6 +365,7 @@ private fun StepRow(label: String, step: Int, onStep: (Int) -> Unit) {
             onIncrement = { higher?.let(onStep) },
             decrementEnabled = lower != null,
             incrementEnabled = higher != null,
+            label = "$label step",
         )
     }
 }

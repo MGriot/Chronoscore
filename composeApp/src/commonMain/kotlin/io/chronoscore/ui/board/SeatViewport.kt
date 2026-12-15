@@ -56,6 +56,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -209,18 +217,26 @@ fun SeatViewport(
             // This layer covers the whole cell, so a slanted seat is tappable to its corners.
             if (status.out) {
                 // Out seats only open the editor.
-                Box(Modifier.fillMaxSize().pointerInput(callbacks) { detectTapGestures(onLongPress = { callbacks.onEdit() }) })
+                Box(
+                    Modifier.fillMaxSize()
+                        .semantics { onLongClick("Edit ${player.name}") { callbacks.onEdit(); true } }
+                        .pointerInput(callbacks) { detectTapGestures(onLongPress = { callbacks.onEdit() }) },
+                )
             } else {
                 val tint = p.text.copy(alpha = 0.06f)
                 val wide = !tilted && maxWidth >= WIDE_WIDTH
+                val step = player.scoreStep
                 Row(Modifier.fillMaxSize()) {
                     Box(
                         Modifier.weight(1f).fillMaxHeight()
                             // Wide seats tint the minus half faintly, so the split reads at a glance.
                             .then(if (wide) Modifier.background(p.text.copy(alpha = 0.03f)) else Modifier)
-                            .repeatingPress(tint) { callbacks.onAdjust(CounterTarget.Primary, -it * player.scoreStep) },
+                            .repeatingPress(tint, "Subtract $step from ${player.name}") { callbacks.onAdjust(CounterTarget.Primary, -it * step) },
                     )
-                    Box(Modifier.weight(1f).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(CounterTarget.Primary, it * player.scoreStep) })
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .repeatingPress(tint, "Add $step to ${player.name}") { callbacks.onAdjust(CounterTarget.Primary, it * step) },
+                    )
                 }
             }
         },
@@ -241,7 +257,8 @@ fun SeatViewport(
             SeatHeader(player, p, compact, highlighted, status, lastEntry, callbacks, buttons = corners == null)
 
             // The score and its − / + marks only draw: taps fall through to the halves underneath.
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            // A screen reader reads the seat here in one line, with its changes as actions.
+            Box(Modifier.weight(1f).fillMaxWidth().clearAndSetSemantics { seatSemantics(player, status, callbacks) }) {
                 if (!status.out) {
                     // A step other than 1 shows on the halves ("−5" / "+5"), so a tap holds no surprise.
                     val step = player.scoreStep.takeIf { it > 1 }
@@ -377,7 +394,8 @@ internal fun SeatHeader(
             if (buttons) {
                 Text(
                     player.name.uppercase(), style = nameStyle, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).clickable(onClick = callbacks.onEdit),
+                    modifier = Modifier.weight(1f, fill = false)
+                        .clickable(onClickLabel = "Edit ${player.name}", role = Role.Button, onClick = callbacks.onEdit),
                 )
             } else {
                 // A slanted seat's name line is short: shrink the name (down to 9 sp) before cutting it.
@@ -393,7 +411,7 @@ internal fun SeatHeader(
                     Text(
                         label, style = fitted,
                         color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable(onClick = callbacks.onEdit),
+                        modifier = Modifier.clickable(onClickLabel = "Edit ${player.name}", role = Role.Button, onClick = callbacks.onEdit),
                     )
                 }
             }
@@ -408,7 +426,8 @@ internal fun SeatHeader(
                     color = p.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).clickable(onClick = callbacks.onEdit),
+                    modifier = Modifier.weight(1f, fill = false)
+                        .clickable(onClickLabel = "Edit ${player.name}", role = Role.Button, onClick = callbacks.onEdit),
                 )
             }
             RunningDelta(lastEntry, p)
@@ -597,6 +616,36 @@ private fun RowScope.MiniChip(label: String, value: Int, p: SeatPalette, onClick
 }
 
 /** Short counter label for narrow chips: CMDR, PSN, or the first four letters. */
+/**
+ * How a screen reader hears a seat: "Mara, 40, their turn, dealer. Commander 7, Poison 2", with
+ * add, subtract, enter a value and edit as actions, so the score changes without finding the halves.
+ */
+private fun SemanticsPropertyReceiver.seatSemantics(player: Player, status: SeatStatus, callbacks: SeatCallbacks) {
+    val flags = listOfNotNull(
+        "their turn".takeIf { status.active },
+        "deals this round".takeIf { status.dealer },
+        "winner".takeIf { status.winner },
+        "out".takeIf { status.out },
+        status.timeLabel?.let { "time $it" },
+    )
+    val counters = player.shownCounters.map { "${it.name} ${it.value}" } +
+        listOfNotNull(status.commanderDamage?.let { "commander damage $it" })
+    contentDescription = buildString {
+        append(player.name).append(", ").append(formatScore(player.primaryScore))
+        flags.forEach { append(", ").append(it) }
+        if (counters.isNotEmpty()) append(". ").append(counters.joinToString(", "))
+    }
+    val step = player.scoreStep
+    customActions = buildList {
+        if (!status.out) {
+            add(CustomAccessibilityAction("Add $step") { callbacks.onAdjust(CounterTarget.Primary, step); true })
+            add(CustomAccessibilityAction("Subtract $step") { callbacks.onAdjust(CounterTarget.Primary, -step); true })
+            add(CustomAccessibilityAction("Enter a value") { callbacks.onOpenKeypad(CounterTarget.Primary); true })
+        }
+        add(CustomAccessibilityAction("Edit ${player.name}") { callbacks.onEdit(); true })
+    }
+}
+
 internal fun SubCounter.shortLabel(): String = when (name.trim().lowercase()) {
     "commander", "commander damage" -> "CMDR"
     "poison" -> "PSN"
@@ -700,12 +749,12 @@ private fun SubCounterChip(counter: SubCounter, p: SeatPalette, compact: Boolean
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.width(side).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(target, -it * step) },
+            Modifier.width(side).fillMaxHeight().repeatingPress(tint, "Decrease ${counter.name}$by") { callbacks.onAdjust(target, -it * step) },
             contentAlignment = Alignment.Center,
-        ) { Icon(ChronoIcons.Minus, "Decrease ${counter.name}$by", Modifier.size(16.dp), tint = p.muted) }
+        ) { Icon(ChronoIcons.Minus, null, Modifier.size(16.dp), tint = p.muted) }
         Column(
             Modifier.then(if (compact) Modifier.weight(1f) else Modifier.widthIn(min = 36.dp, max = 96.dp))
-                .clickable { callbacks.onOpenKeypad(target) }.padding(horizontal = 2.dp),
+                .clickable(onClickLabel = "Enter ${counter.name}") { callbacks.onOpenKeypad(target) }.padding(horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -716,9 +765,9 @@ private fun SubCounterChip(counter: SubCounter, p: SeatPalette, compact: Boolean
             Text(counter.value.toString(), style = ChronoTheme.type.counter.copy(fontSize = 17.sp, lineHeight = 18.sp), color = p.text)
         }
         Box(
-            Modifier.width(side).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(target, it * step) },
+            Modifier.width(side).fillMaxHeight().repeatingPress(tint, "Increase ${counter.name}$by") { callbacks.onAdjust(target, it * step) },
             contentAlignment = Alignment.Center,
-        ) { Icon(ChronoIcons.Plus, "Increase ${counter.name}$by", Modifier.size(16.dp), tint = p.muted) }
+        ) { Icon(ChronoIcons.Plus, null, Modifier.size(16.dp), tint = p.muted) }
     }
 }
 

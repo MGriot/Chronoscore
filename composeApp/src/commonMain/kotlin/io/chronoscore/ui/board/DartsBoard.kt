@@ -32,6 +32,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -445,14 +451,17 @@ private fun DartKeypad(
         // scores 15–20 and the bull (any other number is a miss), so it gets just those.
         (if (cricketOnly) listOf((15..20).toList()) else (1..18).chunked(6)).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                row.forEach { n -> DartKey("$n", Modifier.weight(1f), keyHeight, selected = n == target, enabled = enabled) { throwDart(n) } }
+                row.forEach { n -> DartKey("$n", Modifier.weight(1f), keyHeight, selected = n == target, enabled = enabled, spoken = ringName(ring) + " $n") { throwDart(n) } }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            (if (cricketOnly) emptyList() else listOf(19, 20)).forEach { n -> DartKey("$n", Modifier.weight(1f), keyHeight, selected = n == target, enabled = enabled) { throwDart(n) } }
+            (if (cricketOnly) emptyList() else listOf(19, 20)).forEach { n ->
+                DartKey("$n", Modifier.weight(1f), keyHeight, selected = n == target, enabled = enabled, spoken = ringName(ring) + " $n") { throwDart(n) }
+            }
             DartKey(
                 if (ring >= 2) "Bull" else "25", Modifier.weight(1f), keyHeight,
                 selected = target == BULL, enabled = enabled && ring <= 2,
+                spoken = if (ring >= 2) "Bull's eye, 50" else "Outer bull, 25",
             ) { throwDart(BULL) }
             DartKey("Miss", Modifier.weight(1f), keyHeight, enabled = enabled) { throwDart(0) }
             // Undo erases a dart, so it is outlined, set apart from Miss, and not styled like a score.
@@ -469,8 +478,19 @@ private fun DartKeypad(
     }
 }
 
+private fun ringName(ring: Int) = when (ring) { 2 -> "Double"; 3 -> "Treble"; else -> "Single" }
+
+/** A keypad key; [spoken] is what a screen reader says for it ("Treble 20"), [selected] marks the target. */
 @Composable
-private fun DartKey(text: String, modifier: Modifier, height: Dp, selected: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+private fun DartKey(
+    text: String,
+    modifier: Modifier,
+    height: Dp,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    spoken: String = text,
+    onClick: () -> Unit,
+) {
     val c = ChronoTheme.colors
     val shape = RoundedCornerShape(8.dp)
     Box(
@@ -479,7 +499,13 @@ private fun DartKey(text: String, modifier: Modifier, height: Dp, selected: Bool
             .clip(shape)
             .background(if (selected) c.primary else c.surface)
             .border(1.dp, c.outline, shape)
-            .clickable(enabled = enabled, onClickLabel = text, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = spoken + if (selected) ", target" else ""
+                role = Role.Button
+                if (!enabled) disabled()
+                onClick(spoken) { if (enabled) onClick(); enabled }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Text(

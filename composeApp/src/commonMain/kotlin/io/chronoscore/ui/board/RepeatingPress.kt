@@ -14,6 +14,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 
 private const val HOLD_DELAY_MS = 400L
 private const val SLOW_INTERVAL_MS = 150L
@@ -28,10 +33,18 @@ private class Release(val change: PointerInputChange?)
  * Tap → onStep(1). Press & hold → repeats onStep(1) every 150 ms, then onStep(5)
  * every 60 ms after ~1 s for large modifications. [pressedTint] is drawn while held.
  */
-fun Modifier.repeatingPress(pressedTint: Color, onStep: (Int) -> Unit): Modifier = composed {
+fun Modifier.repeatingPress(pressedTint: Color, label: String? = null, onStep: (Int) -> Unit): Modifier = composed {
     val step by rememberUpdatedState(onStep)
     var pressed by remember { mutableStateOf(false) }
     this
+        // A screen reader sees a button named [label]; its double tap is one step.
+        .then(
+            if (label == null) Modifier else Modifier.semantics {
+                contentDescription = label
+                role = Role.Button
+                onClick(label) { step(1); true }
+            },
+        )
         .drawBehind { if (pressed) drawRect(pressedTint) }
         .pointerInput(Unit) {
             awaitEachGesture {

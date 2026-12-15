@@ -381,6 +381,12 @@ Below them: rename the seat, link it to a **Saved player** or make it a team, ch
 
 The desktop app works the same way. Click the halves to count, and click and hold to repeat. On wide windows the seat headers show the keypad and rotate buttons directly, the − half of each seat is faintly tinted, and **+ COUNTER** shows while the pointer is over a seat. Closing the window saves the match and pauses its clock.
 
+## Screen readers
+
+With TalkBack on, each seat reads as one line: its name, score, whose turn it is, the dealer, winner or out, and its counters ("Mara, 40, their turn. Poison 2"). Swipe up then down (or open TalkBack's actions menu) on a seat for **Add**, **Subtract**, **Enter a value** and **Edit**, so you don't have to find the halves. The halves are buttons too ("Add 1 to Mara"), as are each counter's − and +.
+
+Darts keys say their ring ("Treble 20"), and the Single / Double / Treble choice reads as selected. Dialog titles and section labels are headings, so you can jump between them, and every switch reads with its title and its state.
+
 ## Your data
 
 Data stays only on your device:

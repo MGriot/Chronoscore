@@ -85,6 +85,7 @@ fun UtilitiesDialog(
             Stepper(
                 "$count", onDecrement = { count-- }, onIncrement = { count++ },
                 decrementEnabled = count > 1, incrementEnabled = count < 6,
+                label = "dice per roll",
             )
         }
 

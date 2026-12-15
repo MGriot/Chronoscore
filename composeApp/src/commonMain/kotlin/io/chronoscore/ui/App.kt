@@ -582,7 +582,7 @@ private fun CenterHub(
                     gameName!!.uppercase(),
                     style = ChronoTheme.type.label.copy(fontSize = 11.sp, letterSpacing = 1.sp),
                     color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 240.dp).padding(bottom = 2.dp).clickable(onClick = onMenu),
+                    modifier = Modifier.widthIn(max = 240.dp).padding(bottom = 2.dp).clickable(onClickLabel = "Open menu", onClick = onMenu),
                 )
             }
             Row(

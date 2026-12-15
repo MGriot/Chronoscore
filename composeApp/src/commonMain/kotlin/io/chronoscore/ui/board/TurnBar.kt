@@ -125,7 +125,16 @@ private fun ClockButton(showTime: Boolean, matchMillis: Long, running: Boolean, 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val fg = if (running) c.text else c.onPrimary
-            Icon(if (running) ChronoIcons.Pause else ChronoIcons.Play, null, Modifier.size(18.dp), tint = if (running) c.muted else fg)
+            // Named only when no text beside it says what the button is.
+            Icon(
+                if (running) ChronoIcons.Pause else ChronoIcons.Play,
+                when {
+                    running && showTime -> "Match clock running"
+                    running -> "Pause clock"
+                    else -> null
+                },
+                Modifier.size(18.dp), tint = if (running) c.muted else fg,
+            )
             if (showTime) {
                 Spacer(Modifier.width(6.dp))
                 Text(formatDuration(matchMillis), style = ChronoTheme.type.counter.copy(fontSize = 15.sp), color = fg)

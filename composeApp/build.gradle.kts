@@ -46,6 +46,8 @@ kotlin {
         }
         desktopTest.dependencies {
             implementation(libs.sqldelight.sqlite.driver)
+            @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+            implementation(compose.uiTest)
         }
     }
 }

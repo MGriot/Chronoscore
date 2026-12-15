@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -35,6 +38,13 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -82,7 +92,7 @@ fun DialogFrame(
             ) {
                 Text(
                     title.uppercase(), style = ChronoTheme.type.label, color = c.text,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 IconTap(ChronoIcons.Close, "Close", tint = c.muted, onClick = onDismiss)
             }
@@ -119,7 +129,7 @@ fun IconTap(
 ) {
     Box(
         Modifier.size(MinTouch).clip(ChronoShapes.control)
-            .clickable(enabled = enabled, onClickLabel = description, onClick = onClick),
+            .clickable(enabled = enabled, onClickLabel = description, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, description, Modifier.size(iconSize), tint = if (enabled) tint else tint.copy(alpha = 0.35f))
@@ -166,7 +176,9 @@ fun Pill(
             .clip(ChronoShapes.control)
             .background(bg)
             .border(if (selected) 1.5.dp else 1.dp, border, ChronoShapes.control)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            // A picked pill says so; the others stay plain buttons.
+            .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (textAlign == TextAlign.Start) Arrangement.Start else Arrangement.Center,
@@ -209,7 +221,8 @@ fun Segmented(
             .clip(ChronoShapes.control)
             .background(c.surface)
             .border(1.dp, c.outline, ChronoShapes.control)
-            .padding(4.dp),
+            .padding(4.dp)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEachIndexed { i, label ->
@@ -220,7 +233,7 @@ fun Segmented(
                     .heightIn(min = MinTouch - 4.dp)
                     .clip(RoundedCornerShape(5.dp))
                     .background(if (selected) c.primary else Color.Transparent)
-                    .clickable { onSelect(i) },
+                    .selectable(selected = selected, role = Role.RadioButton) { onSelect(i) },
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -252,7 +265,7 @@ fun TextAction(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
     val c = ChronoTheme.colors
     Box(
         modifier.heightIn(min = MinTouch).clip(ChronoShapes.control)
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 8.dp),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -270,18 +283,24 @@ fun Stepper(
     onIncrement: () -> Unit,
     decrementEnabled: Boolean = true,
     incrementEnabled: Boolean = true,
+    /** What the value is, for screen readers: "Decrease players", "players 4". */
+    label: String = "",
 ) {
     val c = ChronoTheme.colors
+    val what = label.takeIf { it.isNotEmpty() }?.let { " $it" } ?: ""
     Row(
         Modifier.clip(ChronoShapes.control).background(c.surface).border(1.dp, c.outline, ChronoShapes.control),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTap(ChronoIcons.Minus, "Decrease", enabled = decrementEnabled, iconSize = 18.dp, onClick = onDecrement)
+        IconTap(ChronoIcons.Minus, "Decrease$what", enabled = decrementEnabled, iconSize = 18.dp, onClick = onDecrement)
         Text(
             value, style = ChronoTheme.type.counter, color = c.text,
-            textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 32.dp),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 32.dp).then(
+                if (label.isEmpty()) Modifier else Modifier.semantics { contentDescription = "$label $value" },
+            ),
         )
-        IconTap(ChronoIcons.Plus, "Increase", enabled = incrementEnabled, iconSize = 18.dp, onClick = onIncrement)
+        IconTap(ChronoIcons.Plus, "Increase$what", enabled = incrementEnabled, iconSize = 18.dp, onClick = onIncrement)
     }
 }
 
@@ -337,7 +356,7 @@ enum class SwitchState { OFF, PARTIAL, ON }
 
 /** On / off switch; PARTIAL shows a dash (counter is on some seats only). */
 @Composable
-fun ChronoSwitch(state: SwitchState, onToggle: () -> Unit, description: String) {
+fun ChronoSwitch(state: SwitchState, onToggle: () -> Unit, description: String, interactive: Boolean = true) {
     val c = ChronoTheme.colors
     val knobX by animateDpAsState(
         when (state) {
@@ -347,7 +366,23 @@ fun ChronoSwitch(state: SwitchState, onToggle: () -> Unit, description: String) 
         },
     )
     Box(
-        Modifier.size(MinTouch + 12.dp, MinTouch).clip(ChronoShapes.control).clickable(onClickLabel = description, onClick = onToggle),
+        Modifier.size(MinTouch + 12.dp, MinTouch).clip(ChronoShapes.control).then(
+            // A switch inside a row that toggles as a whole leaves the tap and the reading to the row.
+            if (!interactive) Modifier else Modifier
+                .triStateToggleable(
+                    state = when (state) {
+                        SwitchState.OFF -> ToggleableState.Off
+                        SwitchState.PARTIAL -> ToggleableState.Indeterminate
+                        SwitchState.ON -> ToggleableState.On
+                    },
+                    role = Role.Switch,
+                    onClick = onToggle,
+                )
+                .semantics {
+                    contentDescription = description
+                    if (state == SwitchState.PARTIAL) stateDescription = "On for some seats"
+                },
+        ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -372,7 +407,10 @@ fun ChronoSwitch(state: SwitchState, onToggle: () -> Unit, description: String) 
 /** Section heading; [topGap] sets it apart from the control above so groups read as groups. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, topGap: Dp = 12.dp) {
-    Text(text.uppercase(), style = ChronoTheme.type.label, color = ChronoTheme.colors.muted, modifier = modifier.padding(top = topGap))
+    Text(
+        text.uppercase(), style = ChronoTheme.type.label, color = ChronoTheme.colors.muted,
+        modifier = modifier.padding(top = topGap).semantics { heading() },
+    )
 }
 
 @Composable
