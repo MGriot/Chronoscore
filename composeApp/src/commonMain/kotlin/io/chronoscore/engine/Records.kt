@@ -37,14 +37,21 @@ fun headToHead(sessions: List<GameSession>, profiles: List<Profile>, first: Stri
 }
 
 /** A best-ever figure: who set it, the value as shown, and when. */
-data class StatRecord(val title: String, val holder: String, val value: String, val colorHex: String, val timestamp: Long)
+/** The records kept; the UI names them and words [StatRecord.amount]. */
+enum class RecordKind { LOWEST_SCORE, HIGHEST_SCORE, WIDEST_WIN, WIN_STREAK, LONGEST_MATCH, MOST_ROUNDS }
+
+/**
+ * One record: who holds it ([holder] is a player, or the game for match records) and the figure:
+ * a score, a margin, a number of wins in a row, milliseconds or rounds, depending on [kind].
+ */
+data class StatRecord(val kind: RecordKind, val holder: String, val amount: Long, val colorHex: String, val timestamp: Long)
 
 /**
  * Records across [sessions] (in [game], or every game): the best score where the matches
  * agree on what "best" means, the widest winning margin, the longest win streak, and the
  * longest match by time and by rounds.
  */
-fun records(sessions: List<GameSession>, profiles: List<Profile>, game: String? = null, durationLabel: (Long) -> String): List<StatRecord> {
+fun records(sessions: List<GameSession>, profiles: List<Profile>, game: String? = null): List<StatRecord> {
     val byId = profiles.associateBy { it.id }
     val scope = sessions.filter { game == null || it.gameName.equals(game, ignoreCase = true) }
     if (scope.isEmpty()) return emptyList()
@@ -55,7 +62,7 @@ fun records(sessions: List<GameSession>, profiles: List<Profile>, game: String? 
     if (lower != null && scope.any { it.historyLog.isNotEmpty() || it.darts.isNotEmpty() }) {
         val rows = scope.filter { it.historyLog.isNotEmpty() || it.darts.isNotEmpty() }.flatMap { s -> s.people(byId).map { it to s } }
         val best = if (lower) rows.minByOrNull { it.first.score } else rows.maxByOrNull { it.first.score }
-        best?.let { (p, s) -> out += StatRecord(if (lower) "Lowest score" else "Highest score", p.name, "${p.score}", p.color, s.timestamp) }
+        best?.let { (p, s) -> out += StatRecord(if (lower) RecordKind.LOWEST_SCORE else RecordKind.HIGHEST_SCORE, p.name, p.score.toLong(), p.color, s.timestamp) }
     }
 
     // Widest margin: the winner's score against the runner-up's, in matches with one winner.
@@ -68,7 +75,7 @@ fun records(sessions: List<GameSession>, profiles: List<Profile>, game: String? 
         val margin = if (lowerHere) others.min() - winner.primaryScore else winner.primaryScore - others.max()
         Triple(s, winner, margin).takeIf { margin > 0 }
     }.maxByOrNull { it.third }?.let { (s, w, m) ->
-        out += StatRecord("Widest win", w.name, "by $m", w.colorHex, s.timestamp)
+        out += StatRecord(RecordKind.WIDEST_WIN, w.name, m.toLong(), w.colorHex, s.timestamp)
     }
 
     // Longest run of wins, in the order the matches were played.
@@ -82,14 +89,14 @@ fun records(sessions: List<GameSession>, profiles: List<Profile>, game: String? 
         }
     }
     bestStreak.values.filter { it.first >= 2 }.maxByOrNull { it.first }?.let { (run, p) ->
-        out += StatRecord("Longest win streak", p.name, "$run in a row", p.color, 0)
+        out += StatRecord(RecordKind.WIN_STREAK, p.name, run.toLong(), p.color, 0)
     }
 
     scope.filter { it.timing.matchMillis > 0 }.maxByOrNull { it.timing.matchMillis }?.let { s ->
-        out += StatRecord("Longest match", s.title, durationLabel(s.timing.matchMillis), "", s.timestamp)
+        out += StatRecord(RecordKind.LONGEST_MATCH, s.title, s.timing.matchMillis, "", s.timestamp)
     }
     scope.filter { it.options.darts == null && it.historyLog.isNotEmpty() }.maxByOrNull { it.round }?.takeIf { it.round > 1 }?.let { s ->
-        out += StatRecord("Most rounds", s.title, "${s.round}", "", s.timestamp)
+        out += StatRecord(RecordKind.MOST_ROUNDS, s.title, s.round.toLong(), "", s.timestamp)
     }
     return out
 }

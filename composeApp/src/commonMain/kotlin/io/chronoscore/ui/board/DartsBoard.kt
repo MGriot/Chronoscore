@@ -65,6 +65,8 @@ import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.MinTouch
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Darts mode: seat scores on top, the cricket marks when playing cricket, the visit in
@@ -180,7 +182,7 @@ private fun RecentVisits(session: GameSession, state: DartsState, rows: Int) {
     val recent = state.visits.filter { it.closed }.takeLast(rows).asReversed()
     if (recent.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("LAST VISITS", style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted)
+        Text(stringResource(Res.string.last_visits), style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted)
         recent.forEach { visit ->
             Row(Modifier.fillMaxWidth().heightIn(min = RECENT_ROW), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -192,7 +194,7 @@ private fun RecentVisits(session: GameSession, state: DartsState, rows: Int) {
                     color = c.muted, maxLines = 1,
                 )
                 Text(
-                    if (visit.bust) "BUST" else "${visit.darts.sumOf { it.points }}",
+                    if (visit.bust) stringResource(Res.string.bust) else "${visit.darts.sumOf { it.points }}",
                     style = ChronoTheme.type.counter.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                     color = if (visit.bust) c.negative else c.text, textAlign = TextAlign.End, modifier = Modifier.width(48.dp),
                 )
@@ -224,7 +226,7 @@ private fun SeatCard(
             .background(if (active) c.raised else c.surface)
             .border(if (active) 2.dp else 1.dp, if (active) accent else c.outline, RoundedCornerShape(8.dp))
             .alpha(if (player.id in outcome.eliminated) 0.45f else 1f)
-            .clickable(onClickLabel = "Edit ${player.name}", onClick = onEdit)
+            .clickable(onClickLabel = stringResource(Res.string.edit_named, player.name), onClick = onEdit)
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -247,29 +249,29 @@ private fun SeatCard(
             color = c.text, maxLines = 1,
         )
         val note = when {
-            player.id in outcome.winners -> "WINNER"
+            player.id in outcome.winners -> stringResource(Res.string.tag_winner)
             seat == null -> null
-            rules.game == DartsGame.X01 && !seat.opened -> "DOUBLE TO START"
+            rules.game == DartsGame.X01 && !seat.opened -> stringResource(Res.string.double_to_start)
             rules.game == DartsGame.X01 && active -> {
                 val left = DARTS_PER_VISIT - (state.openVisit?.takeIf { it.playerId == player.id }?.darts?.size ?: 0)
                 checkout(player.primaryScore, left, rules.doubleOut)?.joinToString(" ")
             }
-            rules.game == DartsGame.AROUND_THE_CLOCK -> seat.next?.let { "NEXT " + if (it == BULL) "BULL" else "$it" }
-            rules.game == DartsGame.SHANGHAI -> state.targetFor(player.id, rules)?.let { "ROUND $it / ${rules.rounds}" }
+            rules.game == DartsGame.AROUND_THE_CLOCK -> seat.next?.let { (stringResource(Res.string.darts_next) + " ") + if (it == BULL) stringResource(Res.string.bull_caps) else "$it" }
+            rules.game == DartsGame.SHANGHAI -> state.targetFor(player.id, rules)?.let { stringResource(Res.string.darts_round_of, it, rules.rounds) }
             else -> null
         }
         // Cricket cards are short: legs take the note's place when it has nothing to say.
         val legs = legLabel(state, rules, player.id)
         if (!compact || note != null || legs != null) {
             Text(
-                note ?: if (compact && legs != null) legs else if (active) "TURN" else " ",
+                note ?: if (compact && legs != null) legs else if (active) stringResource(Res.string.tag_turn) else " ",
                 style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted, maxLines = 1,
             )
         }
         if (!compact && rules.game == DartsGame.X01) {
             val avg = state.statsFor(player.id, rules).average
             Text(
-                listOfNotNull(legs, avg?.let { "AVG " + formatAverage(it) }).joinToString(" · ").ifEmpty { " " },
+                listOfNotNull(legs, avg?.let { (stringResource(Res.string.avg_caps) + " ") + formatAverage(it) }).joinToString(" · ").ifEmpty { " " },
                 style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted, maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -278,10 +280,11 @@ private fun SeatCard(
 }
 
 /** "LEGS 2 · SETS 1" while a match plays more than one leg; null for single-leg matches. */
+@Composable
 private fun legLabel(state: DartsState, rules: DartsRules, playerId: String): String? {
     if (!rules.playsLegs || (rules.legs <= 1 && rules.sets <= 1)) return null
-    val legs = "LEGS ${state.legsWon[playerId] ?: 0}"
-    return if (rules.sets > 1) "$legs · SETS ${state.setsWon[playerId] ?: 0}" else legs
+    val legs = stringResource(Res.string.legs_count, state.legsWon[playerId] ?: 0)
+    return if (rules.sets > 1) stringResource(Res.string.legs_sets_count, legs, state.setsWon[playerId] ?: 0) else legs
 }
 
 /** One decimal, e.g. "54.3". */
@@ -303,15 +306,15 @@ internal fun DartsStatsTable(session: GameSession) {
     val players = session.players.sortedBy { it.seatIndex }
     val stats = players.associate { it.id to state.statsFor(it.id, rules) }
     val columns = buildList {
-        add((if (x01) "AVG" else "PER VISIT") to { s: DartsStats -> s.average?.let(::formatAverage) ?: "–" })
-        add("BEST" to { s: DartsStats -> "${s.bestVisit}" })
+        add((if (x01) stringResource(Res.string.avg_caps) else stringResource(Res.string.per_visit_caps)) to { s: DartsStats -> s.average?.let(::formatAverage) ?: "–" })
+        add(stringResource(Res.string.best_caps) to { s: DartsStats -> "${s.bestVisit}" })
         if (x01) {
             add("100+" to { s: DartsStats -> "${s.tons}" })
             add("180" to { s: DartsStats -> "${s.maxes}" })
-            if (rules.doubleOut) add("OUT %" to { s: DartsStats -> s.checkoutRate?.let { "${kotlin.math.round(it * 100).toInt()}" } ?: "–" })
+            if (rules.doubleOut) add(stringResource(Res.string.checkout_caps) to { s: DartsStats -> s.checkoutRate?.let { "${kotlin.math.round(it * 100).toInt()}" } ?: "–" })
         }
-        if (rules.playsLegs && (rules.legs > 1 || rules.sets > 1)) add("LEGS" to { s: DartsStats -> "${s.legsWon}" })
-        add("DARTS" to { s: DartsStats -> "${s.darts}" })
+        if (rules.playsLegs && (rules.legs > 1 || rules.sets > 1)) add(stringResource(Res.string.legs_caps) to { s: DartsStats -> "${s.legsWon}" })
+        add(stringResource(Res.string.darts_caps) to { s: DartsStats -> "${s.darts}" })
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -335,7 +338,7 @@ internal fun DartsStatsTable(session: GameSession) {
         }
         stats.values.mapNotNull { it.bestLeg }.minOrNull()?.let { best ->
             val who = players.filter { stats.getValue(it.id).bestLeg == best }.joinToString(" & ") { it.name }
-            Text("Best leg: $best darts ($who)", style = ChronoTheme.type.body.copy(fontSize = 12.sp), color = c.muted)
+            Text(stringResource(Res.string.best_leg, best, who), style = ChronoTheme.type.body.copy(fontSize = 12.sp), color = c.muted)
         }
     }
 }
@@ -354,7 +357,7 @@ private fun CricketMarks(state: DartsState, players: List<Player>) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    if (number == BULL) "BULL" else "$number",
+                    if (number == BULL) stringResource(Res.string.bull_caps) else "$number",
                     style = ChronoTheme.type.label.copy(fontSize = 11.sp), color = c.muted,
                     textAlign = TextAlign.Center, modifier = Modifier.width(CRICKET_NUMBER_WIDTH - 4.dp),
                 )
@@ -391,7 +394,7 @@ private fun VisitRow(session: GameSession, state: DartsState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("VISIT", style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted, maxLines = 1)
+            Text(stringResource(Res.string.visit_caps), style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted, maxLines = 1)
             Text(
                 name, style = ChronoTheme.type.body.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = c.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -411,7 +414,7 @@ private fun VisitRow(session: GameSession, state: DartsState) {
         Text(
             when {
                 shown == null -> " "
-                shown.bust -> "BUST"
+                shown.bust -> stringResource(Res.string.bust)
                 else -> "${shown.darts.sumOf { it.points }}"
             },
             style = ChronoTheme.type.counter.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
@@ -443,7 +446,7 @@ private fun DartKeypad(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Segmented(
-            options = listOf("Single", "Double", "Treble"),
+            options = listOf(stringResource(Res.string.ring_single), stringResource(Res.string.ring_double), stringResource(Res.string.ring_treble)),
             selectedIndex = ring - 1,
             onSelect = { ring = it + 1 },
         )
@@ -459,26 +462,27 @@ private fun DartKeypad(
                 DartKey("$n", Modifier.weight(1f), keyHeight, selected = n == target, enabled = enabled, spoken = ringName(ring) + " $n") { throwDart(n) }
             }
             DartKey(
-                if (ring >= 2) "Bull" else "25", Modifier.weight(1f), keyHeight,
+                if (ring >= 2) stringResource(Res.string.bull) else "25", Modifier.weight(1f), keyHeight,
                 selected = target == BULL, enabled = enabled && ring <= 2,
-                spoken = if (ring >= 2) "Bull's eye, 50" else "Outer bull, 25",
+                spoken = if (ring >= 2) stringResource(Res.string.bulls_eye_50) else stringResource(Res.string.outer_bull_25),
             ) { throwDart(BULL) }
-            DartKey("Miss", Modifier.weight(1f), keyHeight, enabled = enabled) { throwDart(0) }
+            DartKey(stringResource(Res.string.miss), Modifier.weight(1f), keyHeight, enabled = enabled) { throwDart(0) }
             // Undo erases a dart, so it is outlined, set apart from Miss, and not styled like a score.
             Spacer(Modifier.width(8.dp))
             Box(
                 Modifier.weight(1.5f).heightIn(min = keyHeight).clip(RoundedCornerShape(8.dp))
                     .border(1.dp, c.outline, RoundedCornerShape(8.dp))
-                    .clickable(enabled = canUndo, onClickLabel = "Undo last dart", onClick = onUndo),
+                    .clickable(enabled = canUndo, onClickLabel = stringResource(Res.string.undo_last_dart), onClick = onUndo),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(ChronoIcons.Undo, "Undo last dart", Modifier.size(22.dp), tint = if (canUndo) c.muted else c.muted.copy(alpha = 0.35f))
+                Icon(ChronoIcons.Undo, stringResource(Res.string.undo_last_dart), Modifier.size(22.dp), tint = if (canUndo) c.muted else c.muted.copy(alpha = 0.35f))
             }
         }
     }
 }
 
-private fun ringName(ring: Int) = when (ring) { 2 -> "Double"; 3 -> "Treble"; else -> "Single" }
+@Composable
+private fun ringName(ring: Int) = when (ring) { 2 -> stringResource(Res.string.ring_double); 3 -> stringResource(Res.string.ring_treble); else -> stringResource(Res.string.ring_single) }
 
 /** A keypad key; [spoken] is what a screen reader says for it ("Treble 20"), [selected] marks the target. */
 @Composable
@@ -493,6 +497,7 @@ private fun DartKey(
 ) {
     val c = ChronoTheme.colors
     val shape = RoundedCornerShape(8.dp)
+    val targetLabel = stringResource(Res.string.dart_key_target, spoken)
     Box(
         modifier
             .heightIn(min = height)
@@ -501,7 +506,7 @@ private fun DartKey(
             .border(1.dp, c.outline, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
-                contentDescription = spoken + if (selected) ", target" else ""
+                contentDescription = if (selected) targetLabel else spoken
                 role = Role.Button
                 if (!enabled) disabled()
                 onClick(spoken) { if (enabled) onClick(); enabled }

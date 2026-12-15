@@ -132,3 +132,8 @@ compose.resources {
     packageOfResClass = "io.chronoscore.resources"
     generateResClass = always
 }
+
+// Tests read English text and switch to Italian only where they say so, whatever the machine's language.
+tasks.withType<Test>().configureEach {
+    jvmArgs("-Duser.language=en", "-Duser.country=US")
+}

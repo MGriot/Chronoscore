@@ -18,6 +18,9 @@ import io.chronoscore.ui.formatScore
 import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.model.Limits
+import io.chronoscore.resources.*
+import io.chronoscore.ui.builtInName
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Scores one box of a score sheet: the category's fixed values as buttons (Full house: 0 or
@@ -34,8 +37,8 @@ fun CategoryDialog(
     onClear: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    DialogFrame("$playerName · ${category.name}", onDismiss, maxWidth = 400.dp) {
-        if (current != null) Note("Scored ${formatScore(current)}.")
+    DialogFrame("$playerName · ${builtInName(category.name)}", onDismiss, maxWidth = 400.dp) {
+        if (current != null) Note(stringResource(Res.string.scored_value, formatScore(current)))
         if (category.choices.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 category.choices.forEach { v ->
@@ -44,8 +47,8 @@ fun CategoryDialog(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Type a value", Modifier.weight(1f), leadingIcon = ChronoIcons.Keypad, onClick = onType)
-            if (current != null) Pill("Clear", Modifier.weight(1f), onClick = onClear)
+            Pill(stringResource(Res.string.type_a_value), Modifier.weight(1f), leadingIcon = ChronoIcons.Keypad, onClick = onType)
+            if (current != null) Pill(stringResource(Res.string.clear), Modifier.weight(1f), onClick = onClear)
         }
     }
 }
@@ -54,50 +57,51 @@ fun CategoryDialog(
 @Composable
 internal fun SheetEditor(sheet: ScoreSheet?, onChange: (ScoreSheet?) -> Unit) {
     val c = ChronoTheme.colors
-    SectionLabel("Score sheet")
+    SectionLabel(stringResource(Res.string.score_sheet))
     val built = ScoreSheets.all
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Off", Modifier.weight(1f), selected = sheet == null) { if (sheet != null) onChange(null) }
-            built.forEach { s -> Pill(s.name, Modifier.weight(1f), selected = sheet?.name == s.name && sheet.categories == s.categories) { onChange(s) } }
+            Pill(stringResource(Res.string.off), Modifier.weight(1f), selected = sheet == null) { if (sheet != null) onChange(null) }
+            built.forEach { s -> Pill(builtInName(s.name), Modifier.weight(1f), selected = sheet?.name == s.name && sheet.categories == s.categories) { onChange(s) } }
         }
-        Pill("New sheet of your own", Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Plus) { onChange(ScoreSheets.custom()) }
+        Pill(stringResource(Res.string.new_own_sheet), Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Plus) { onChange(ScoreSheets.custom()) }
     }
     if (sheet == null) {
-        Note("Every seat scores each category once, like Yahtzee or 7 Wonders. Make your own for any game scored by category.")
+        Note(stringResource(Res.string.sheet_editor_note))
         return
     }
     ChronoTextField(
         value = sheet.name,
         onValueChange = { onChange(sheet.copy(name = it.take(Limits.MAX_GAME_NAME_LENGTH))) },
-        label = "Sheet name",
+        label = stringResource(Res.string.sheet_name),
         maxLength = Limits.MAX_GAME_NAME_LENGTH,
     )
-    Text("Categories", style = ChronoTheme.type.body, color = c.text)
+    Text(stringResource(Res.string.categories), style = ChronoTheme.type.body, color = c.text)
     sheet.categories.forEachIndexed { i, category ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ChronoTextField(
-                value = category.name,
+                value = builtInName(category.name),
                 onValueChange = { name ->
                     onChange(sheet.copy(categories = sheet.categories.mapIndexed { j, old -> if (j == i) old.copy(name = name.take(Limits.MAX_NAME_LENGTH)) else old }))
                 },
                 modifier = Modifier.weight(1f),
-                placeholder = "Category",
+                placeholder = stringResource(Res.string.category),
             )
-            IconTap(ChronoIcons.Close, "Remove ${category.name}", enabled = sheet.categories.size > 1) {
+            IconTap(ChronoIcons.Close, stringResource(Res.string.remove_named, builtInName(category.name)), enabled = sheet.categories.size > 1) {
                 onChange(sheet.copy(categories = sheet.categories.filterIndexed { j, _ -> j != i }))
             }
         }
     }
     if (sheet.categories.size < Limits.MAX_SHEET_CATEGORIES) {
-        Pill("Add category", Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Plus) {
-            // New ids never reuse an old one, so boxes already scored stay with their category.
-            val next = (sheet.categories.mapNotNull { it.id.removePrefix("c").toIntOrNull() }.maxOrNull() ?: 0) + 1
-            onChange(sheet.copy(categories = sheet.categories + SheetCategory("c$next", "Category $next")))
+        // New ids never reuse an old one, so boxes already scored stay with their category.
+        val next = (sheet.categories.mapNotNull { it.id.removePrefix("c").toIntOrNull() }.maxOrNull() ?: 0) + 1
+        val newName = stringResource(Res.string.category_n, next)
+        Pill(stringResource(Res.string.add_category), Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Plus) {
+            onChange(sheet.copy(categories = sheet.categories + SheetCategory("c$next", newName)))
         }
     }
-    SwitchRow("Lowest total wins", "For games where points count against you, like golf.", sheet.lowestWins) {
+    SwitchRow(stringResource(Res.string.lowest_total_wins), stringResource(Res.string.lowest_total_note), sheet.lowestWins) {
         onChange(sheet.copy(lowestWins = it))
     }
-    Note("Renaming, adding or removing a category keeps the boxes already scored. Save the match as a preset to keep your sheet.")
+    Note(stringResource(Res.string.sheet_edit_note))
 }

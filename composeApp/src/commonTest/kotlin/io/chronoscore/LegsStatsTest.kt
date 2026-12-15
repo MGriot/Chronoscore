@@ -1,5 +1,6 @@
 package io.chronoscore
 
+import io.chronoscore.engine.RecordKind
 import io.chronoscore.engine.GameAction
 import io.chronoscore.engine.dartsState
 import io.chronoscore.engine.headToHead
@@ -188,10 +189,10 @@ class LegsStatsTest : EngineTest() {
     @Test
     fun recordsFindTheBestFigures() {
         val sessions = listOf(decided(0, listOf(10, 4)), decided(0, listOf(10, 9)), decided(1, listOf(2, 10)))
-        val found = records(sessions, emptyList(), "Catan") { "${it / 1000}s" }.associateBy { it.title }
-        assertEquals("10", found.getValue("Highest score").value)
-        assertEquals("by 8", found.getValue("Widest win").value)
-        assertEquals("Theo", found.getValue("Widest win").holder)
-        assertEquals("2 in a row", found.getValue("Longest win streak").value)
+        val found = records(sessions, emptyList(), "Catan").associateBy { it.kind }
+        assertEquals(10, found.getValue(RecordKind.HIGHEST_SCORE).amount)
+        assertEquals(8, found.getValue(RecordKind.WIDEST_WIN).amount)
+        assertEquals("Theo", found.getValue(RecordKind.WIDEST_WIN).holder)
+        assertEquals(2, found.getValue(RecordKind.WIN_STREAK).amount)
     }
 }

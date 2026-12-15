@@ -42,6 +42,10 @@ import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.MinTouch
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.pluralStringResource
+import io.chronoscore.ui.builtInName
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Edit all seats (UI kit · Menu & all seats): one score or counter for many seats in one step,
@@ -73,11 +77,11 @@ fun EditAllSeatsDialog(
     val targets = session.players.filter { it.id in selected }
     val affected = targets.count { p -> p.currentValue()?.let { next(it) != it } == true }
 
-    DialogFrame("Edit all seats", onDismiss, maxWidth = 440.dp) {
-        SectionLabel("Seats", topGap = 0.dp)
+    DialogFrame(stringResource(Res.string.edit_all_seats), onDismiss, maxWidth = 440.dp) {
+        SectionLabel(stringResource(Res.string.seats), topGap = 0.dp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val all = selected.size == session.players.size
-            Pill("All", selected = all) { selected = if (all) emptySet() else session.players.map { it.id }.toSet() }
+            Pill(stringResource(Res.string.all), selected = all) { selected = if (all) emptySet() else session.players.map { it.id }.toSet() }
             session.players.forEach { p ->
                 val on = p.id in selected
                 Pill(p.name, selected = on, accent = parseHex(p.colorHex)) {
@@ -86,17 +90,17 @@ fun EditAllSeatsDialog(
             }
         }
 
-        SectionLabel("What")
+        SectionLabel(stringResource(Res.string.what))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Score", selected = counter == null) { counter = null }
+            Pill(stringResource(Res.string.score), selected = counter == null) { counter = null }
             counterNames.forEach { name ->
-                Pill(name, selected = counter.equals(name, ignoreCase = true)) { counter = name }
+                Pill(builtInName(name), selected = counter.equals(name, ignoreCase = true)) { counter = name }
             }
         }
 
         EquationLine(text)
         EquationKeys(text, entry) { text = it }
-        Note("Type an equation to set every seat to its result, or start with + or − to change each seat's own value (for example +5).")
+        Note(stringResource(Res.string.edit_all_note))
 
         Column {
             targets.forEachIndexed { i, p ->
@@ -115,7 +119,7 @@ fun EditAllSeatsDialog(
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
                     if (current == null) {
-                        Text("no $counter", style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.muted)
+                        Text(stringResource(Res.string.no_counter, builtInName(counter!!)), style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.muted)
                     } else {
                         Text("$current  →", style = ChronoTheme.type.body.copy(fontSize = 14.sp), color = c.muted)
                         Text(
@@ -128,7 +132,7 @@ fun EditAllSeatsDialog(
         }
 
         Pill(
-            if (affected == 1) "Apply to 1 seat" else "Apply to $affected seats",
+            pluralStringResource(Res.plurals.apply_to_seats, affected, affected),
             Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, enabled = entry != null && affected > 0,
         ) {
             dispatch(
@@ -141,6 +145,6 @@ fun EditAllSeatsDialog(
             )
             onDismiss()
         }
-        Note("Logged as one entry per seat, and a single Undo reverts the whole change.")
+        Note(stringResource(Res.string.edit_all_log_note))
     }
 }

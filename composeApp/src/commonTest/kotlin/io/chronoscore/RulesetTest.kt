@@ -1,5 +1,6 @@
 package io.chronoscore
 
+import io.chronoscore.engine.Callout
 import io.chronoscore.data.sanitized
 import io.chronoscore.engine.GameAction
 import io.chronoscore.engine.bowlingMarks
@@ -65,7 +66,7 @@ class RulesetTest : EngineTest() {
         assertEquals("30", s.rally.pointLabel(0, rules))
         assertEquals("15", s.rally.pointLabel(1, rules))
         val deuce = g.points("AAABBB")
-        assertEquals("Deuce", deuce.rally.callout(rules))
+        assertEquals(Callout.DEUCE, deuce.rally.callout(rules))
         val adv = deuce.points("B")
         assertEquals("AD", adv.rally.pointLabel(1, rules))
         assertEquals("40", adv.rally.pointLabel(0, rules))
@@ -79,7 +80,7 @@ class RulesetTest : EngineTest() {
     fun goldenPointDecidesAtDeuce() {
         val rules = RallyRules(RallySport.PADEL, goldenPoint = true)
         val g = match(rules).points("AAABBB")
-        assertEquals("Golden point", g.rally.callout(rules))
+        assertEquals(Callout.GOLDEN_POINT, g.rally.callout(rules))
         assertEquals(listOf(0, 1), g.points("B").rally.games)
     }
 
@@ -100,7 +101,7 @@ class RulesetTest : EngineTest() {
         val rules = RallyRules()
         val g = match(rules).games(6, 6)
         assertTrue(g.rally.tieBreak)
-        assertEquals("Tie-break", g.rally.callout(rules))
+        assertEquals(Callout.TIE_BREAK, g.rally.callout(rules))
         // Twelve games played: the first server is due again; then two serves each.
         val servers = (0 until 6).runningFold(g) { s, i -> s.points(if (i % 2 == 0) "A" else "B") }.map { it.rally.server }
         assertEquals(listOf(0, 1, 1, 0, 0, 1, 1), servers)
@@ -199,7 +200,7 @@ class RulesetTest : EngineTest() {
         val g = match(RallyRules()).points("AAABBB")
         val golden = g.apply(GameAction.SetOptions(g.options.copy(rally = RallyRules(goldenPoint = true))))
         assertEquals(6, golden.plays.size)
-        assertEquals("Golden point", golden.rally.callout(golden.options.rally!!))
+        assertEquals(Callout.GOLDEN_POINT, golden.rally.callout(golden.options.rally!!))
         val other = g.apply(GameAction.SetOptions(g.options.copy(rally = RallyRules(RallySport.BADMINTON))))
         assertTrue(other.plays.isEmpty())
     }

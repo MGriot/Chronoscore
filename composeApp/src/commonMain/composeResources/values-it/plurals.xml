@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="apply_to_seats">
+        <item quantity="one">Applica a %1$s posto</item>
+        <item quantity="other">Applica a %1$s posti</item>
+    </plurals>
+    <plurals name="changes_count">
+        <item quantity="one">%1$s modifica</item>
+        <item quantity="other">%1$s modifiche</item>
+    </plurals>
+    <plurals name="h2h_level">
+        <item quantity="one">· %1$s senza un vincitore tra loro</item>
+        <item quantity="other">· %1$s senza un vincitore tra loro</item>
+    </plurals>
+    <plurals name="h2h_together">
+        <item quantity="one">%1$s partita insieme</item>
+        <item quantity="other">%1$s partite insieme</item>
+    </plurals>
+    <plurals name="matches_count">
+        <item quantity="one">%1$s partita</item>
+        <item quantity="other">%1$s partite</item>
+    </plurals>
+    <plurals name="players_count">
+        <item quantity="one">%1$s giocatore</item>
+        <item quantity="other">%1$s giocatori</item>
+    </plurals>
+    <plurals name="stats_scope_note">
+        <item quantity="one">%1$s partita · le vittorie contano le partite con un risultato.</item>
+        <item quantity="other">%1$s partite · le vittorie contano le partite con un risultato.</item>
+    </plurals>
+</resources>

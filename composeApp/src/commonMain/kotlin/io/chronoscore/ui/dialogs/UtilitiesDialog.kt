@@ -27,6 +27,8 @@ import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.viewmodel.UtilityResult
 import io.chronoscore.viewmodel.UtilityState
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** Table utilities (UI kit · Dialogs): result first, then dice, custom dX, coin and pickers. */
 @Composable
@@ -46,10 +48,10 @@ fun UtilitiesDialog(
     var count by remember { mutableIntStateOf(1) }
     var custom by remember { mutableStateOf("") }
 
-    DialogFrame("Table utilities", onDismiss, maxWidth = 420.dp) {
+    DialogFrame(stringResource(Res.string.table_utilities), onDismiss, maxWidth = 420.dp) {
         ResultPanel(state.last)
 
-        SectionLabel("Select dice")
+        SectionLabel(stringResource(Res.string.select_dice))
         TableRng.STANDARD_DICE.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { d ->
@@ -68,37 +70,37 @@ fun UtilitiesDialog(
             ChronoTextField(
                 value = custom,
                 onValueChange = { v -> custom = v.filter(Char::isDigit).take(4) },
-                label = "Custom dX",
+                label = stringResource(Res.string.custom_dx),
                 placeholder = "e.g. 100",
                 keyboardType = KeyboardType.Number,
                 showCounter = false,
                 modifier = Modifier.weight(1f),
             )
-            Pill("Roll", enabled = valid || custom.isEmpty()) {
+            Pill(stringResource(Res.string.roll), enabled = valid || custom.isEmpty()) {
                 if (valid) sides = customSides!!
                 onRoll(sides, count)
             }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Dice per roll", style = ChronoTheme.type.body, color = ChronoTheme.colors.text, modifier = Modifier.weight(1f))
+            Text(stringResource(Res.string.dice_per_roll), style = ChronoTheme.type.body, color = ChronoTheme.colors.text, modifier = Modifier.weight(1f))
             Stepper(
                 "$count", onDecrement = { count-- }, onIncrement = { count++ },
                 decrementEnabled = count > 1, incrementEnabled = count < 6,
-                label = "dice per roll",
+                label = stringResource(Res.string.dice_per_roll_lower),
             )
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Flip coin", Modifier.weight(1f), onClick = onFlipCoin)
-            Pill("First player", Modifier.weight(1f), onClick = onPickFirst)
-            Pill("Turn order", Modifier.weight(1f), onClick = onShuffleOrder)
+            Pill(stringResource(Res.string.flip_coin), Modifier.weight(1f), onClick = onFlipCoin)
+            Pill(stringResource(Res.string.first_player), Modifier.weight(1f), onClick = onPickFirst)
+            Pill(stringResource(Res.string.turn_order), Modifier.weight(1f), onClick = onShuffleOrder)
         }
 
         if (showDayNight) {
-            SectionLabel("Day / Night")
+            SectionLabel(stringResource(Res.string.day_night))
             Segmented(
-                options = listOf("Off", "Day", "Night"),
+                options = listOf(stringResource(Res.string.off), stringResource(Res.string.day), stringResource(Res.string.night)),
                 selectedIndex = when (dayNight) {
                     null -> 0
                     DayNight.DAY -> 1
@@ -109,7 +111,7 @@ fun UtilitiesDialog(
         }
 
         if (state.log.size > 1) {
-            SectionLabel("Recent")
+            SectionLabel(stringResource(Res.string.recent))
             state.log.drop(1).forEach { r -> Note(r.describe()) }
         }
     }
@@ -119,13 +121,13 @@ fun UtilitiesDialog(
 private fun ResultPanel(result: UtilityResult?) {
     val c = ChronoTheme.colors
     val (big, caption) = when (result) {
-        null -> "—" to "Pick a die to roll"
+        null -> "—" to stringResource(Res.string.pick_a_die)
         is UtilityResult.Dice -> result.total.toString() to
             if (result.values.size > 1) "${result.values.joinToString(" + ")}  ·  ${result.values.size}d${result.sides}"
-            else "Rolled d${result.sides}"
-        is UtilityResult.Coin -> (if (result.side == CoinSide.HEADS) "Heads" else "Tails") to "Coin flip"
-        is UtilityResult.FirstPlayer -> result.playerName to "Goes first"
-        is UtilityResult.TurnOrder -> result.playerNames.joinToString(" → ") to "Turn order"
+            else stringResource(Res.string.rolled_d, result.sides)
+        is UtilityResult.Coin -> (if (result.side == CoinSide.HEADS) stringResource(Res.string.heads) else stringResource(Res.string.tails)) to stringResource(Res.string.coin_flip)
+        is UtilityResult.FirstPlayer -> result.playerName to stringResource(Res.string.goes_first)
+        is UtilityResult.TurnOrder -> result.playerNames.joinToString(" → ") to stringResource(Res.string.turn_order)
     }
     val size = when {
         big.length <= 4 -> 72.sp
@@ -144,9 +146,10 @@ private fun ResultPanel(result: UtilityResult?) {
     }
 }
 
+@Composable
 private fun UtilityResult.describe(): String = when (this) {
     is UtilityResult.Dice -> "${values.size}d$sides → ${values.joinToString(", ")}" + if (values.size > 1) " = $total" else ""
-    is UtilityResult.Coin -> "Coin → ${side.name.lowercase().replaceFirstChar { it.uppercase() }}"
-    is UtilityResult.FirstPlayer -> "First player → $playerName"
-    is UtilityResult.TurnOrder -> "Turn order → ${playerNames.joinToString(", ")}"
+    is UtilityResult.Coin -> stringResource(Res.string.coin_result, stringResource(if (side == CoinSide.HEADS) Res.string.heads else Res.string.tails))
+    is UtilityResult.FirstPlayer -> stringResource(Res.string.first_player_result, playerName)
+    is UtilityResult.TurnOrder -> stringResource(Res.string.turn_order_result, playerNames.joinToString(", "))
 }

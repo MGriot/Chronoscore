@@ -1,5 +1,7 @@
 package io.chronoscore.ui.board
 
+import org.jetbrains.compose.resources.StringResource
+import io.chronoscore.engine.Callout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,6 +62,8 @@ import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.MinTouch
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 // Set sports
 
@@ -83,13 +87,13 @@ fun RallyBoard(
     val shape = RoundedCornerShape(10.dp)
     Column(modifier.clip(shape).background(c.surface).border(1.dp, c.outline, shape).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (sides.size < 2) {
-            Text("A set sport is played between two sides. Add a seat from the menu.", style = ChronoTheme.type.body, color = c.muted)
+            Text(stringResource(Res.string.rally_two_sides), style = ChronoTheme.type.body, color = c.muted)
             return@Column
         }
         ScoreLine(state, rules, sides, onEditSeat)
-        val call = state.callout(rules)
+        val call = state.callout(rules)?.let { stringResource(it.words) }
         val status = when {
-            outcome.finished -> state.winnerId?.let(session::player)?.let { "${it.name} wins " + state.sets.joinToString(" ") { s -> s.label() } }
+            outcome.finished -> state.winnerId?.let(session::player)?.let { (stringResource(Res.string.side_wins, it.name) + " ") + state.sets.joinToString(" ") { s -> s.label() } }
             else -> listOfNotNull("${rules.sport.setWord} ${state.set}".takeIf { rules.setsToWin > 1 }, call).joinToString(" · ").ifEmpty { null }
         }
         Text(
@@ -126,6 +130,16 @@ fun SetScore.label(): String = when {
     else -> "$first-$second"
 }
 
+/** How the UI says a [Callout]. */
+private val Callout.words: StringResource
+    get() = when (this) {
+        Callout.MATCH_TIE_BREAK -> Res.string.match_tie_break
+        Callout.TIE_BREAK -> Res.string.tie_break
+        Callout.GOLDEN_POINT -> Res.string.golden_point
+        Callout.DEUCE -> Res.string.deuce
+        Callout.ADVANTAGE -> Res.string.advantage
+    }
+
 /** "Set", or "Game" where the sport calls its sets games (table tennis, badminton). */
 val RallySport.setWord: String
     get() = if (this == RallySport.TABLE_TENNIS || this == RallySport.BADMINTON) "Game" else "Set"
@@ -145,12 +159,12 @@ private fun ScoreLine(state: RallyState, rules: RallyRules, sides: List<Player>,
             state.sets.indices.forEach { n ->
                 Text("${n + 1}", style = head, color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.width(SET_COLUMN))
             }
-            if (countsGames) Text("GAMES", style = head, color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.width(TOTAL_COLUMN))
+            if (countsGames) Text(stringResource(Res.string.games_caps), style = head, color = c.muted, textAlign = TextAlign.Center, modifier = Modifier.width(TOTAL_COLUMN))
             Text(rules.sport.setWord.uppercase() + "S", style = head, color = c.muted, textAlign = TextAlign.End, modifier = Modifier.width(TOTAL_COLUMN))
         }
         sides.forEachIndexed { i, p ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 32.dp).clickable(onClickLabel = "Edit ${p.name}") { onEditSeat(p.id) },
+                Modifier.fillMaxWidth().heightIn(min = 32.dp).clickable(onClickLabel = stringResource(Res.string.edit_named, p.name)) { onEditSeat(p.id) },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -197,18 +211,26 @@ private fun PointHalf(
     val c = ChronoTheme.colors
     val accent = parseHex(player.colorHex)
     val shape = RoundedCornerShape(10.dp)
+    val pointLabel = stringResource(Res.string.point_to, player.name)
+    val description = listOfNotNull(
+        player.name,
+        label,
+        games?.let { stringResource(Res.string.games_speech, it) },
+        stringResource(Res.string.serving_speech).takeIf { serving },
+    ).joinToString(", ")
+    val servesFirst = stringResource(Res.string.serves_first_named, player.name)
     BoxWithConstraints(
         modifier.clip(shape).background(c.raised).border(if (serving) 2.dp else 1.dp, if (serving) accent else c.outline, shape)
-            .clickable(enabled = enabled, onClickLabel = "Point to ${player.name}", role = Role.Button, onClick = onPoint),
+            .clickable(enabled = enabled, onClickLabel = pointLabel, role = Role.Button, onClick = onPoint),
     ) {
         val big = with(LocalDensity.current) { (minOf(maxHeight * 0.45f, maxWidth * 0.32f)).toSp() }
         Column(
             Modifier.fillMaxSize().padding(10.dp).clearAndSetSemantics {
-                contentDescription = "${player.name}, $label" + (games?.let { ", games $it" } ?: "") + if (serving) ", serving" else ""
+                contentDescription = description
                 role = Role.Button
                 if (!enabled) disabled()
-                onClick("Point to ${player.name}") { if (enabled) onPoint(); enabled }
-                if (canPickServe && !serving) customActions = listOf(CustomAccessibilityAction("${player.name} serves first") { onServe(); true })
+                onClick(pointLabel) { if (enabled) onPoint(); enabled }
+                if (canPickServe && !serving) customActions = listOf(CustomAccessibilityAction(servesFirst) { onServe(); true })
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -220,8 +242,8 @@ private fun PointHalf(
                 Text(label, style = ChronoTheme.type.score.copy(fontSize = big, lineHeight = big), color = c.text, maxLines = 1)
             }
             when {
-                serving -> ServeTag("SERVING", filled = true, accent = accent, onClick = null)
-                canPickServe -> ServeTag("SERVE", filled = false, accent = accent, onClick = onServe)
+                serving -> ServeTag(stringResource(Res.string.serving_caps), filled = true, accent = accent, onClick = null)
+                canPickServe -> ServeTag(stringResource(Res.string.serve_caps), filled = false, accent = accent, onClick = onServe)
                 else -> Spacer(Modifier.height(28.dp))
             }
         }
@@ -235,7 +257,7 @@ private fun ServeTag(text: String, filled: Boolean, accent: Color, onClick: (() 
     Row(
         Modifier.heightIn(min = 28.dp).clip(shape)
             .then(if (filled) Modifier.background(c.surface) else Modifier.border(1.dp, c.outline, shape))
-            .then(if (onClick != null) Modifier.clickable(onClickLabel = "Serves first", onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = stringResource(Res.string.serves_first), onClick = onClick) else Modifier)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -291,13 +313,13 @@ private fun BowlingLineCard(player: Player, line: BowlingLine, frames: Int, acti
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = "Edit ${player.name}", onClick = onEdit),
+            Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(Res.string.edit_named, player.name), onClick = onEdit),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(Modifier.size(width = 4.dp, height = 16.dp).background(accent))
             Text(
-                player.name.uppercase() + if (active) " · BOWLING" else if (winner) " · WINS" else "",
+                player.name.uppercase() + if (active) (" " + stringResource(Res.string.bowling_active_suffix)) else if (winner) (" " + stringResource(Res.string.wins_suffix_caps)) else "",
                 style = ChronoTheme.type.label.copy(fontWeight = if (active || winner) FontWeight.Bold else FontWeight.Medium),
                 color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
@@ -310,11 +332,14 @@ private fun BowlingLineCard(player: Player, line: BowlingLine, frames: Int, acti
                 val marks = bowlingMarks(frame)
                 val total = line.totals.getOrNull(i)
                 val boxShape = RoundedCornerShape(4.dp)
+                val frameSpeech = stringResource(
+                    Res.string.frame_speech, i + 1,
+                    if (frame.isEmpty()) stringResource(Res.string.not_bowled) else marks.joinToString(" "),
+                ) + (total?.let { ", " + stringResource(Res.string.total_speech, it) } ?: "")
                 Column(
                     Modifier.weight(if (last) 1.5f else 1f).clip(boxShape).border(1.dp, c.outline, boxShape)
                         .clearAndSetSemantics {
-                            contentDescription = "Frame ${i + 1}: " + (if (frame.isEmpty()) "not bowled" else marks.joinToString(" ")) +
-                                (total?.let { ", total $it" } ?: "")
+                            contentDescription = frameSpeech
                         }
                         .padding(vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -346,10 +371,10 @@ private fun PinKeypad(standing: Int, canUndo: Boolean, onRoll: (Int) -> Unit, on
                         else -> "$pins"
                     }
                     val spoken = when (label) {
-                        "X" -> "Strike"
-                        "/" -> "Spare, $pins"
-                        "–" -> "No pins"
-                        else -> "$pins pins"
+                        "X" -> stringResource(Res.string.strike)
+                        "/" -> stringResource(Res.string.spare_pins, pins)
+                        "–" -> stringResource(Res.string.no_pins)
+                        else -> stringResource(Res.string.pins_count, pins)
                     }
                     PinKey(label, spoken, enabled = pins <= standing, modifier = Modifier.weight(1f)) { onRoll(pins) }
                 }
@@ -357,10 +382,10 @@ private fun PinKeypad(standing: Int, canUndo: Boolean, onRoll: (Int) -> Unit, on
                     val shape = RoundedCornerShape(8.dp)
                     Box(
                         Modifier.weight(1f).heightIn(min = MinTouch + 8.dp).clip(shape).border(1.dp, c.outline, shape)
-                            .clickable(enabled = canUndo, onClickLabel = "Undo last ball", role = Role.Button, onClick = onUndo),
+                            .clickable(enabled = canUndo, onClickLabel = stringResource(Res.string.undo_last_ball), role = Role.Button, onClick = onUndo),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(ChronoIcons.Undo, "Undo last ball", Modifier.size(22.dp), tint = if (canUndo) c.muted else c.muted.copy(alpha = 0.35f))
+                        Icon(ChronoIcons.Undo, stringResource(Res.string.undo_last_ball), Modifier.size(22.dp), tint = if (canUndo) c.muted else c.muted.copy(alpha = 0.35f))
                     }
                 }
             }
