@@ -11,6 +11,14 @@ One device hosts the match: it is the table and keeps the score as always. **Inv
 
 The host can still change everything, undo anything, remove a guest and lock the room. Guests never touch other seats.
 
+<p>
+  <img src="images/dialog-invite.png" width="260" alt="Invite players on the host">
+  <img src="images/guest-pick.png" width="200" alt="Guest page: pick a seat">
+  <img src="images/guest-seat.png" width="200" alt="Guest page: the guest's seat">
+</p>
+
+How to use it is in the [user guide](USER_GUIDE.md#party-tables).
+
 ## Ways to join
 
 | Guest has | How they join | Status |

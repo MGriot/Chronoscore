@@ -265,6 +265,7 @@
   <a href="#log">Match log and undo</a>
   <a href="#library">Saved matches</a>
   <a href="#share">Sharing a result</a>
+  <a href="#party">Party tables</a>
   <a href="#stats">Players and stats</a>
   <a href="#backup">Backup, import and CSV</a>
   <div class="group">More</div>
@@ -285,7 +286,7 @@
       <h1>Chronoscore</h1>
     </div>
   </div>
-  <p class="lede">Chronoscore keeps score for tabletop, card and board games on one shared screen. Put the device in the middle of the table or pass it around. There is no account, no sync and no network: everything stays on the device.</p>
+  <p class="lede">Chronoscore keeps score for tabletop, card and board games on one shared screen. Put the device in the middle of the table or pass it around. There is no account, no sync and no server: everything stays on the device. Other phones can follow along on a <a href="#party">party table</a>, and only then does Chronoscore use Wi-Fi or Bluetooth.</p>
   <div class="pills">
     <span class="pill">1–8 players</span>
     <span class="pill">Android · Windows · Linux</span>
@@ -297,6 +298,7 @@
     <span class="pill new">New: darts</span>
     <span class="pill new">New: hand calculators</span>
     <span class="pill new">New: one-tap start &amp; rematch</span>
+    <span class="pill new">New: party tables</span>
   </div>
   <div class="note"><strong>Every match option is optional.</strong> With every match option off, Chronoscore looks and works exactly like 1.0: a plain, fast counter. Turn on only what your game needs.</div>
 </section>
@@ -765,6 +767,52 @@
   </ul>
 </section>
 
+<section id="party">
+  <h2>Party tables</h2>
+  <div class="split">
+    <div>
+      <p>Other people at the table can follow the match on their own phone, or keep their own seat's score, without installing anything.</p>
+      <ol class="steps">
+        <li>Open <em>Menu → Invite players</em>. It shows a QR code.</li>
+        <li>Guests scan it with the phone camera, and the table opens in their browser.</li>
+        <li>Each guest picks a seat, or <strong>Just watch</strong>. A name typed on the guest's phone becomes their seat's name.</li>
+      </ol>
+      <p>A guest on a seat gets a big card with − and +, their counters, and <strong>End turn</strong> while it's their turn; tapping the score lets them type a value. The whole table updates live below it. Watchers see the table only.</p>
+      <ul>
+        <li>Undo, the <a href="#log">match log</a>, saving and stats stay on the host. A guest's change is logged like a tap on the host's screen.</li>
+        <li>One guest per seat, and a guest can't change anyone else's seat.</li>
+        <li><strong>Lock the table</strong> stops new guests from joining; guests already in stay. The × next to a guest removes them.</li>
+        <li><strong>Done</strong> keeps hosting: the hub shows a QR icon with the number of guests. <strong>Stop hosting</strong> ends it and tells every guest.</li>
+        <li>Darts, set sports, bowling and score sheets are scored on the host only; guests watch those.</li>
+      </ul>
+    </div>
+    <figure class="dialog"><img src="../images/dialog-invite.png" alt="Invite players"><figcaption>The QR code, who is in, and the lock.</figcaption></figure>
+  </div>
+  <h3>Wi-Fi or Bluetooth</h3>
+  <p>Wi-Fi is the default. An Android host can switch to Bluetooth at the top of the Invite screen.</p>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Wi-Fi</th><th>Bluetooth (Android host)</th></tr>
+    <tr><td>Guests need</td><td>The same Wi-Fi as the host, or the host's hotspot</td><td>Chrome, Edge or Samsung Internet, on Android or a computer</td></tr>
+    <tr><td>iPhone</td><td>Yes</td><td>No: use Wi-Fi</td></tr>
+    <tr><td>Range</td><td>The whole network</td><td>About 10 metres</td></tr>
+    <tr><td>Internet</td><td>Not needed</td><td>Only for the guest's phone to open the page from the Chronoscore website; the scores then go over Bluetooth only</td></tr>
+  </table></div>
+  <p>With Bluetooth, guests tap <strong>Connect</strong> and pick the host's phone in the list; the Invite screen shows the name to look for. The first time, Android asks to allow <strong>Nearby devices</strong>. If a guest walks out of range, their page reconnects by itself and puts them back on the same seat.</p>
+  <div class="figs">
+    <figure class="phone"><img src="../images/guest-pick.png" alt="A guest picks a seat"><figcaption>On a guest's phone: pick a seat or just watch.</figcaption></figure>
+    <figure class="phone"><img src="../images/guest-seat.png" alt="A guest's seat"><figcaption>Their seat on their turn, and the whole table.</figcaption></figure>
+  </div>
+  <h3>When a guest can't join</h3>
+  <ul>
+    <li><strong>Hotel, office or school Wi-Fi</strong> often keeps devices apart. Turn on the host's hotspot and have guests join it, or use Bluetooth.</li>
+    <li><strong>No Wi-Fi at all:</strong> the Invite screen offers Bluetooth.</li>
+    <li><strong>On a computer,</strong> Windows asks once whether Chronoscore may accept connections. Allow it.</li>
+    <li><strong>"This code is no longer valid":</strong> every hosting gets a new code. Scan the one on screen now.</li>
+    <li>Keep Chronoscore open on the host. Android may pause it in the background, and guests wait until it's back.</li>
+  </ul>
+  <div class="note"><strong>Privacy.</strong> Nothing goes through a server. While you host, the table (seat names, scores, counters and whose turn it is) goes only to the guests' phones on your network or in Bluetooth range, and nothing listens when you don't host. The QR code holds a one-time key for this hosting only. The connection isn't encrypted, so keep private things out of seat names.</div>
+</section>
+
 <section id="stats">
   <h2>Players and stats</h2>
   <div class="split">
@@ -847,7 +895,7 @@
   <p>Data is stored only on your device, in a local SQLite database:</p>
   <div class="table-wrap"><table>
     <tr><th>Platform</th><th>Where it's stored</th></tr>
-    <tr><td>Android</td><td>Private app storage, excluded from cloud backup and device transfer. The app has no internet permission.</td></tr>
+    <tr><td>Android</td><td>Private app storage, excluded from cloud backup and device transfer. The internet and Bluetooth permissions are used only while you host a <a href="#party">party table</a>.</td></tr>
     <tr><td>Windows</td><td><code>%APPDATA%\Chronoscore\chronoscore.db</code></td></tr>
     <tr><td>Linux</td><td><code>~/.local/share/chronoscore/chronoscore.db</code> (or <code>$XDG_DATA_HOME/chronoscore/</code>)</td></tr>
   </table></div>
@@ -866,6 +914,8 @@
   <p>Wins count only matches with a result. Set a win rule (Target or Elimination), or mark the other seats out at the end of a match.</p>
   <h3>Does import duplicate my matches?</h3>
   <p>No. Matches are matched by id, so importing the same backup twice replaces rather than duplicates.</p>
+  <h3>Can friends see the score on their own phone?</h3>
+  <p>Yes: <em>Menu → Invite players</em> shows a QR code they scan. See <a href="#party">Party tables</a>.</p>
   <h3>Can I turn all of this off?</h3>
   <p>Yes. Every 1.1 feature is a per-match option; with all of them off, the table is the classic counter.</p>
 </section>

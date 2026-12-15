@@ -1,7 +1,14 @@
 """Copy the offscreen renders (build/render-smoke, from RenderSmokeTest) into docs/images.
 
-Dialog renders are cropped to the dialog itself; everything is downscaled for the repo.
-Run after `./gradlew :composeApp:desktopTest`:  python tools/make_doc_images.py [android_screenshots_dir]
+Dialog renders are cropped to the dialog itself; everything is downscaled for the repo. The store
+screenshots (fastlane, phoneScreenshots/1.png and on) are picked from the same images.
+Run after `./gradlew :composeApp:desktopTest`:  python tools/make_doc_images.py [captures_dir]
+
+captures_dir holds pictures the renders can't make, copied in when given:
+- android-*.png: screenshots from a real Android device;
+- guest-*.png: the party table's guest page (party.html) in a phone-sized browser, 390 px wide
+  at 2x, for example `msedge --headless=new --window-size=390,844 --force-device-scale-factor=2
+  --screenshot=guest-seat.png <the host's address>`.
 """
 import sys
 from pathlib import Path
@@ -11,6 +18,7 @@ from PIL import Image, ImageChops
 ROOT = Path(__file__).resolve().parent.parent
 RENDERS = ROOT / "composeApp/build/render-smoke"
 OUT = ROOT / "docs/images"
+STORE = ROOT / "fastlane/metadata/android/en-US/images/phoneScreenshots"
 
 TABLES = {
     "kit_desktop_colored": "desktop-colored",
@@ -33,6 +41,16 @@ DIALOGS = [
     "start", "new_game", "new_game_players", "keypad", "utilities", "log", "menu", "appearance", "edit_all",
     "counters_all", "library", "editor", "hand_scopa", "options", "stats", "commander",
 ]
+# Renders with a language suffix: the English one goes in the docs.
+NAMED_DIALOGS = {
+    "dialog_invite_en": "dialog-invite",
+    "dialog_invite_bluetooth_en": "dialog-invite-bluetooth",
+}
+# Store screenshots, in order.
+STORE_SHOTS = [
+    "phone-neutral", "phone-darts", "phone-sheet", "phone-timer", "phone-commander", "dialog-start",
+    "dialog-invite", "guest-seat",
+]
 
 
 def save(img: Image.Image, name: str, max_width: int):
@@ -49,15 +67,33 @@ def crop_to_content(img: Image.Image) -> Image.Image:
     return rgb.crop(box) if box else rgb
 
 
+def store_shot(img: Image.Image) -> Image.Image:
+    """Stores refuse screenshots more than twice as tall as wide: widen those with the background."""
+    rgb = img.convert("RGB")
+    if rgb.height <= 2 * rgb.width:
+        return rgb
+    wide = Image.new("RGB", ((rgb.height + 1) // 2, rgb.height), rgb.getpixel((0, 0)))
+    wide.paste(rgb, ((wide.width - rgb.width) // 2, 0))
+    return wide
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for src, name in TABLES.items():
         save(Image.open(RENDERS / f"{src}.png"), name, 960)
     for d in DIALOGS:
         save(crop_to_content(Image.open(RENDERS / f"dialog_{d}.png")), f"dialog-{d.replace('_', '-')}", 480)
+    for src, name in NAMED_DIALOGS.items():
+        save(crop_to_content(Image.open(RENDERS / f"{src}.png")), name, 480)
     if len(sys.argv) > 1:
         for shot in sorted(Path(sys.argv[1]).glob("android-*.png")):
             save(Image.open(shot), shot.stem, 540)
+        for shot in sorted(Path(sys.argv[1]).glob("guest-*.png")):
+            save(Image.open(shot), shot.stem, 420)
+    STORE.mkdir(parents=True, exist_ok=True)
+    for i, name in enumerate(STORE_SHOTS, start=1):
+        if (OUT / f"{name}.png").exists():
+            store_shot(Image.open(OUT / f"{name}.png")).save(STORE / f"{i}.png", optimize=True)
     print("\n".join(sorted(p.name for p in OUT.glob("*.png"))))
 
 

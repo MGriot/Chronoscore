@@ -18,6 +18,8 @@ You need JDK 17. The Android build also needs the Android SDK, with `sdk.dir` in
 
 `desktopTest` also renders the screens offscreen to `composeApp/build/render-smoke/*.png`. Look at the ones your change touches before you open a pull request: tests pass on layouts that are cut off or overlap.
 
+To refresh the screenshots in `docs/images/` and the store listing, run `python tools/make_doc_images.py [captures_dir]` after the tests. Its header says how to capture what the renders can't show: Android device screenshots and the party table's guest page.
+
 ## How the code is organised
 
 Everything shared lives in `composeApp/src/commonMain/kotlin/io/chronoscore/`.

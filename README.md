@@ -137,6 +137,12 @@ In 1.4.2:
   <img src="docs/images/dialog-menu.png" width="260" alt="Menu">
 </p>
 
+<p align="center">
+  <img src="docs/images/dialog-invite.png" width="260" alt="Invite players: QR code, guests and the lock">
+  <img src="docs/images/guest-pick.png" width="220" alt="A guest picks a seat in the browser">
+  <img src="docs/images/guest-seat.png" width="220" alt="A guest's own seat on their phone">
+</p>
+
 See the **[illustrated HTML guide](docs/guide/index.html)** (open it in a browser) or the **[User guide](docs/USER_GUIDE.md)** for a walkthrough with screenshots.
 
 <p align="center">
