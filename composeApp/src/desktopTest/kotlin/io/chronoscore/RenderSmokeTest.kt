@@ -39,6 +39,11 @@ import io.chronoscore.viewmodel.ThemeMode
 import io.chronoscore.viewmodel.GameViewModel
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.EncodedImageFormat
+import io.chronoscore.model.SeatPattern
+import io.chronoscore.model.Mark
+import io.chronoscore.ui.dialogs.ShareDialog
+import io.chronoscore.ui.NoFileBridge
+import io.chronoscore.engine.outcome
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -122,6 +127,36 @@ class RenderSmokeTest {
                 PlayerEditorDialog(seat, true, false, {}, {}, {}, seatIds = ids)
             }
         }.use { it.snapshot("dialog_editor_steps_full") }
+    }
+
+    /** Seat patterns, a hidden counter and the dealer badge; then the share card for a finished match. */
+    @Test
+    fun rendersPatternsDealerAndShare() {
+        val vm = kitTable(SeatStyle.COLORED)
+        val s0 = vm.session.value
+        val ids = s0.players.map { it.id }
+        vm.dispatch(GameAction.SetOptions(s0.options.copy(rotateDealer = true)))
+        SeatPattern.entries.drop(1).forEachIndexed { i, pattern -> vm.dispatch(GameAction.SetPattern(ids[i], pattern)) }
+        vm.dispatch(GameAction.SetCounterHidden(ids[0], s0.players[0].subCounters[0].id, true))
+        ImageComposeScene(420, 880, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_patterns_phone") }
+        ImageComposeScene(1280, 800, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_patterns_desktop") }
+
+        vm.dispatch(GameAction.SetConceded(ids[2], true))
+        vm.dispatch(GameAction.SetMark(ids[0], null, Mark.WINNER))
+        val done = vm.session.value
+        ImageComposeScene(720, 1500, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) { ShareDialog(done, done.outcome(), 0, NoFileBridge) {} }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_share")
+        }
+        ImageComposeScene(720, 1500, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.LIGHT) { ShareDialog(done, done.outcome(), 0, NoFileBridge) {} }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_share_light")
+        }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_finished_share") }
     }
 
     @Test

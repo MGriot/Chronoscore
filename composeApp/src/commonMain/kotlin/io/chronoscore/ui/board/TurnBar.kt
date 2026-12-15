@@ -162,7 +162,7 @@ private fun DayNightChip(day: Boolean, showText: Boolean) {
  * with Rematch (same setup and players) and New game, so a finished match isn't a dead end.
  */
 @Composable
-fun ResultBanner(session: GameSession, outcome: Outcome, onRematch: () -> Unit, onNewGame: () -> Unit) {
+fun ResultBanner(session: GameSession, outcome: Outcome, onRematch: () -> Unit, onNewGame: () -> Unit, onShare: (() -> Unit)? = null) {
     if (!outcome.finished) return
     val c = ChronoTheme.colors
     val winners = outcome.winners.mapNotNull(session::player)
@@ -186,6 +186,7 @@ fun ResultBanner(session: GameSession, outcome: Outcome, onRematch: () -> Unit, 
                 text, style = ChronoTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
+            onShare?.let { IconTap(ChronoIcons.Share, "Share result", onClick = it) }
             // On phones New game shrinks to an icon, so the winner's name keeps the room.
             if (narrow) IconTap(ChronoIcons.Plus, "New game", onClick = onNewGame)
             else Pill("New game", onClick = onNewGame)

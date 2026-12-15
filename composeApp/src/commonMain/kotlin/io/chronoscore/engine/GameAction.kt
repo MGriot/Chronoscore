@@ -5,6 +5,7 @@ import io.chronoscore.model.DayNight
 import io.chronoscore.model.Mark
 import io.chronoscore.model.MatchOptions
 import io.chronoscore.model.Profile
+import io.chronoscore.model.SeatPattern
 import io.chronoscore.model.TeamMember
 
 sealed interface GameAction {
@@ -85,6 +86,14 @@ sealed interface GameAction {
     data class SetRoundPointsBatch(val round: Int, val points: Map<String, Int>) : GameAction
 
     data class SetMonarch(val playerId: String?) : GameAction
+
+    /** Dealer rotation: [playerId] deals this round; the deal moves on from there. */
+    data class SetDealer(val playerId: String) : GameAction
+
+    /** Shows or hides a sub-counter on the table; a hidden one keeps its value. */
+    data class SetCounterHidden(val playerId: String, val subCounterId: String, val hidden: Boolean) : GameAction
+
+    data class SetPattern(val playerId: String, val pattern: SeatPattern) : GameAction
     data class SetInitiative(val playerId: String?) : GameAction
     data class SetDayNight(val dayNight: DayNight?) : GameAction
 

@@ -70,6 +70,7 @@ import io.chronoscore.model.Limits
 import io.chronoscore.model.Mark
 import io.chronoscore.model.Player
 import io.chronoscore.model.ScoreHistoryEntry
+import io.chronoscore.model.SeatPattern
 import io.chronoscore.model.SubCounter
 import io.chronoscore.ui.formatScore
 import io.chronoscore.ui.theme.ChronoIcons
@@ -108,6 +109,8 @@ data class SeatStatus(
     val clockMillis: Long? = null,
     /** MTG extras: highest commander damage taken from one commander; null when off. */
     val commanderDamage: Int? = null,
+    /** Dealer rotation: this seat deals the current round. */
+    val dealer: Boolean = false,
 )
 
 /** Colors inside one seat; the Colored style swaps the zinc card for the seat's accent. */
@@ -133,6 +136,8 @@ private val MIN_CHIP_WIDTH = 108.dp
 /** Share of the seat height the score always keeps. */
 private const val SCORE_SHARE = 0.55f
 internal const val OUT_ALPHA = 0.45f
+/** Seat patterns stay faint, so the score always reads first. */
+private const val PATTERN_ALPHA = 0.09f
 
 @Composable
 internal fun seatPalette(player: Player, style: SeatStyle): SeatPalette {
@@ -177,7 +182,7 @@ fun SeatViewport(
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
 
-    val counterCount = player.subCounters.size + if (status.commanderDamage != null) 1 else 0
+    val counterCount = player.shownCounters.size + if (status.commanderDamage != null) 1 else 0
     val hasCounters = counterCount > 0
     // A slanted card narrower than this cuts off the name; mini chips wrap onto more rows instead.
     val nameWidth = TILTED_NAME_BASE + TILTED_NAME_CHAR * player.name.length.coerceAtMost(TILTED_NAME_MAX_CHARS)
@@ -187,6 +192,8 @@ fun SeatViewport(
         angle,
         modifier.hoverable(hover),
         fill = p.fill,
+        pattern = player.pattern,
+        patternColor = p.text.copy(alpha = PATTERN_ALPHA),
         alpha = if (status.out) OUT_ALPHA else 1f,
         ring = if (highlighted || status.active || status.winner) p.ring else null,
         // A slanted card gets the shape that leaves the largest score under its name line.
@@ -279,12 +286,14 @@ internal fun RotatedSeat(
     fill: Color,
     alpha: Float,
     ring: Color?,
+    pattern: SeatPattern = SeatPattern.NONE,
+    patternColor: Color = Color.Transparent,
     quality: (Dp, Dp) -> Float,
     backdrop: @Composable BoxWithConstraintsScope.() -> Unit = {},
     corners: @Composable BoxScope.(Pair<CellCorner, CellCorner>) -> Unit = {},
     content: @Composable BoxWithConstraintsScope.(Pair<CellCorner, CellCorner>?) -> Unit,
 ) {
-    BoxWithConstraints(modifier.alpha(alpha).clip(SeatShape).background(fill)) {
+    BoxWithConstraints(modifier.alpha(alpha).clip(SeatShape).background(fill).seatPattern(pattern, patternColor)) {
         if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
             BoxWithConstraints(Modifier.matchParentSize(), content = backdrop)
             BoxWithConstraints { content(null) }
@@ -333,7 +342,7 @@ internal fun BoxScope.CornerIcon(corner: CellCorner, content: @Composable () -> 
 
 /** Height the full counter chips need, to decide whether they fit under the score. */
 private fun counterRowHeight(player: Player, status: SeatStatus, compact: Boolean, width: Dp): Dp {
-    val items = player.subCounters.size + if (status.commanderDamage != null) 1 else 0
+    val items = player.shownCounters.size + if (status.commanderDamage != null) 1 else 0
     if (items == 0) return 0.dp
     val perRow = if (compact) 2 else ((width - 16.dp) / 150.dp).toInt().coerceAtLeast(1)
     val rows = (items + perRow - 1) / perRow
@@ -433,7 +442,7 @@ internal fun SeatHeader(
 }
 
 private fun SeatStatus.hasTags(highlighted: Boolean): Boolean =
-    highlighted || winner || out || active || monarch || initiative || timeLabel != null
+    highlighted || winner || out || active || dealer || monarch || initiative || timeLabel != null
 
 /** Status badges; [leading] puts a gap before the first one (it follows the name). */
 @Composable
@@ -447,6 +456,7 @@ internal fun StatusTags(status: SeatStatus, p: SeatPalette, compact: Boolean, le
     if (status.winner) tag(if (compact) "WIN" else "WINNER")
     if (status.out) tag("OUT", filled = false)
     if (status.active && !status.winner) tag("TURN")
+    if (status.dealer && !status.out) tag(if (compact) "DLR" else "DEALER", filled = false)
     // An out seat's Monarch or Initiative no longer matters, and only crowds the line.
     if (status.monarch && !status.out) tag(if (compact) "MON" else "MONARCH", filled = false)
     if (status.initiative && !status.out) tag(if (compact) "INI" else "INITIATIVE", filled = false)
@@ -523,12 +533,13 @@ private fun CounterRow(
     showAdd: Boolean,
 ) {
     val canAdd = !compact && player.subCounters.size < Limits.MAX_SUB_COUNTERS
-    if (player.subCounters.isEmpty() && !canAdd && status.commanderDamage == null) return
-    if (player.subCounters.isEmpty() && status.commanderDamage == null && !showAdd) return
+    val shown = player.shownCounters
+    if (shown.isEmpty() && !canAdd && status.commanderDamage == null) return
+    if (shown.isEmpty() && status.commanderDamage == null && !showAdd) return
     if (compact) {
         val chips: List<@Composable (Modifier) -> Unit> = buildList {
             status.commanderDamage?.let { d -> add { m: Modifier -> CommanderChip(d, p, compact = true, callbacks.onOpenCommander, m) } }
-            player.subCounters.forEach { counter -> add { m: Modifier -> SubCounterChip(counter, p, compact = true, callbacks, m) } }
+            shown.forEach { counter -> add { m: Modifier -> SubCounterChip(counter, p, compact = true, callbacks, m) } }
         }
         Column(Modifier.fillMaxWidth().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             chips.chunked(2).forEach { row ->
@@ -546,7 +557,7 @@ private fun CounterRow(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         status.commanderDamage?.let { CommanderChip(it, p, compact = false, callbacks.onOpenCommander) }
-        player.subCounters.forEach { counter -> SubCounterChip(counter, p, compact = false, callbacks) }
+        shown.forEach { counter -> SubCounterChip(counter, p, compact = false, callbacks) }
         if (canAdd && showAdd) AddCounterChip(p, callbacks.onEdit)
     }
 }
@@ -554,7 +565,7 @@ private fun CounterRow(
 /** One row of small "PSN 0" chips, for seats too short for full counters; a tap opens the keypad. */
 @Composable
 private fun MiniCounterStrip(player: Player, p: SeatPalette, status: SeatStatus, callbacks: SeatCallbacks) {
-    if (player.subCounters.isEmpty() && status.commanderDamage == null) return
+    if (player.shownCounters.isEmpty() && status.commanderDamage == null) return
     // One row that never hides a counter: in a narrow (e.g. slanted) seat the chips share the
     // width and their labels shorten, but every value stays visible.
     Row(
@@ -562,7 +573,7 @@ private fun MiniCounterStrip(player: Player, p: SeatPalette, status: SeatStatus,
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
         status.commanderDamage?.let { MiniChip("CMDR", it, p, callbacks.onOpenCommander) }
-        player.subCounters.forEach { counter ->
+        player.shownCounters.forEach { counter ->
             MiniChip(counter.shortLabel(), counter.value, p) { callbacks.onOpenKeypad(CounterTarget.Sub(counter.id)) }
         }
     }

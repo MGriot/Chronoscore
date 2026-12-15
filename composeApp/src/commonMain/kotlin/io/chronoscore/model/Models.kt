@@ -37,7 +37,13 @@ data class SubCounter(
     val value: Int = 0,
     /** How much one tap adds or takes away (holding repeats it). */
     val step: Int = 1,
+    /** Kept and counted, but not shown on the table (still in the seat editor). */
+    val hidden: Boolean = false,
 )
+
+/** A faint pattern over a seat's fill, so seats tell apart by more than colour. */
+@Serializable
+enum class SeatPattern { NONE, STRIPES, DOTS, GRID, WAVES }
 
 /** A hand-set or rule-given result for a seat or a team member. */
 @Serializable
@@ -107,8 +113,12 @@ data class Player(
     val mark: Mark = Mark.NONE,
     /** How much one tap on the score adds or takes away (holding repeats it). */
     val scoreStep: Int = 1,
+    val pattern: SeatPattern = SeatPattern.NONE,
 ) {
     val isTeam: Boolean get() = members.isNotEmpty()
+
+    /** The counters the table shows; hidden ones are only in the seat editor. */
+    val shownCounters: List<SubCounter> get() = subCounters.filterNot { it.hidden }
 
     /** How much one tap on [target] adds or takes away. */
     fun stepOf(target: CounterTarget): Int = when (target) {
@@ -291,6 +301,11 @@ data class MatchOptions(
     val handCalculator: HandCalc? = null,
     /** Score-based winner/loser rules, e.g. "= 0 → Loser". Hand-set marks override them. */
     val resultRules: List<ResultRule> = emptyList(),
+    /**
+     * The deal passes one seat on each round (see [GameSession.dealerId]); with turns tracked,
+     * each round starts with the seat after the dealer.
+     */
+    val rotateDealer: Boolean = false,
 ) {
     val usesClock: Boolean
         get() = matchClock || (turnTracking && (seatTimers || turnLimitSeconds != null || timeControl != null))
@@ -349,6 +364,8 @@ data class GameSession(
     val redo: List<ScoreHistoryEntry> = emptyList(),
     /** Darts mode: darts taken back by Undo, oldest first; Redo throws the last again. */
     val redoDarts: List<Dart> = emptyList(),
+    /** Dealer rotation: shifts which seat opens round 1 (see [firstSeatIndex]). */
+    val dealerOffset: Int = 0,
 ) {
     /** Display name: the game, or "Match" when none is set. */
     val title: String get() = gameName ?: "Match"
@@ -364,6 +381,18 @@ data class GameSession(
         get() = options.darts == null && options.winRule.roundLimit?.let { round > it } == true
 
     fun player(id: String): Player? = players.firstOrNull { it.id == id }
+
+    /**
+     * Index, in seat order, of the seat that opens [round]: the first seat, or with dealer
+     * rotation the seat after that round's dealer, one seat further each round.
+     */
+    fun firstSeatIndex(round: Int = this.round): Int =
+        if (!options.rotateDealer || players.isEmpty()) 0 else (dealerOffset + round - 1).mod(players.size)
+
+    /** Dealer rotation: the seat dealing this round (the one before the round's first seat); null when off. */
+    val dealerId: String?
+        get() = if (!options.rotateDealer || players.isEmpty()) null
+        else players.sortedBy { it.seatIndex }[(firstSeatIndex() - 1).mod(players.size)].id
 
     /** Timer mode: [player]'s bank right now, counting the turn in progress; null when off. */
     fun liveClockMillis(player: Player, now: Long): Long? {

@@ -30,7 +30,7 @@ object BuiltInPresets {
             gameName = "Hearts",
             playerCount = 4,
             startingScore = 0,
-            options = MatchOptions(sheetMode = true, winRule = WinRule(WinMode.TARGET_SCORE, 100, lowestWins = true)),
+            options = MatchOptions(sheetMode = true, winRule = WinRule(WinMode.TARGET_SCORE, 100, lowestWins = true), rotateDealer = true),
         ),
         GamePreset(
             id = ID_PREFIX + "race10",
@@ -121,7 +121,11 @@ object BuiltInPresets {
         gameName = name.substringAfter("· "),
         playerCount = seats,
         startingScore = 0,
-        options = MatchOptions(sheetMode = true, winRule = WinRule(mode, target, lowestWins), handCalculator = calc),
+        // Card games pass the deal round by round; boules have no dealer.
+        options = MatchOptions(
+            sheetMode = true, winRule = WinRule(mode, target, lowestWins), handCalculator = calc,
+            rotateDealer = calc != HandCalc.BOCCE,
+        ),
         teamSize = teamSize,
     )
 

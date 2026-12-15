@@ -212,6 +212,11 @@ class GameEngine(
         is GameAction.SetRoundPointsBatch -> setRoundPointsBatch(session, action)
 
         is GameAction.SetMonarch -> session.copy(monarchId = action.playerId?.takeIf { session.player(it) != null })
+        is GameAction.SetDealer -> setDealer(session, action.playerId)
+        is GameAction.SetCounterHidden -> session.updatePlayer(action.playerId) { p ->
+            p.copy(subCounters = p.subCounters.map { if (it.id == action.subCounterId) it.copy(hidden = action.hidden) else it })
+        }
+        is GameAction.SetPattern -> session.updatePlayer(action.playerId) { it.copy(pattern = action.pattern) }
         is GameAction.SetInitiative -> session.copy(initiativeId = action.playerId?.takeIf { session.player(it) != null })
         is GameAction.SetDayNight -> session.copy(dayNight = action.dayNight)
 
@@ -253,7 +258,8 @@ class GameEngine(
                 },
                 historyLog = emptyList(),
                 round = 1,
-                activePlayerId = if (session.options.turnTracking) session.players.first().id else null,
+                activePlayerId = if (session.options.turnTracking) session.players.minBy { it.seatIndex }.id else null,
+                dealerOffset = 0,
                 timing = freshTiming(session.options, now),
                 monarchId = null,
                 initiativeId = null,
@@ -513,7 +519,13 @@ class GameEngine(
             control.bankSeconds != s.options.timeControl?.bankSeconds -> s.players.map { it.copy(clockMillis = control.bankMillis) }
             else -> s.players
         }
-        val updated = s.copy(options = options, timing = timing, players = players)
+        // Turning dealer rotation on keeps the seat on turn (or the first seat) as this round's opener.
+        val dealerOffset = if (options.rotateDealer && !s.options.rotateDealer && s.players.isNotEmpty()) {
+            val order = s.players.sortedBy { it.seatIndex }
+            val opener = order.indexOfFirst { it.id == s.activePlayerId }.coerceAtLeast(0)
+            (opener - (s.round - 1)).mod(order.size)
+        } else s.dealerOffset
+        val updated = s.copy(options = options, timing = timing, players = players, dealerOffset = dealerOffset)
         // New darts rules start the scores over: old darts and points don't carry into another game.
         val darts = options.darts
         if (darts == null || darts == session.options.darts) return updated
@@ -610,20 +622,27 @@ class GameEngine(
         return if (passed.outcome().finished) passed.copy(timing = passed.timing.paused(now)) else passed
     }
 
-    /** Moves the turn one seat (skipping seats that are out) and rolls the round over at the ends. */
+    /**
+     * Moves the turn one seat (skipping seats that are out) and rolls the round over once every
+     * seat has had its turn. With dealer rotation the next round opens one seat further on.
+     */
     private fun passTurn(session: GameSession, forward: Boolean, countRound: Boolean = true): GameSession {
         if (!session.options.turnTracking || session.players.isEmpty()) return session
         val order = session.players.sortedBy { it.seatIndex }
+        val n = order.size
         val start = order.indexOfFirst { it.id == session.activePlayerId }
-        if (start < 0) return handOver(session, order.first().id)
+        if (start < 0) return handOver(session, order[session.firstSeatIndex()].id)
 
         val out = session.outcome().eliminated
         val skip = if (order.all { it.id in out }) emptySet() else out
+        // Positions counted from the seat that opened this round, so passing it ends the round.
+        val opener = session.firstSeatIndex()
+        fun rel(i: Int) = (i - opener).mod(n)
         var index = start
         var wrapped = false
         do {
-            val next = if (forward) (index + 1) % order.size else (index - 1 + order.size) % order.size
-            if (forward && next <= index || !forward && next >= index) wrapped = true
+            val next = if (forward) (index + 1) % n else (index - 1 + n) % n
+            if (forward && rel(next) <= rel(index) || !forward && rel(next) >= rel(index)) wrapped = true
             index = next
         } while (order[index].id in skip && index != start)
 
@@ -632,7 +651,33 @@ class GameEngine(
             forward -> session.round + 1
             else -> (session.round - 1).coerceAtLeast(1)
         }
+        if (round != session.round && session.options.rotateDealer) {
+            // The new round opens with its own first seat (or, going back, ends with the seat before it).
+            val first = session.firstSeatIndex(round)
+            val step = if (forward) 1 else -1
+            var seat = if (forward) first else (first - 1).mod(n)
+            repeat(n) { if (order[seat].id in skip) seat = (seat + step).mod(n) }
+            return handOver(session, order[seat].id).copy(round = round)
+        }
         return handOver(session, order[index].id).copy(round = round)
+    }
+
+    /**
+     * Dealer rotation: [playerId] deals this round. If the turn still sits with the round's old
+     * opener, it moves to the new one (the seat after the dealer).
+     */
+    private fun setDealer(session: GameSession, playerId: String): GameSession {
+        if (!session.options.rotateDealer) return session
+        val order = session.players.sortedBy { it.seatIndex }
+        val dealer = order.indexOfFirst { it.id == playerId }
+        if (dealer < 0) return session
+        val n = order.size
+        val oldOpener = order[session.firstSeatIndex()].id
+        val moved = session.copy(dealerOffset = (dealer + 1 - (session.round - 1)).mod(n))
+        val newOpener = order[moved.firstSeatIndex()].id
+        return if (session.options.turnTracking && session.activePlayerId == oldOpener && newOpener != oldOpener) {
+            handOver(moved, newOpener)
+        } else moved
     }
 
     /** Credits the outgoing seat's turn time and starts a fresh turn for [playerId]. */
@@ -687,6 +732,7 @@ fun MatchOptions.sanitized(): MatchOptions = (darts?.let { d ->
         sheetMode = false,
         winRule = WinRule(),
         resultRules = emptyList(),
+        rotateDealer = false,
         darts = d.copy(start = d.start.coerceIn(MIN_X01_START, MAX_X01_START), rounds = d.rounds.coerceIn(1, 20)),
     )
 } ?: this).run { copy(

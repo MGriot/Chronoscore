@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.chronoscore.engine.GameAction
 import io.chronoscore.model.Accents
+import io.chronoscore.model.SeatPattern
 import io.chronoscore.model.Limits
 import io.chronoscore.model.Mark
 import io.chronoscore.model.MatchOptions
@@ -61,6 +62,8 @@ fun PlayerEditorDialog(
     onSaveProfile: () -> Unit = {},
     /** Every seat at the table, for "Use these steps on every seat". */
     seatIds: List<String> = listOf(player.id),
+    /** Dealer rotation: this seat deals the current round. */
+    isDealer: Boolean = false,
 ) {
     var name by remember(player.id) { mutableStateOf(player.name) }
     var customCounter by remember { mutableStateOf("") }
@@ -141,6 +144,11 @@ fun PlayerEditorDialog(
                 Pill("+1 min", Modifier.weight(1f)) { dispatch(GameAction.AdjustClock(player.id, CLOCK_STEP_MS)) }
             }
         }
+        if (options.rotateDealer && !darts) {
+            Pill(if (isDealer) "Deals this round" else "Deal this round", Modifier.fillMaxWidth(), enabled = !isDealer) {
+                dispatch(GameAction.SetDealer(player.id))
+            }
+        }
         if (options.mtgExtras) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill("Monarch", Modifier.weight(1f), selected = isMonarch, leadingIcon = ChronoIcons.Crown) {
@@ -163,12 +171,27 @@ fun PlayerEditorDialog(
                 }
             }
         }
+        SectionLabel("Pattern")
+        Segmented(
+            options = SeatPattern.entries.map { it.label },
+            selectedIndex = player.pattern.ordinal,
+            onSelect = { dispatch(GameAction.SetPattern(player.id, SeatPattern.entries[it])) },
+        )
 
         SectionLabel("Counters · ${player.subCounters.size} / ${Limits.MAX_SUB_COUNTERS}")
         player.subCounters.forEach { counter ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(counter.name, style = ChronoTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
+                Text(
+                    counter.name, style = ChronoTheme.type.body, color = if (counter.hidden) c.muted else c.text,
+                    modifier = Modifier.weight(1f),
+                )
                 Text("${counter.value}", style = ChronoTheme.type.counter.copy(fontSize = 17.sp), color = c.text)
+                // Hidden counters keep counting but leave the table, e.g. Energy until it matters.
+                IconTap(
+                    if (counter.hidden) ChronoIcons.EyeOff else ChronoIcons.Eye,
+                    if (counter.hidden) "Show ${counter.name} on the table" else "Hide ${counter.name} from the table",
+                    tint = c.muted,
+                ) { dispatch(GameAction.SetCounterHidden(player.id, counter.id, !counter.hidden)) }
                 IconTap(ChronoIcons.Trash, "Remove ${counter.name}", tint = c.muted) {
                     dispatch(GameAction.RemoveSubCounter(player.id, counter.id))
                 }
@@ -345,6 +368,16 @@ private fun StepRow(label: String, step: Int, onStep: (Int) -> Unit) {
         )
     }
 }
+
+/** Short name of a seat pattern, for the picker. */
+internal val SeatPattern.label: String
+    get() = when (this) {
+        SeatPattern.NONE -> "None"
+        SeatPattern.STRIPES -> "Stripes"
+        SeatPattern.DOTS -> "Dots"
+        SeatPattern.GRID -> "Grid"
+        SeatPattern.WAVES -> "Waves"
+    }
 
 /** Auto/Seat · Winner · Loser, for a seat or one team member. */
 @Composable

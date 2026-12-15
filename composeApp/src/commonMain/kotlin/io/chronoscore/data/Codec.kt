@@ -15,6 +15,7 @@ import io.chronoscore.model.MatchOptions
 import io.chronoscore.engine.cleanMembers
 import io.chronoscore.model.Profile
 import io.chronoscore.model.ScoreHistoryEntry
+import io.chronoscore.model.SeatPattern
 import io.chronoscore.model.TeamMember
 import io.chronoscore.model.Timing
 import kotlinx.serialization.EncodeDefault
@@ -44,6 +45,7 @@ internal data class SessionState(
     val darts: List<Dart> = emptyList(),
     val redo: List<ScoreHistoryEntry> = emptyList(),
     val redoDarts: List<Dart> = emptyList(),
+    val dealerOffset: Int = 0,
 )
 
 /** Seat-level extras stored in player.extras_json. */
@@ -61,6 +63,9 @@ internal data class PlayerExtras(
     val scoreStep: Int = 1,
     /** Tap step of each sub-counter that doesn't count in ones, by counter id. */
     val counterSteps: Map<String, Int> = emptyMap(),
+    /** Ids of the sub-counters kept off the table. */
+    val hiddenCounters: List<String> = emptyList(),
+    val pattern: SeatPattern = SeatPattern.NONE,
 )
 
 /** A full local backup: every saved match, preset and player profile. */
@@ -136,6 +141,7 @@ internal fun GameSession.sanitized(): GameSession? {
         darts = if (opts.darts == null) emptyList() else darts.filter { it.playerId in ids },
         redo = redo.filter { it.playerId in ids },
         redoDarts = if (opts.darts == null) emptyList() else redoDarts.filter { it.playerId in ids },
+        dealerOffset = dealerOffset.mod(fixed.size),
     )
 }
 

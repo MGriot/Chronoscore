@@ -104,6 +104,7 @@ fun RoundSheet(
                         val tag = when (p.id) {
                             in outcome.winners -> "WINNER"
                             in outcome.eliminated -> "OUT"
+                            session.dealerId -> if (active) "TURN · DEALS" else "DEALS"
                             else -> if (active) "TURN" else null
                         }
                         if (tag != null) Text(tag, style = ChronoTheme.type.label.copy(fontSize = 9.sp), color = c.muted)

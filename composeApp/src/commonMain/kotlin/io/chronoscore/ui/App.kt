@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +67,7 @@ import io.chronoscore.ui.dialogs.NewGameDialog
 import io.chronoscore.ui.dialogs.rematch
 import io.chronoscore.ui.dialogs.OptionsDialog
 import io.chronoscore.ui.dialogs.PlayerEditorDialog
+import io.chronoscore.ui.dialogs.ShareDialog
 import io.chronoscore.ui.dialogs.StartDialog
 import io.chronoscore.ui.dialogs.StatsDialog
 import io.chronoscore.ui.dialogs.UtilitiesDialog
@@ -96,6 +99,7 @@ private sealed interface OpenDialog {
     data class RoundPoints(val playerId: String, val round: Int, val manual: Boolean = false) : OpenDialog
     /** Correct or delete one match log entry; closing it returns to the log. */
     data class EntryEdit(val entryId: String) : OpenDialog
+    data object Share : OpenDialog
 }
 
 /** Dialogs used while playing; with any other open (setup, library, stats, menus) the match is on hold. */
@@ -120,11 +124,19 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
     val profiles by viewModel.profiles.collectAsState()
     val allSessions by viewModel.allSessions.collectAsState()
     val keepScreenOnSetting by viewModel.keepScreenOn.collectAsState()
+    val haptics by viewModel.haptics.collectAsState()
     var dialog by remember {
         mutableStateOf(if (viewModel.consumeStartScreen()) OpenDialog.Start else OpenDialog.None)
     }
     var libraryNotice by remember { mutableStateOf<String?>(null) }
-    val dispatch = viewModel::dispatch
+    // Score taps, darts and turn changes tick, so a count can be followed without looking.
+    val feedback = LocalHapticFeedback.current
+    val dispatch: (GameAction) -> Unit = remember(haptics, feedback) {
+        { action ->
+            if (haptics && action.ticks()) feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+            viewModel.dispatch(action)
+        }
+    }
     val now = rememberNow(session.timing.isRunning)
     val outcome = remember(session) { session.outcome() }
 
@@ -164,6 +176,7 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                     onNewGame = { dialog = OpenDialog.NewGame() },
                     onLog = { dialog = OpenDialog.History },
                     onMenu = { dialog = OpenDialog.Menu },
+                    onShare = { dialog = OpenDialog.Share },
                 )
             }
 
@@ -270,6 +283,8 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                 onDismiss = dismiss,
                 keepScreenOn = keepScreenOnSetting,
                 onKeepScreenOn = viewModel::setKeepScreenOn,
+                haptics = haptics,
+                onHaptics = viewModel::setHaptics,
             )
             OpenDialog.Utilities -> UtilitiesDialog(
                 state = utility,
@@ -314,6 +329,7 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                 onMatchOptions = { dialog = OpenDialog.Options },
                 onStats = { dialog = OpenDialog.Stats },
                 onAppearance = { dialog = OpenDialog.Appearance },
+                onShare = { dialog = OpenDialog.Share },
             )
             OpenDialog.Options -> OptionsDialog(
                 options = session.options,
@@ -444,10 +460,12 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                         profiles = profiles,
                         onSaveProfile = { viewModel.saveProfileFromSeat(player.id) },
                         seatIds = session.players.map { it.id },
+                        isDealer = session.dealerId == player.id,
                     )
                 }
             }
             is OpenDialog.Commander -> CommanderDialog(session, d.playerId, d.rotated, dispatch, dismiss)
+            OpenDialog.Share -> ShareDialog(session, outcome, now, files, dismiss)
         }
     }
 }
@@ -463,6 +481,13 @@ private fun quickStartPresets(session: GameSession, recentGames: List<String>, p
     }
     val fill = presets.filter { it.gameName?.lowercase() != current }
     return (recent + fill).distinctBy { it.id }.take(3)
+}
+
+/** Actions a tap or a dart makes; these vibrate when "Vibrate on taps" is on. */
+private fun GameAction.ticks(): Boolean = when (this) {
+    is GameAction.Adjust, is GameAction.ThrowDart, GameAction.EndVisit, GameAction.NextTurn, GameAction.PreviousTurn,
+    GameAction.Undo, GameAction.Redo, GameAction.NextRound -> true
+    else -> false
 }
 
 /** What a seat shows for the optional features that are on. */
@@ -487,6 +512,7 @@ private fun seatStatus(session: GameSession, outcome: Outcome, player: Player, n
         overtime = clock?.overtime == true,
         clockMillis = session.liveClockMillis(player, now),
         commanderDamage = if (o.mtgExtras) player.commanderDamage.values.maxOrNull() ?: 0 else null,
+        dealer = player.id == session.dealerId,
     )
 }
 
@@ -502,9 +528,10 @@ private fun CenterStrip(
     onNewGame: () -> Unit,
     onLog: () -> Unit,
     onMenu: () -> Unit,
+    onShare: () -> Unit,
 ) {
     Column {
-        ResultBanner(session, outcome, onRematch = { dispatch(session.rematch()) }, onNewGame = onNewGame)
+        ResultBanner(session, outcome, onRematch = { dispatch(session.rematch()) }, onNewGame = onNewGame, onShare = onShare)
         if (session.showsTurnBar() && !outcome.finished) {
             TurnBar(
                 session = session,

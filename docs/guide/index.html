@@ -262,6 +262,7 @@
   <a href="#utilities">Table utilities</a>
   <a href="#log">Match log and undo</a>
   <a href="#library">Saved matches</a>
+  <a href="#share">Sharing a result</a>
   <a href="#stats">Players and stats</a>
   <a href="#backup">Backup, import and CSV</a>
   <div class="group">More</div>
@@ -403,6 +404,7 @@
         <li>One seat: <em>✎ → Counters</em>, or on desktop <strong>+ COUNTER</strong>, which shows while the pointer is over a seat.</li>
         <li>Whole table: <em>Menu → Counters on every seat</em>. Turning a counter on adds it to every seat at 0. A half-filled switch means it's only on some seats. Seats that already hold 4 counters are skipped and named.</li>
         <li>Counters count like the score: tap − or +, hold to repeat, or tap the value for the keypad.</li>
+        <li>To keep a counter off the table without losing it, tap the <strong>eye</strong> next to it in <em>✎ → Counters</em>. It keeps its value and still counts for the rules; tap the eye again to show it.</li>
       </ul>
     </div>
     <figure class="dialog"><img src="../images/dialog-counters-all.png" alt="Counters on every seat"></figure>
@@ -436,7 +438,8 @@
         <li><strong>Auto / Winner / Out</strong>: the seat's result. Auto follows the rules, Winner ends the match, Out concedes; pick Auto to bring the seat back.</li>
         <li><strong>Monarch</strong> (with a crown) and <strong>Initiative</strong> (MTG extras on).</li>
         <li><strong>Saved player</strong>: save this seat as a player, or pick an existing one. It takes that player's name and color, and the seat's results count toward their <a href="#stats">stats</a>.</li>
-        <li>Choose a color, manage counters, or remove the seat (tap twice to confirm).</li>
+        <li>Choose a color and a <strong>pattern</strong> (<em>None, Stripes, Dots, Grid, Waves</em>, drawn faintly over the seat), manage counters (the eye hides one from the table), or remove the seat (tap twice to confirm).</li>
+        <li><strong>Deal this round</strong> (with <a href="#turns">Pass the deal</a> on) makes this seat the dealer.</li>
         <li><strong>Tap step</strong>: how much one tap adds or takes away, for the score and each counter (1 to 10, then 15, 20, 25, 50, 100 and up to 1000). <em>Use these steps on every seat</em> copies them to the table, and they carry over into the same game's next match.</li>
       </ul>
     </div>
@@ -480,6 +483,7 @@
     <li>Seats that are <strong>out</strong> are skipped. A seat that concedes on its own turn hands the turn to the next seat.</li>
     <li>To jump to any seat, open its editor and tap <strong>Give turn</strong>.</li>
   </ul>
+  <p><strong>Pass the deal</strong> (<em>Match options → Turns &amp; time</em>) adds a <span class="tag outline">DEALER</span> badge that moves one seat on each round. With the turn tracker on, each round starts with the seat after the dealer, so the first turn rotates too. <em>Edit seat → Deal this round</em> moves the deal. It is on by default for the card presets and off for boules and darts.</p>
   <p>Score changes are logged under the round shown in the turn bar, so the <a href="#log">match log</a> groups them correctly.</p>
 </section>
 
@@ -725,6 +729,15 @@
   </div>
 </section>
 
+<section id="share">
+  <h2>Sharing a result</h2>
+  <p>When a match is decided, the result bar has a <strong>share</strong> button; <em>Menu → Share standings</em> works at any time. You get a card with the game, the date, every seat in order (winners first, seats that are out last), the round and the match time.</p>
+  <ul>
+    <li><strong>Android:</strong> <em>Share image</em> and <em>Share text</em> open the share sheet, and you pick the app. Nothing leaves the phone otherwise.</li>
+    <li><strong>Desktop:</strong> <em>Save image</em> saves the card as a PNG; <em>Copy text</em> puts the result on the clipboard.</li>
+  </ul>
+</section>
+
 <section id="stats">
   <h2>Players and stats</h2>
   <div class="split">
@@ -769,6 +782,7 @@
       <ul>
         <li><strong>Seat style:</strong> <em>Neutral</em> (dark cards with a color bar) or <em>Colored</em> (each card filled with the seat's color).</li>
         <li><strong>Theme:</strong> System, Dark or Light.</li>
+        <li><strong>Vibrate on taps</strong> (on by default): a short tick for each score change, dart, turn change, Undo and Redo. It follows the phone's own touch vibration setting.</li>
         <li><strong>Keep the screen on</strong> (on by default): the screen stays awake while a match is played, and sleeps as usual in menus, setup and once a match is decided.</li>
       </ul>
       <p>All of them are in <em>Menu → Appearance</em> and apply to every match.</p>

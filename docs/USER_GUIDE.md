@@ -79,6 +79,8 @@ One seat is active: it gets a ring and a **TURN** tag, and the **turn bar** appe
 - Seats that are out are skipped. A seat that concedes on its own turn hands the turn on.
 - **Edit seat → Give turn** jumps to any seat.
 
+**Pass the deal** (Match options → Turns & time) adds a **DEALER** badge that moves one seat on each round. With the turn tracker on, each round starts with the seat after the dealer, so the first turn rotates too. **Edit seat → Deal this round** moves the deal to that seat; the next rounds follow from there. It is on by default for the card presets (Uno, Rummy, Skyjo, Hearts, Briscola, Scopa, Scopone, Scala 40, Burraco) and off for boules and darts.
+
 ### Match clock, seat timers and turn limit
 
 - **Match clock:** total match time, shown in the turn bar.
@@ -238,6 +240,8 @@ Each seat holds up to **4 counters** (for example Poison, Commander, Casts, Ener
 
 Turning a counter on adds it to every seat at 0. A half-filled switch means the counter is only on some seats. Seats that already hold 4 counters are skipped, and their names are listed.
 
+To keep a counter without showing it on the table, tap the **eye** next to it in **✎ → Counters**. A hidden counter keeps its value and still counts for the rules (10 Poison is still lethal); tap the eye again to bring it back.
+
 ## Edit all seats
 
 <img src="images/dialog-edit-all.png" width="320" alt="Edit all seats">
@@ -292,6 +296,13 @@ Nothing is uploaded, and uninstalling the Android app deletes its data, so keep 
 - **Import** adds a backup's contents. Ones with the same id are replaced, and the match on the table is never overwritten. Backups work across Android, Windows and Linux.
 - **This match as CSV** saves the current match for a spreadsheet: every change, then the final standings.
 
+## Sharing a result
+
+When a match is decided, the result bar has a **share** button; **Menu → Share standings** works at any time. The dialog shows a card with the game, the date, every seat in order (winners first, seats that are out last), the round and the match time.
+
+- **Android:** *Share image* and *Share text* open the share sheet, so you pick the app (a chat, email, …). Nothing leaves the phone otherwise.
+- **Desktop:** *Save image* saves the card as a PNG file; *Copy text* puts the result on the clipboard, ready to paste.
+
 ## Players and stats
 
 <img src="images/dialog-stats.png" width="320" alt="Players and stats">
@@ -313,6 +324,7 @@ The menu fits on one phone screen:
 - **This match:**
   - **This match's game:** names the game on the table (for example Catan). It's saved right away, shown on the hub and in the match log, and used to group the match in Saved matches. A note confirms where the match is filed. Games you played before show as suggestions while you type.
   - **Match options** (with how many are on) and **Counters on every seat**.
+  - **Share standings**: the ranking so far, as a picture or as text (see [Sharing a result](#sharing-a-result)).
   - **Add seat** shows how many seats the table has out of 8, for example *Add seat · 4 of 8*. After a tap, a note names the new seat. Close the menu to see it on the board. At 8 seats the button reads *Table full*.
 - **New game**, **Saved matches**, **Players & stats** and **Appearance**.
 - **Reset scores**, set apart at the bottom. Tap it twice to confirm.
@@ -323,6 +335,7 @@ The menu fits on one phone screen:
 
 - **Seat style:** *Neutral* (dark cards with a color bar) or *Colored* (each card filled with the seat's color).
 - **Theme:** System, Dark or Light.
+- **Vibrate on taps** (on by default): a short tick for each score change, dart, turn change, Undo and Redo, so you can count without looking. It follows the phone's own touch vibration setting; computers have none.
 - **Keep the screen on** (on by default): the screen stays awake while a match is being played. In the menus, Saved matches, New game and once a match is decided, it sleeps as usual. On Windows and Linux the desktop app asks the system to keep the display awake in the same way.
 
 ## New game
@@ -350,7 +363,7 @@ Tap a seat's name or **✎** to edit it. The actions are in two groups:
 - **Seat:** set its score, flip it 180° or turn it in 30° steps.
 - **In this match** (depending on the match options): **Give turn**, the result picker **Auto / Winner / Out** (Auto follows the rules; Out concedes), **Clock −1 min / +1 min** (timer mode), **Monarch** and **Initiative**.
 
-Below them: rename the seat, link it to a **Saved player** or make it a team, change its color, manage its counters, or remove the seat (tap twice to confirm).
+Below them: rename the seat, link it to a **Saved player** or make it a team, change its color and **pattern** (*None, Stripes, Dots, Grid, Waves*, drawn faintly over the seat so seats tell apart by more than colour), manage its counters (the eye hides one from the table), or remove the seat (tap twice to confirm). With **Pass the deal** on, **Deal this round** makes this seat the dealer.
 
 **Tap step** sets how much one tap adds or takes away, for the score and for each counter: every value from 1 to 10, then 15, 20, 25, 50, 100 and up to 1000. **Use these steps on every seat** copies them to the whole table. Steps carry over into a rematch or another match of the same game. Round sheet and darts matches enter scores another way, so they don't show it.
 

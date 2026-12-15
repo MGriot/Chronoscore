@@ -104,6 +104,10 @@ Since 1.4.2 (not yet released):
 - **Round limit:** end a match after a set number of rounds, highest or lowest score wins; it combines with a target.
 - **Screen on only while playing:** menus, setup and a finished match let the screen sleep, and the desktop app now keeps the display awake too. It can be turned off in Appearance.
 - **Commander preset** counts commander casts (*Casts*) for the tax.
+- **Pass the deal:** a *DEALER* badge moves one seat each round; with the turn tracker each round opens with the seat after the dealer. On by default for the card presets.
+- **Share the result** as a picture or as text from the result bar or the menu (the share sheet on Android; the clipboard and a PNG file on desktop).
+- **Vibrate on taps:** a short tick for each score change, dart and turn (Appearance).
+- **Hide a counter** from the table without losing its value, and give a seat a **pattern** (stripes, dots, grid, waves).
 
 In 1.4.2:
 

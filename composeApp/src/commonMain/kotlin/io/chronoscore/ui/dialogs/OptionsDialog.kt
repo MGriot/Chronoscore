@@ -70,6 +70,12 @@ fun OptionsEditor(options: MatchOptions, onChange: (MatchOptions) -> Unit) {
     SwitchRow("Turn tracker", "Highlights whose turn it is. Previous and Next pass the turn; after the last seat the round advances.", options.turnTracking) {
         set(options.copy(turnTracking = it))
     }
+    if (options.darts == null) {
+        SwitchRow(
+            "Pass the deal", "A dealer badge moves one seat on each round. With the turn tracker, each round starts with the seat after the dealer.",
+            options.rotateDealer,
+        ) { set(options.copy(rotateDealer = it)) }
+    }
     SwitchRow("Match clock", "Total time for the match, with pause and resume.", options.matchClock) {
         set(options.copy(matchClock = it))
     }
@@ -204,6 +210,7 @@ fun MatchOptions.shortSummary(): String = summaryParts().size.let { if (it == 0)
 private fun MatchOptions.summaryParts(): List<String> =
     buildList {
         if (turnTracking) add("Turns")
+        if (rotateDealer) add("Dealer")
         if (matchClock) add("Clock")
         if (seatTimers) add("Seat timers")
         turnLimitSeconds?.let { add(if (it % 60 == 0) "${it / 60}m limit" else "${it}s limit") }

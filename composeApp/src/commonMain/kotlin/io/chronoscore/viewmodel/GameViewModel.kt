@@ -73,6 +73,10 @@ class GameViewModel(
     private val _keepScreenOn = MutableStateFlow(repository?.setting(KEY_KEEP_SCREEN_ON)?.toBooleanStrictOrNull() ?: true)
     val keepScreenOn: StateFlow<Boolean> = _keepScreenOn.asStateFlow()
 
+    private val _haptics = MutableStateFlow(repository?.setting(KEY_HAPTICS)?.toBooleanStrictOrNull() ?: true)
+    /** A short vibration on score taps, darts and turn changes (where the device has one). */
+    val haptics: StateFlow<Boolean> = _haptics.asStateFlow()
+
     /** Saved matches, most recently played first. Refresh with [refreshLibrary]. */
     private val _library = MutableStateFlow<List<SessionSummary>>(emptyList())
     val library: StateFlow<List<SessionSummary>> = _library.asStateFlow()
@@ -266,6 +270,11 @@ class GameViewModel(
         repository?.putSetting(KEY_KEEP_SCREEN_ON, on.toString())
     }
 
+    fun setHaptics(on: Boolean) {
+        _haptics.value = on
+        repository?.putSetting(KEY_HAPTICS, on.toString())
+    }
+
     /** Synchronously persists the current state; call on app pause / window close. */
     fun flush() {
         repository?.save(_session.value)
@@ -290,5 +299,6 @@ class GameViewModel(
         private const val KEY_THEME = "theme"
         private const val KEY_SEAT_STYLE = "seat_style"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        private const val KEY_HAPTICS = "haptics"
     }
 }

@@ -63,6 +63,14 @@ object ChronoIcons {
     val More = icon("More", dots = listOf(6f to 12f, 12f to 12f, 18f to 12f))
     val Palette = icon("Palette", "M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8z", dots = listOf(7.5f to 11f, 10f to 7f, 15f to 7.5f))
 
+    val Eye = icon("Eye", "M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z", "M12 15a3 3 0 1 1 0-6a3 3 0 1 1 0 6z")
+    val EyeOff = icon(
+        "EyeOff", "M9.9 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.4 3.2",
+        "M6.6 6.6C3.9 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.4 9.4 0 0 0 5.4-1.6", "M9.9 9.9a3 3 0 0 0 4.2 4.2", "M3 3l18 18",
+    )
+    val Share = icon("Share", "M12 15V4", "M7.5 8.5L12 4l4.5 4.5", "M8 11H5v9h14v-9h-3")
+    val Chart = icon("Chart", "M4 20V4", "M4 20h16", "M7 15l4-5 3 3 5-7")
+
     private fun icon(name: String, vararg paths: String, dots: List<Pair<Float, Float>> = emptyList()): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             paths.forEach { d ->
