@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.isHeading
 import io.chronoscore.engine.GameAction
@@ -43,6 +45,26 @@ class AccessibilityTest {
         }
 
     private val customActions = SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)
+
+    @Test
+    fun iconButtonsShowTheirLabelOnLongPress() = runComposeUiTest {
+        setContent { App(table()) }
+        onNodeWithContentDescription("Match log").performTouchInput { longClick() }
+        waitForIdle()
+        // The label shows as text next to the icon, not only to screen readers.
+        onNodeWithText("Match log").assertExists()
+    }
+
+    @Test
+    fun iconButtonsStillActOnATap() = runComposeUiTest {
+        val vm = table()
+        setContent { App(vm) }
+        vm.dispatch(GameAction.Adjust(vm.session.value.players[0].id, io.chronoscore.model.CounterTarget.Primary, 5))
+        waitForIdle()
+        onNodeWithContentDescription("Undo").performClick()
+        waitForIdle()
+        assertEquals(40, vm.session.value.players[0].primaryScore)
+    }
 
     @Test
     fun seatReadsAsOneLineWithActions() = runComposeUiTest {

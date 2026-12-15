@@ -174,7 +174,7 @@ fun NewGameDialog(
     }
 
     DialogFrame(
-        stringResource(Res.string.new_game), onDismiss, maxWidth = 440.dp,
+        stringResource(Res.string.new_game), onDismiss, maxWidth = 440.dp, closeOnOutsideTap = false,
         footer = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (step == 0) Pill(stringResource(Res.string.players), Modifier.weight(1f), trailingIcon = ChronoIcons.ArrowRight) { step = 1 }

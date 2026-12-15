@@ -1,5 +1,11 @@
 package io.chronoscore.ui.dialogs
 
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,6 +71,8 @@ import org.jetbrains.compose.resources.stringResource
  * One frame for all dialogs: 10 px radius, 1 px outline, uppercase title, 44 px close.
  * [rotated] turns the whole dialog 180° to face a player sitting across the table.
  * [footer] stays pinned under the scrolling content, so the main action is always in view.
+ * [closeOnOutsideTap] is false for forms that hold typed input, so a stray tap beside the
+ * dialog doesn't throw it away; Back and the close button still close them.
  */
 @Composable
 fun DialogFrame(
@@ -74,9 +82,13 @@ fun DialogFrame(
     scrollable: Boolean = true,
     maxWidth: Dp = 440.dp,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    closeOnOutsideTap: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = closeOnOutsideTap),
+    ) {
         val c = ChronoTheme.colors
         Column(
             Modifier
@@ -119,7 +131,11 @@ fun DialogFrame(
     }
 }
 
-/** 44 px square icon button. */
+/**
+ * 44 px square icon button. Its [description] also shows as a label above it on long-press
+ * (touch) or hover (mouse), so an icon never has to be guessed.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IconTap(
     icon: ImageVector,
@@ -129,12 +145,19 @@ fun IconTap(
     iconSize: Dp = 22.dp,
     onClick: () -> Unit,
 ) {
-    Box(
-        Modifier.size(MinTouch).clip(ChronoShapes.control)
-            .clickable(enabled = enabled, onClickLabel = description, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+    val c = ChronoTheme.colors
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip(containerColor = c.text, contentColor = c.background) { Text(description) } },
+        state = rememberTooltipState(),
     ) {
-        Icon(icon, description, Modifier.size(iconSize), tint = if (enabled) tint else tint.copy(alpha = 0.35f))
+        Box(
+            Modifier.size(MinTouch).clip(ChronoShapes.control)
+                .clickable(enabled = enabled, onClickLabel = description, role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, description, Modifier.size(iconSize), tint = if (enabled) tint else tint.copy(alpha = 0.35f))
+        }
     }
 }
 

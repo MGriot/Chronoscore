@@ -77,7 +77,7 @@ fun EditAllSeatsDialog(
     val targets = session.players.filter { it.id in selected }
     val affected = targets.count { p -> p.currentValue()?.let { next(it) != it } == true }
 
-    DialogFrame(stringResource(Res.string.edit_all_seats), onDismiss, maxWidth = 440.dp) {
+    DialogFrame(stringResource(Res.string.edit_all_seats), onDismiss, maxWidth = 440.dp, closeOnOutsideTap = false) {
         SectionLabel(stringResource(Res.string.seats), topGap = 0.dp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val all = selected.size == session.players.size
