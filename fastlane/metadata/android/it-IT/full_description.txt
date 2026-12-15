@@ -5,6 +5,7 @@ Chronoscore tiene il punteggio dei giochi che fai al tavolo. Un telefono o un ta
 • Contatori per posto (Veleno, Energia, PV…), un tastierino che accetta espressioni e Modifica tutti i posti in un colpo
 • Registro della partita per round con annulla e ripeti; tocca una voce per correggerla
 • Dadi fino a d1000, moneta, scelta del primo giocatore e ordine di turno casuale
+• Tavolo condiviso: gli ospiti inquadrano un codice QR e seguono il tavolo sul proprio telefono, o segnano il proprio punteggio, nel browser senza installare nulla (stessa rete Wi-Fi o hotspot di questo telefono)
 
 <b>Turni e tempo</b>
 • Turni, mazziere che passa, cronometro della partita, timer per posto e limite di turno
@@ -25,6 +26,6 @@ Chronoscore tiene il punteggio dei giochi che fai al tavolo. Un telefono o un ta
 • Backup in un file che tieni tu, ed esportazione CSV
 
 <b>Privato per scelta</b>
-Chronoscore non ha il permesso di accesso a internet, né pubblicità né account. Tutto resta sul tuo dispositivo.
+Niente pubblicità, account o tracciamento. Chronoscore usa la rete solo mentre ospiti un tavolo condiviso, e solo per parlare con i telefoni sulla tua rete Wi-Fi o sul tuo hotspot. Non contatta mai un server e le tue partite restano sul tuo dispositivo.
 
 Funziona con TalkBack: ogni posto legge nome, punteggio e turno, con azioni per aggiungere, togliere o inserire un valore.

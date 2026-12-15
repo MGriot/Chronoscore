@@ -13,6 +13,8 @@ import io.chronoscore.model.GameSession
 import io.chronoscore.model.Limits
 import io.chronoscore.model.Profile
 import io.chronoscore.model.SessionSummary
+import io.chronoscore.party.PartyHost
+import io.chronoscore.party.partyHost
 import io.chronoscore.random.CoinSide
 import io.chronoscore.random.TableRng
 import kotlinx.coroutines.CoroutineDispatcher
@@ -59,6 +61,14 @@ class GameViewModel(
 
     private val _session = MutableStateFlow(repository?.loadLatest() ?: engine.newSession())
     val session: StateFlow<GameSession> = _session.asStateFlow()
+
+    private val partyHost = lazy { partyHost(session, ::dispatch) }
+
+    /**
+     * Hosting this table for guests' phones (Invite players). Made on first use; guest commands
+     * come in through [dispatch] like taps on this screen.
+     */
+    val party: PartyHost by partyHost
 
     private val _utility = MutableStateFlow(UtilityState())
     val utility: StateFlow<UtilityState> = _utility.asStateFlow()
@@ -290,6 +300,7 @@ class GameViewModel(
         repository?.setting(key)?.let { v -> enumValues<E>().firstOrNull { it.name == v } } ?: default
 
     override fun onCleared() {
+        if (partyHost.isInitialized()) party.stop()
         flush()
         repository?.close()
     }

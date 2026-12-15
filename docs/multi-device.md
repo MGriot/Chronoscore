@@ -1,121 +1,86 @@
-# Multi-device tables: design
+# Party tables: design
 
-Status: proposal, not built yet.
+Status: phase 1 and 2 are built (room logic, Wi-Fi hosting with a guest web page). Bluetooth and joining from the app are next.
 
 ## What it does
 
-One phone hosts the match: it is the table, and it keeps the score as it does today. The host shows a QR code. Other players scan it with Chronoscore and join the table in one of two ways:
+One device hosts the match: it is the table and keeps the score as always. **Invite players** in the menu shows a QR code. Guests scan it with the phone camera and the table opens in their browser. Nothing to install, any phone, iPhone included. A guest can:
 
-- **Watch:** they see every seat live (scores, counters, turn, clocks), read-only.
-- **Play a seat:** they see the whole table too, and they can change their own seat. That covers score, counters, keypad, name, color and ending their turn. They can't change other seats.
+- **Watch:** every seat live, read-only.
+- **Play a seat:** the whole table, plus their own seat with − and +, its counters, *End turn* while it is theirs, and their name.
 
-The host can still change everything, undo anything, remove a guest and lock the room.
+The host can still change everything, undo anything, remove a guest and lock the room. Guests never touch other seats.
 
-## Transport: Bluetooth LE first
+## Ways to join
 
-| | Bluetooth LE | Same Wi-Fi |
+| Guest has | How they join | Status |
 |---|---|---|
-| Needs Wi-Fi or internet | No | Same network or the host's hotspot |
-| Android permission | Bluetooth (no internet) | **`INTERNET`**, even for local sockets |
-| Desktop host or guest | No (the JVM has no maintained Bluetooth stack) | Yes |
-| Guests without the app | Possible later through Web Bluetooth in Chrome on Android, not on iPhone | Yes: any browser, iPhone included |
-| Guests per host | Usually 4–7, depends on the phone's chip | Many |
+| Any phone or laptop on the same Wi-Fi, or on the host's hotspot | Scan the QR code; the host serves the page | Built |
+| Android phone or laptop with Chrome, no shared network | Scan the QR code, then *Connect* over Bluetooth (Web Bluetooth) | Planned |
+| Chronoscore installed | *Join a table* in the app; works offline | Planned |
 
-Chronoscore promises **no internet permission**. That promise is in the README and the store description, and the manifest removes `INTERNET` on purpose. Android requires that permission for any socket, including one that never leaves the room. Bluetooth keeps the promise, works where there is no Wi-Fi, and needs no setup, so it goes first. A Wi-Fi transport stays possible later, but it would change the store text, so it is a product decision, not just a technical one.
+Every path uses the same room rules and the same messages; only the connection underneath changes.
 
-The room protocol below doesn't depend on the transport, so a second transport later reuses all of it.
+### Network and privacy
+
+Android has one `INTERNET` permission for the local network and the internet alike, so hosting needs it. Chronoscore uses it only while a table is hosted, and only to talk to devices on the same network: there are no servers, accounts or tracking, and the store text says exactly that. When nobody hosts, no socket is open.
 
 ## How it fits the code
 
-The engine is already a pure reducer, `GameEngine.reduce(session, action)`, and `GameViewModel` holds the one `GameSession`. That makes a **host-authoritative** design straightforward:
+The engine is a pure reducer (`GameEngine.reduce`) and `GameViewModel` holds the one `GameSession`, so the host is authoritative:
 
-1. A guest sends a `GameAction`, for example `Adjust(seatId, Primary, -3)`.
-2. The host checks the action against the guest's role and dispatches it through its own view model, exactly like a tap on its screen. History, undo, saving and stats all stay on the host.
-3. The host sends every guest the new table.
+1. A guest sends a **guest command**, for example `{"type":"adjust","delta":-3}`. Commands carry no seat: the host applies them to the seat that guest claimed, so a guest can't reach another seat even by hand-crafting requests.
+2. `PartyRoom` checks the command and turns it into a `GameAction` that goes through `GameViewModel.dispatch`, like a tap on the host. History, undo, saving and stats stay on the host.
+3. The host pushes the new table to every guest.
 
-Guests never save matches, so stats and the library aren't counted twice.
+Guests never save the match, so stats aren't counted twice.
 
-### Who may do what
+### Rules (`PartyRoom`, `commonMain/party`)
 
-There is one pure function, `RoomRules.allows(role, action, session)`. It is easy to unit-test.
-
-- **Watcher:** nothing.
-- **Seat guest:** actions whose `playerId` is their own seat. That covers `Adjust`, `SetValue`, sub-counters, `RenamePlayer`, `SetColor`, `SetRoundPoints`, `SetConceded`, and ending their turn while it is theirs.
-- **Host:** everything. Undo, new game, options and other seats stay host-only.
-
-Names go over the wire in their stored English form. Each device shows them in its own language with the existing `SeatNames` and `builtInName` helpers.
+- Joining needs the room key from the QR code; a locked room or a full one (24 guests) refuses.
+- One guest per seat; *Just watch* takes none. A seat that leaves the table drops its guest back to watching.
+- Seat guests may adjust or set their score and counters, rename their seat (20 characters) and end their turn while it is theirs.
+- In games scored by plays (darts, set sports, bowling, score sheets) guests only watch and rename: those boards are scored on the host.
 
 ### Messages
 
-The messages are JSON with kotlinx.serialization. `GameAction` and the view types get `@Serializable`.
+JSON over plain HTTP on the local network:
 
-| Direction | Message | Purpose |
-|---|---|---|
-| guest → host | `Hello(protocol, roomKey, deviceName)` | Join. A wrong key or an old protocol gets a clear refusal. |
-| guest → host | `Claim(seatId?)` | Take a seat, or `null` to watch. |
-| guest → host | `Act(seq, action)` | One change. |
-| host → guest | `Welcome(role, seatId?)` | Accepted, with the role granted. |
-| host → guest | `Table(version, view)` | The table after each change. |
-| host → guest | `Rejected(seq, reason)` | Not allowed, or the seat is already taken. |
-| host → guest | `Bye(reason)` | Removed, room closed, or the host left. |
+| Request | Answer |
+|---|---|
+| `GET /` | The guest page (one HTML file with its script) |
+| `POST /api/join {key, name}` | `{guest, token}`, or 403 with `wrong_key`, `locked` or `full` |
+| `GET /api/events?token=` | A stream (server-sent events) of `table` updates: the `TableView` plus the guest's seat and the seats taken; `bye` when removed or closed |
+| `POST /api/claim {token, seat}` | Take a seat, or `null` to watch |
+| `POST /api/act {token, command}` | One guest command |
+| `POST /api/leave {token}` | Leave |
 
-`Table` carries a compact `TableView`, not the whole `GameSession`. It has the seats, scores, counters, turn and clock state, and the last few log lines: 1–3 KB instead of a full history that grows all match. Clocks send their base time and running flag, and each guest ticks locally.
+`TableView` is compact (seats, scores, counters, turn, outcome; no history), a few KB at most. Names go out in their stored English form and the page shows default names ("Player 2") and built-in counter names in the guest's language.
 
-### Joining
+### Joining safely
 
-- The QR code holds `chronoscore://join?room=<id>&key=<secret>`.
-  - `room` is 4 bytes and picks the host out of the Bluetooth scan.
-  - `key` is 16 random bytes. It proves the guest saw the QR code, so a stranger in Bluetooth range can't join.
-- The room id also appears as a short code ("K7QF") under the QR code. A guest whose camera fails can type it in, and the host then approves that guest by hand.
-- If the room is locked, nobody new can join. A guest who drops out comes back with the same key and gets their seat again.
+- The QR code holds `http://<host address>:<port>/#k=<key>`. The key (16 random bytes) sits after `#`, so the browser never sends it in the address; the page posts it once to join and gets a guest token back.
+- Requests are size-capped, routes are fixed, and the server listens only while hosting.
+- The traffic is not encrypted (plain HTTP on the local network). It carries scores and seat names only.
 
-## Bluetooth details (Android)
+## Bluetooth (planned)
 
-- **Host:** a GATT server with one Chronoscore service. It has two characteristics: guests *write* to one and get *notifications* from the other. The service UUID is derived from the room id, so guests scan with a filter for that exact UUID. No pairing, and no prompt to make the phone discoverable.
-- **Guest:** scans with that filter and connects. It asks for MTU 517 and splits messages into length-prefixed chunks, so a 3 KB table arrives in a few notifications.
-- **Permissions:**
-
-  | Android version | Permissions |
-  |---|---|
-  | 12 and later | `BLUETOOTH_ADVERTISE` (host); `BLUETOOTH_SCAN` with `neverForLocation` and `BLUETOOTH_CONNECT` (guest) |
-  | 7–11 | Bluetooth and location permission for the guest's scan. Android also needs location switched on to scan on these versions. |
-
-  All of these are requested only when someone taps **Invite** or **Join**, never at start. They are declared with `maxSdkVersion` where possible.
-- `<uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>`, so the app still installs on phones without BLE. Those phones just don't show the options.
-- Some low-end phones can't advertise (`isMultipleAdvertisementSupported` is false). They can still join, but they can't host, and the Invite sheet says so.
-- **Not used: Google Nearby Connections.** It hides most of this work, but it needs Google Play Services, which F-Droid builds can't include and which sits badly with GPL distribution.
-
-## QR code
-
-- **Show:** [qrose](https://github.com/alexzhirkevich/qrose) draws the code as a Compose `Painter` in common code. It is MIT-licensed with no other dependencies.
-- **Scan:** CameraX with ZXing core (Apache-2.0, no Play Services) on a **Join a table** screen. The camera permission is asked there and nowhere else. Typing the code works without a camera.
-
-## Screens
-
-- **Host:**
-  - The menu gets **Invite players**. It opens a sheet with the QR code, the room code and a row per seat showing the device on it, with *Remove* and *Lock room* buttons.
-  - The hub shows a small "3 connected" chip while anyone is connected.
-- **Guest:**
-  - The Start dialog gets **Join a table**. After scanning, the guest picks a free seat or *Just watch*.
-  - A seat guest lands on a large card for their own seat, with score, +/−, keypad, counters and *End turn*. A **Table** tab shows every seat read-only.
-  - A banner appears while the host is out of reach, and the guest reconnects on their own.
-- **Host leaves:** guests keep the last table on screen, marked as stale. They don't save it.
+- **Host (Android):** a GATT server with a service UUID derived from the room id, one characteristic guests write commands to and one that notifies table updates, in length-prefixed chunks. No pairing.
+- **Browser guests:** the QR code opens a page hosted on the project's GitHub Pages (Web Bluetooth needs HTTPS). It connects with `navigator.bluetooth.requestDevice` filtered on that UUID, so the browser's chooser lists only this table. Works in Chrome, Edge and Samsung Internet on Android and on laptops; not on iPhone, and not in Firefox.
+- **Permissions:** `BLUETOOTH_ADVERTISE` and `BLUETOOTH_CONNECT` on Android 12+, asked when hosting starts. Phones that can't advertise host over Wi-Fi only.
+- **Not used:** Google Nearby Connections (needs Google Play Services, which F-Droid builds can't include).
 
 ## Plan
 
-| Phase | What | Size |
+| Phase | What | Status |
 |---|---|---|
-| 1. Room core | Protocol, `RoomRules`, `TableView`, a host and guest state machine, and an in-memory transport. All in `commonMain`, with tests that run a host and three guests together. | S–M |
-| 2. Bluetooth on Android | GATT host and guest, chunking, permissions, Invite sheet with QR code, Join screen with scanner and code entry, guest screens, reconnecting. | L |
-| 3. Optional | Guests in Chrome on Android with no install (Web Bluetooth page). Or a Wi-Fi transport for desktop and iPhone, which needs `INTERNET` and new store text. | M each |
+| 1. Room core | `PartyRoom`, `TableView`, guest commands, tests | Built |
+| 2. Wi-Fi | Local server, guest page, Invite screen with QR code | Built |
+| 3. Bluetooth | GATT host on Android, Web Bluetooth on a hosted page | Next |
+| 4. Join from the app | Scanner and native guest screens, offline | Later |
 
-Testing:
+## Known limits
 
-- Phase 1 is covered by unit tests.
-- Phase 2 needs at least two real phones. Include one on Android 8–11 to check the location rule, plus a check of how many guests the host phone takes before refusing more.
-
-## Open questions
-
-1. When a guest joins mid-match, does the host approve each one, or does the QR key admit them straight away? Proposal: the key admits them; typing the code needs the host's approval.
-2. May seat guests rename and recolor their seat, or only score? Proposal: yes, since it is their seat.
-3. Should guests' devices keep a copy of the finished match in their own library? Proposal: not in the first version, to avoid double stats.
+- The host must stay in the foreground: Android may pause a backgrounded app and the guests then wait and reconnect.
+- Guest Wi-Fi in hotels or offices often blocks devices from reaching each other; the host's hotspot works instead.
+- On Windows the firewall asks once whether Chronoscore may accept connections; guests can't join until it is allowed.

@@ -178,6 +178,7 @@ class GameEngine(
 
         // In bowling the frames decide whose turn it is.
         GameAction.NextTurn -> if (session.options.ruleset != null) session else passTurn(session, forward = true)
+        is GameAction.EndTurnOf -> if (session.activePlayerId != action.playerId) session else reduce(session, GameAction.NextTurn)
         GameAction.PreviousTurn -> if (session.options.ruleset != null) session else passTurn(session, forward = false)
         is GameAction.SetActivePlayer ->
             if (!session.options.turnTracking || session.options.ruleset != null || session.player(action.playerId) == null) session

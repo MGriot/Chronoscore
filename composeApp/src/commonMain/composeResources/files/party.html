@@ -1,0 +1,305 @@
+<!doctype html>
+<!-- Chronoscore guest page: served by the host on the local network. See docs/multi-device.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="data:,">
+<title>Chronoscore</title>
+<style>
+  :root { --bg:#0b0b0c; --surface:#18181b; --raised:#222226; --outline:#2e2e33; --text:#fafafa; --muted:#a1a1aa; --accent:#fafafa; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+  header { display:flex; align-items:center; gap:10px; padding:16px 0 12px; border-bottom:1px solid var(--outline); margin-bottom:16px; }
+  header .titles { flex:1; min-width:0; }
+  #title { font-weight:600; letter-spacing:.08em; text-transform:uppercase; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #sub { color:var(--muted); font-size:13px; }
+  #status { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; }
+  #dot { width:8px; height:8px; border-radius:50%; background:#22c55e; }
+  #status.off #dot { background:#f59e0b; }
+  h1 { font-size:20px; margin:4px 0 14px; }
+  h2 { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600; margin:24px 0 8px; }
+  button { font:inherit; color:inherit; border:1px solid var(--outline); background:var(--surface); border-radius:12px; min-height:48px; padding:0 16px; cursor:pointer; touch-action: manipulation; }
+  button:disabled { opacity:.4; cursor:default; }
+  button:active:not(:disabled) { background:var(--raised); }
+  button.primary { background:var(--accent); color:#0b0b0c; border-color:var(--accent); width:100%; margin-top:14px; font-weight:600; }
+  button.secondary { width:100%; margin-top:10px; }
+  button.link { border:none; background:none; color:var(--muted); text-decoration:underline; width:100%; margin-top:6px; }
+  .field { display:block; margin-bottom:14px; }
+  .field span { display:block; color:var(--muted); font-size:13px; margin-bottom:6px; }
+  input { width:100%; font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--outline); border-radius:12px; min-height:48px; padding:0 14px; }
+  .bar { width:4px; align-self:stretch; border-radius:2px; flex:none; }
+  .grow { flex:1; min-width:0; }
+  .muted { color:var(--muted); }
+  .small { font-size:13px; }
+  .seat-pick { display:flex; align-items:center; gap:12px; width:100%; margin-bottom:8px; text-align:left; padding:10px 14px; }
+  .seat-pick .grow { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mine { background:var(--surface); border:1px solid var(--outline); border-radius:16px; padding:14px; }
+  .mine.active { border-color:var(--text); box-shadow:0 0 0 1px var(--text) inset; }
+  .mine .row { display:flex; align-items:center; gap:10px; min-height:24px; }
+  .mine .name { font-weight:600; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tag { background:var(--text); color:#0b0b0c; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; border-radius:6px; padding:2px 6px; margin-left:6px; white-space:nowrap; }
+  .big { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 0 6px; }
+  .big .score { flex:1; border:none; background:none; font-size:clamp(56px, 22vw, 104px); font-weight:800; font-variant-numeric:tabular-nums; min-height:96px; padding:0; }
+  .step { min-width:72px; min-height:72px; font-size:30px; border-radius:16px; }
+  .step.small { min-width:48px; min-height:44px; font-size:22px; border-radius:10px; }
+  .counter { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--outline); }
+  .counter b { min-width:40px; text-align:center; font-variant-numeric:tabular-nums; font-size:20px; }
+  .note { color:var(--muted); font-size:14px; margin:10px 0 0; }
+  ul.table { list-style:none; margin:0; padding:0; }
+  ul.table li { display:flex; align-items:center; gap:12px; padding:10px 12px; background:var(--surface); border:1px solid var(--outline); border-radius:12px; margin-bottom:8px; }
+  ul.table li.active { border-color:var(--text); }
+  ul.table li.out { opacity:.5; }
+  ul.table .name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  ul.table .pts { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .message { text-align:center; padding:48px 8px; color:var(--muted); }
+  .message p { color:var(--text); font-size:18px; margin:0 0 18px; }
+  #toast { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--text); color:#0b0b0c; padding:10px 16px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90vw; }
+  #toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="titles"><div id="title">Chronoscore</div><div id="sub"></div></div>
+  <div id="status" hidden><span id="dot"></span><span id="statusText"></span></div>
+</header>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+// Names the app ships with are stored in English; Italian phones show them translated.
+const IT_NAMES = {"Match":"Partita","Poison":"Veleno","Commander":"Comandante","Casts":"Lanci","Energy":"Energia","VP":"PV","Fouls":"Falli","Tax":"Tassa","Experience":"Esperienza","Treasure":"Tesoro","Race to 10":"Corsa a 10","Chess clock":"Orologio da scacchi","Board game timer":"Timer da tavolo","Darts 501":"Freccette 501","Darts 301":"Freccette 301","Table tennis":"Ping pong","Volleyball":"Pallavolo","Beach volleyball":"Beach volley","Score sheet":"Foglio segnapunti","My sheet":"Il mio foglio"};
+const EN = {
+  joining: 'Joining the table…', noKey: 'Open this page by scanning the QR code on the host.',
+  locked: 'The table is locked. Ask the host to unlock it.', full: 'The table is full.',
+  wrongKey: 'This code is no longer valid. Scan the new one on the host.',
+  cantReach: "Can't reach the table. Check that you're on the same Wi-Fi as the host.",
+  removed: 'The host removed you from the table.', closed: 'The host closed the table.',
+  round: 'Round %1', finished: 'Match over', pick: 'Pick your seat', yourName: 'Your name (optional)',
+  watch: 'Just watch', taken: 'taken', yourSeat: 'your seat', takeSeat: 'Take a seat', table: 'Table',
+  yourTurn: 'Your turn', setScoreOf: 'Type a score for %1', hostScores: "This game is scored on the host's screen.",
+  endTurn: 'End turn', changeSeat: 'Change seat', minus: 'Take away', plus: 'Add', newValue: 'New value',
+  you: 'you', winner: 'Winner', out: 'out', seatTaken: 'Someone else took that seat.', notSent: "Didn't go through. Try again.",
+  retry: 'Join again', reconnecting: 'Reconnecting…', online: 'Live',
+};
+const IT = {
+  joining: 'Ingresso al tavolo…', noKey: 'Apri questa pagina inquadrando il codice QR sul dispositivo che ospita.',
+  locked: 'Il tavolo è chiuso: chiedi a chi ospita di riaprirlo.', full: 'Il tavolo è pieno.',
+  wrongKey: 'Questo codice non vale più: inquadra quello nuovo sul dispositivo che ospita.',
+  cantReach: 'Il tavolo non risponde. Controlla di essere sulla stessa rete Wi-Fi di chi ospita.',
+  removed: 'Chi ospita ti ha tolto dal tavolo.', closed: 'Chi ospita ha chiuso il tavolo.',
+  round: 'Round %1', finished: 'Partita finita', pick: 'Scegli il tuo posto', yourName: 'Il tuo nome (facoltativo)',
+  watch: 'Guarda soltanto', taken: 'occupato', yourSeat: 'il tuo posto', takeSeat: 'Prendi un posto', table: 'Tavolo',
+  yourTurn: 'Tocca a te', setScoreOf: 'Scrivi il punteggio di %1', hostScores: 'In questo gioco i punti si segnano sullo schermo di chi ospita.',
+  endTurn: 'Fine turno', changeSeat: 'Cambia posto', minus: 'Togli', plus: 'Aggiungi', newValue: 'Nuovo valore',
+  you: 'tu', winner: 'Vince', out: 'fuori', seatTaken: 'Quel posto è già occupato.', notSent: 'Non è arrivato. Riprova.',
+  retry: 'Rientra', reconnecting: 'Riconnessione…', online: 'In diretta',
+};
+const lang = (navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en';
+const T = lang === 'it' ? IT : EN;
+document.documentElement.lang = lang;
+
+function shown(name) {
+  if (lang !== 'it') return name;
+  let m = /^Player (\d+)$/.exec(name); if (m) return 'Giocatore ' + m[1];
+  m = /^Team (\d+)$/.exec(name); if (m) return 'Squadra ' + m[1];
+  return IT_NAMES[name] || name;
+}
+const fmt = (s, a) => s.replace('%1', a);
+const safeColor = c => /^#[0-9a-fA-F]{6}$/.test(c) ? c : '#71717a';
+
+// Every text goes in as a text node, never as HTML: names come from other people's phones.
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'on') for (const [ev, f] of Object.entries(v)) e.addEventListener(ev, f);
+    else if (k === 'color') e.style.background = safeColor(v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) e.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return e;
+}
+
+const key = new URLSearchParams(location.hash.slice(1)).get('k');
+const tokenKey = 'chronoscore-token:' + key;
+let token = sessionStorage.getItem(tokenKey);
+let data = null, message = null, stream = null, choosing = false, watching = false, toastTimer = 0;
+const app = document.getElementById('app');
+
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let j = {};
+  try { j = await r.json(); } catch (_) {}
+  if (!r.ok) { const e = new Error(j.error || String(r.status)); e.code = j.error; e.status = r.status; throw e; }
+  return j;
+}
+
+function say(text, retry) { message = { text, retry }; data = null; render(); }
+function forget() { token = null; sessionStorage.removeItem(tokenKey); }
+function toast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function online(on) {
+  const s = document.getElementById('status');
+  s.hidden = false; s.classList.toggle('off', !on);
+  document.getElementById('statusText').textContent = on ? T.online : T.reconnecting;
+}
+
+async function join() {
+  if (!key) return say(T.noKey, false);
+  say(T.joining, false);
+  try {
+    const r = await post('/api/join', { key, name: localStorage.getItem('chronoscore-name') || '' });
+    token = r.token;
+    sessionStorage.setItem(tokenKey, token);
+    listen();
+  } catch (e) {
+    say({ locked: T.locked, full: T.full, wrong_key: T.wrongKey }[e.code] || T.cantReach, true);
+  }
+}
+
+function listen() {
+  if (stream) stream.close();
+  stream = new EventSource('/api/events?token=' + encodeURIComponent(token));
+  stream.addEventListener('table', ev => { data = JSON.parse(ev.data); message = null; online(true); render(); });
+  stream.addEventListener('bye', ev => {
+    stream.close(); stream = null; forget();
+    const why = JSON.parse(ev.data).reason;
+    say(why === 'removed' ? T.removed : T.closed, why !== 'removed');
+  });
+  stream.onerror = () => {
+    online(false);
+    // The browser retries a dropped stream by itself. A refused one (the host no longer knows
+    // this guest) closes for good: join again.
+    if (stream && stream.readyState === EventSource.CLOSED) { stream = null; forget(); setTimeout(join, 1500); }
+  };
+}
+
+function act(command) {
+  post('/api/act', { token, command }).catch(e => {
+    if (e.status === 410) { forget(); join(); } else toast(T.notSent);
+  });
+}
+
+function adjust(delta, counter) {
+  // Shown at once; the host's next update confirms it.
+  const seat = data.table.seats.find(s => s.id === data.you.seat);
+  if (seat) {
+    if (counter) { const c = seat.counters.find(x => x.id === counter); if (c) c.value += delta; } else seat.score += delta;
+    render();
+  }
+  act(counter ? { type: 'adjust', delta, counter } : { type: 'adjust', delta });
+}
+
+function typeValue(name, current, counter) {
+  const v = prompt(fmt(T.setScoreOf, name), String(current));
+  if (v == null) return;
+  const n = parseInt(v.replace('−', '-'), 10);
+  if (Number.isNaN(n)) return;
+  act(counter ? { type: 'set', value: n, counter } : { type: 'set', value: n });
+}
+
+async function pick(seat, typed) {
+  const name = typed.trim().slice(0, 20);
+  localStorage.setItem('chronoscore-name', name);
+  try {
+    await post('/api/claim', { token, seat: seat.id });
+    choosing = false; watching = false;
+    if (name && name !== seat.name) act({ type: 'rename', name });
+  } catch (e) {
+    toast(e.code === 'seat_taken' ? T.seatTaken : T.notSent);
+  }
+}
+
+async function watch() {
+  try { await post('/api/claim', { token, seat: null }); } catch (_) {}
+  choosing = false; watching = true; render();
+}
+
+function stepButton(delta, counter, small) {
+  return el('button', {
+    class: small ? 'step small' : 'step',
+    'aria-label': (delta < 0 ? T.minus : T.plus) + ' ' + Math.abs(delta),
+    on: { click: () => adjust(delta, counter) },
+  }, delta < 0 ? '−' : '+');
+}
+
+function picker(t, you) {
+  const input = el('input', { type: 'text', maxlength: '20', autocomplete: 'nickname', value: localStorage.getItem('chronoscore-name') || '' });
+  const seats = t.seats.map(s => {
+    const taken = you.taken.includes(s.id);
+    return el('button', { class: 'seat-pick', disabled: taken, on: { click: () => pick(s, input.value) } },
+      el('span', { class: 'bar', color: s.color }),
+      el('span', { class: 'grow' }, shown(s.name)),
+      el('span', { class: 'muted small' }, taken ? T.taken : s.id === you.seat ? T.yourSeat : String(s.score)));
+  });
+  return el('section', {},
+    el('h1', {}, T.pick),
+    el('label', { class: 'field' }, el('span', {}, T.yourName), input),
+    seats,
+    el('button', { class: 'secondary', on: { click: watch } }, T.watch));
+}
+
+function mySeat(t, s) {
+  const turn = t.turns && t.activeSeat === s.id;
+  const score = el('button', { class: 'score', on: { click: () => t.guestsScore && typeValue(shown(s.name), s.score, null) } }, String(s.score));
+  return el('section', { class: 'mine' + (turn ? ' active' : '') },
+    el('div', { class: 'row' },
+      el('span', { class: 'bar', color: s.color }),
+      el('span', { class: 'name grow' }, shown(s.name)),
+      turn ? el('span', { class: 'tag' }, T.yourTurn) : null),
+    t.guestsScore ? el('div', { class: 'big' }, stepButton(-s.step, null), score, stepButton(s.step, null)) : el('div', { class: 'big' }, score),
+    s.counters.map(c => el('div', { class: 'counter' },
+      el('span', { class: 'grow' }, shown(c.name)),
+      t.guestsScore ? stepButton(-c.step, c.id, true) : null,
+      el('b', {}, String(c.value)),
+      t.guestsScore ? stepButton(c.step, c.id, true) : null)),
+    t.guestsScore ? null : el('p', { class: 'note' }, T.hostScores),
+    turn && t.guestsScore ? el('button', { class: 'primary', on: { click: () => act({ type: 'end_turn' }) } }, T.endTurn) : null,
+    el('button', { class: 'link', on: { click: () => { choosing = true; render(); } } }, T.changeSeat));
+}
+
+function tableList(t, you) {
+  return el('ul', { class: 'table' }, t.seats.map(s => el('li', { class: [s.id === t.activeSeat ? 'active' : '', s.out ? 'out' : ''].join(' ') },
+    el('span', { class: 'bar', color: s.color }),
+    el('div', { class: 'grow' },
+      el('div', { class: 'name' },
+        shown(s.name),
+        s.id === you.seat ? el('span', { class: 'muted' }, ' · ' + T.you) : null,
+        s.out ? el('span', { class: 'muted' }, ' · ' + T.out) : null,
+        t.winners.includes(s.id) ? el('span', { class: 'tag' }, T.winner) : null),
+      s.members.length ? el('div', { class: 'muted small' }, s.members.map(shown).join(' · ')) : null,
+      s.counters.length ? el('div', { class: 'muted small' }, s.counters.map(c => shown(c.name) + ' ' + c.value).join(' · ')) : null),
+    el('span', { class: 'pts' }, String(s.score)))));
+}
+
+function render() {
+  app.replaceChildren();
+  if (message) {
+    document.getElementById('status').hidden = true;
+    app.append(el('div', { class: 'message' }, el('p', {}, message.text),
+      message.retry ? el('button', { class: 'secondary', on: { click: join } }, T.retry) : null));
+    return;
+  }
+  if (!data) return;
+  const t = data.table, you = data.you;
+  document.getElementById('title').textContent = shown(t.game || 'Match');
+  document.getElementById('sub').textContent = fmt(T.round, t.round) + (t.finished ? ' · ' + T.finished : '');
+  const mine = t.seats.find(s => s.id === you.seat);
+  if (choosing || (!mine && !watching)) { app.append(picker(t, you)); return; }
+  if (mine) app.append(mySeat(t, mine));
+  else app.append(el('button', { class: 'secondary', on: { click: () => { choosing = true; render(); } } }, T.takeSeat));
+  app.append(el('h2', {}, T.table), tableList(t, you));
+}
+
+if (token) listen(); else join();
+</script>
+</body>
+</html>

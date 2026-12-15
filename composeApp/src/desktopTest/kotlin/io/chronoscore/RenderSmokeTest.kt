@@ -355,6 +355,54 @@ class RenderSmokeTest {
         }
     }
 
+    /** A host that is already open, with one guest on a seat and one watching. */
+    private class OpenHost(vm: GameViewModel) : io.chronoscore.party.PartyHost {
+        override val room = kotlinx.coroutines.flow.MutableStateFlow<io.chronoscore.party.PartyRoom?>(
+            io.chronoscore.party.PartyRoom({ vm.session.value }, vm::dispatch).also { room ->
+                val priya = (room.join(room.key, "Priya") as io.chronoscore.party.JoinResult.Joined).guest
+                room.claim(priya.token, vm.session.value.players[2].id)
+                room.join(room.key, "Sam")
+            },
+        )
+        override val state = kotlinx.coroutines.flow.MutableStateFlow<io.chronoscore.party.PartyState>(
+            io.chronoscore.party.PartyState.On(
+                url = "http://192.168.1.23:8765/#k=0123456789abcdef0123456789abcdef",
+                address = "http://192.168.1.23:8765",
+                network = "Wi-Fi",
+                networks = listOf("Wi-Fi", "Hotspot"),
+            ),
+        )
+        override fun start() {}
+        override fun stop() {}
+        override fun nextNetwork() {}
+    }
+
+    @Test
+    fun rendersInvite() {
+        val vm = kitTable()
+        val english = java.util.Locale.getDefault()
+        for ((tag, locale) in listOf("en" to java.util.Locale.ENGLISH, "it" to java.util.Locale.ITALIAN)) {
+            java.util.Locale.setDefault(locale)
+            try {
+                ImageComposeScene(720, 1700, Density(1.5f)) {
+                    ChronoscoreTheme(ThemeMode.DARK) { io.chronoscore.ui.dialogs.InviteDialog(OpenHost(vm), vm.session.value) {} }
+                }.use { scene ->
+                    scene.render(0)
+                    scene.snapshot("dialog_invite_$tag")
+                }
+            } finally {
+                java.util.Locale.setDefault(english)
+            }
+        }
+        // A phone camera reads the code off the screen: decode it from the picture.
+        val image = javax.imageio.ImageIO.read(File(outDir, "dialog_invite_en.png"))
+        val pixels = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+        val bitmap = com.google.zxing.BinaryBitmap(
+            com.google.zxing.common.HybridBinarizer(com.google.zxing.RGBLuminanceSource(image.width, image.height, pixels)),
+        )
+        assertEquals("http://192.168.1.23:8765/#k=0123456789abcdef0123456789abcdef", com.google.zxing.qrcode.QRCodeReader().decode(bitmap).text)
+    }
+
     /**
      * The main screens with the system language set to Italian: default seat names, built-in
      * names and every label come out in Italian, and the longer text still has to fit.

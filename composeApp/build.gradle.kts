@@ -12,6 +12,18 @@ plugins {
 }
 
 kotlin {
+    // Android and desktop both run on the JVM: the party table's server and QR codes are
+    // written once for both, in jvmSharedMain.
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("jvmShared") {
+                withAndroidTarget()
+                withJvm()
+            }
+        }
+    }
+
     androidTarget {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
@@ -20,6 +32,11 @@ kotlin {
     sourceSets {
         val desktopMain by getting
         val desktopTest by getting
+        val jvmSharedMain by getting
+
+        jvmSharedMain.dependencies {
+            implementation(libs.zxing.core)
+        }
 
         commonMain.dependencies {
             implementation(compose.runtime)

@@ -52,6 +52,11 @@ object ChronoIcons {
     val Import = icon("Import", "M12 4v11", "M7.5 10.5L12 15l4.5-4.5", "M5 14v5h14v-5")
     val Sheet = icon("Sheet", "M4 5h16v14H4z", "M4 10h16", "M10 5v14", "M15 5v14")
     val Person = icon("Person", "M12 12a4 4 0 1 1 0-8a4 4 0 1 1 0 8z", "M4.5 20a7.5 7.5 0 0 1 15 0")
+    /** Invite players: a QR code's three corner squares and a few modules. */
+    val Invite = icon(
+        "Invite", "M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z",
+        dots = listOf(15f to 15f, 19f to 15f, 17f to 17f, 15f to 19f, 19f to 19f),
+    )
     val Check = icon("Check", "M5 12.5l4.5 4.5L19 7.5")
     val Backspace = icon("Backspace", "M9 5h11v14H9l-6-7z", "M12.5 9.5l5 5", "M17.5 9.5l-5 5")
     val Sun = icon(

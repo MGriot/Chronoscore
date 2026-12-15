@@ -54,6 +54,7 @@
     <string name="category">Category</string>
     <string name="category_n">Category %1$s</string>
     <string name="change_color">Change color</string>
+    <string name="change_network">Change</string>
     <string name="change_setup">Change setup</string>
     <string name="changed_suffix">· changed</string>
     <string name="chart_hint">Tap or drag across the chart to read a round.</string>
@@ -174,6 +175,11 @@
     <string name="golden_point">Golden point</string>
     <string name="golden_point_note">At 40-40 the next point wins the game, with no advantage.</string>
     <string name="grid">Grid</string>
+    <string name="guest_plays">Plays %1$s</string>
+    <string name="guest_unnamed">Guest</string>
+    <string name="guest_watches">Watching</string>
+    <string name="guests_count">Guests · %1$s</string>
+    <string name="guests_live">Guests: %1$s</string>
     <string name="h2h_none">No match with a result that both played yet.</string>
     <string name="hand_calculator">Hand calculator</string>
     <string name="hand_calculator_note">Tapping a round works out the hand's points from what happened in it: scope and settebello, burrachi, card points, bocce or penalties.</string>
@@ -194,6 +200,13 @@
     <string name="increment">Increment</string>
     <string name="increment_note">Each seat gains the bonus after every turn it finishes in time.</string>
     <string name="initiative">Initiative</string>
+    <string name="invite_help">Only devices on this network can reach the table, and only while you host. Page won't open? Hotel and office Wi-Fi often keeps devices apart: turn on this device's hotspot instead. On a computer, let Chronoscore through the firewall.</string>
+    <string name="invite_no_network">No Wi-Fi or hotspot found. Connect this device to Wi-Fi or turn on its hotspot, then try again.</string>
+    <string name="invite_no_port">Couldn't open the table: another app is using the connection. Try again.</string>
+    <string name="invite_players">Invite players</string>
+    <string name="invite_qr_description">QR code to join this table</string>
+    <string name="invite_scan">Guests scan this with their phone camera and the table opens in the browser, no app needed. They need to be on the same Wi-Fi as this device, or on its hotspot.</string>
+    <string name="invite_starting">Opening the table…</string>
     <string name="keep_screen_on">Keep the screen on</string>
     <string name="keep_screen_on_note">While a match is being played. Menus, setup and a finished match let the screen sleep as usual.</string>
     <string name="kept_with_chronoscore">Kept with Chronoscore</string>
@@ -208,6 +221,8 @@
     <string name="legs_note">Each leg starts with the next seat. Changing the game or its start starts the scores over; legs and sets keep them.</string>
     <string name="legs_sets_count">%1$s · SETS %2$s</string>
     <string name="legs_to_win">Legs to win</string>
+    <string name="lock_table">Lock the table</string>
+    <string name="lock_table_note">No one new can join; guests already in stay.</string>
     <string name="logged_at_note">Logged at %1$s. Later changes to this counter move with it.</string>
     <string name="loser">Loser</string>
     <string name="lowest_total_note">For games where points count against you, like golf.</string>
@@ -274,6 +289,7 @@
     <string name="name_yahtzee_bonus">Yahtzee bonus</string>
     <string name="named_wins">%1$s wins</string>
     <string name="names_tie">%1$s tie</string>
+    <string name="network_named">Network: %1$s</string>
     <string name="new_change_hint">The new change, e.g. +5 or −3</string>
     <string name="new_game">New game</string>
     <string name="new_game_keeps">Starting a new game doesn't delete anything: the current match stays in Saved matches, so you can continue it later.</string>
@@ -291,6 +307,7 @@
     <string name="no_counter">no %1$s</string>
     <string name="no_game">No game</string>
     <string name="no_game_set">No game set</string>
+    <string name="no_guests">No one has joined yet.</string>
     <string name="no_matches_yet">No matches yet.</string>
     <string name="no_pins">No pins</string>
     <string name="no_result_yet">no result yet</string>
@@ -478,6 +495,7 @@
     <string name="step_of">%1$s step</string>
     <string name="step_players">2 · Players</string>
     <string name="steps_every_seat">Use these steps on every seat</string>
+    <string name="stop_hosting">Stop hosting</string>
     <string name="strike">Strike</string>
     <string name="stripes">Stripes</string>
     <string name="style_colored">Colored</string>
@@ -562,6 +580,7 @@
     <string name="total">Total</string>
     <string name="total_caps">TOTAL</string>
     <string name="total_speech">total %1$s</string>
+    <string name="try_again">Try again</string>
     <string name="turn_deals_caps">TURN · DEALS</string>
     <string name="turn_limit">Turn limit</string>
     <string name="turn_limit_note">Seat timers and the turn limit need the turn tracker.</string>
