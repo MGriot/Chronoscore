@@ -34,6 +34,8 @@ import io.chronoscore.model.GameSession
 import io.chronoscore.model.ScoreHistoryEntry
 import io.chronoscore.ui.formatDateTime
 import io.chronoscore.ui.formatScore
+import io.chronoscore.ui.board.DartsStatsTable
+import io.chronoscore.ui.board.ScoreChart
 import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
@@ -78,13 +80,27 @@ fun HistoryDialog(
             )
         }
 
+        if (o.darts != null && session.darts.isNotEmpty()) {
+            SectionLabel("Darts")
+            DartsStatsTable(session)
+        }
+        // From round 2 on, how the scores moved; the log below is its table.
+        if (o.darts == null && session.historyLog.isNotEmpty() && session.round >= 2) {
+            SectionLabel("Score by round")
+            ScoreChart(session, Modifier.fillMaxWidth())
+        }
+
         val players = session.players.associateBy { it.id }
+        // Darts over several legs restart the rounds each leg, so the log groups by leg too.
+        val legOf = session.darts.associate { it.id to it.leg }
+        val legs = o.darts?.let { it.playsLegs && (it.legs > 1 || it.sets > 1) } == true
         session.historyLog
-            .groupBy { it.round }
+            .groupBy { (if (legs) legOf[it.batchId] ?: 1 else 1) to it.round }
             .entries
-            .sortedByDescending { it.key }
-            .forEach { (round, entries) ->
-                SectionLabel("Round $round")
+            .sortedWith(compareByDescending<Map.Entry<Pair<Int, Int>, *>> { it.key.first }.thenByDescending { it.key.second })
+            .forEach { (key, entries) ->
+                val (leg, round) = key
+                SectionLabel(if (legs) "Leg $leg · Round $round" else "Round $round")
                 Column {
                     entries.asReversed().forEachIndexed { i, e ->
                         if (i > 0) Hairline()

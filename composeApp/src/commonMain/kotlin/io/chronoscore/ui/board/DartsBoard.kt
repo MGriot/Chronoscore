@@ -43,6 +43,8 @@ import io.chronoscore.engine.CRICKET_CLOSED
 import io.chronoscore.engine.CricketTargets
 import io.chronoscore.engine.DARTS_PER_VISIT
 import io.chronoscore.engine.DartsState
+import io.chronoscore.engine.DartsStats
+import io.chronoscore.engine.statsFor
 import io.chronoscore.engine.Outcome
 import io.chronoscore.engine.checkout
 import io.chronoscore.engine.dartsState
@@ -134,7 +136,7 @@ private const val MAX_RECENT = 3
 /** Keypad height without its four key rows: padding, the ring selector and the gaps. */
 private val KEYPAD_FIXED = 12.dp + MinTouch + 4.dp + 4.dp * 4
 /** Board height above the keypad: one row of seat cards (cricket's are compact), and the visit row. */
-private val X01_CARD_ROW = 92.dp
+private val X01_CARD_ROW = 106.dp
 private val CRICKET_CARD_ROW = 78.dp
 private val VISIT_ROW = 52.dp
 /** Slack for the estimates above, so a row that "fits" isn't left under the scroll fade. */
@@ -250,11 +252,84 @@ private fun SeatCard(
             rules.game == DartsGame.SHANGHAI -> state.targetFor(player.id, rules)?.let { "ROUND $it / ${rules.rounds}" }
             else -> null
         }
-        if (!compact || note != null) {
+        // Cricket cards are short: legs take the note's place when it has nothing to say.
+        val legs = legLabel(state, rules, player.id)
+        if (!compact || note != null || legs != null) {
             Text(
-                note ?: if (active) "TURN" else " ",
+                note ?: if (compact && legs != null) legs else if (active) "TURN" else " ",
                 style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted, maxLines = 1,
             )
+        }
+        if (!compact && rules.game == DartsGame.X01) {
+            val avg = state.statsFor(player.id, rules).average
+            Text(
+                listOfNotNull(legs, avg?.let { "AVG " + formatAverage(it) }).joinToString(" · ").ifEmpty { " " },
+                style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted, maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** "LEGS 2 · SETS 1" while a match plays more than one leg; null for single-leg matches. */
+private fun legLabel(state: DartsState, rules: DartsRules, playerId: String): String? {
+    if (!rules.playsLegs || (rules.legs <= 1 && rules.sets <= 1)) return null
+    val legs = "LEGS ${state.legsWon[playerId] ?: 0}"
+    return if (rules.sets > 1) "$legs · SETS ${state.setsWon[playerId] ?: 0}" else legs
+}
+
+/** One decimal, e.g. "54.3". */
+internal fun formatAverage(value: Double): String {
+    val tenths = kotlin.math.round(value * 10).toLong()
+    return "${tenths / 10}.${tenths % 10}"
+}
+
+/**
+ * Darts figures per seat for the match log: three-dart average (X01) or points per visit,
+ * best visit, 100+ and 180 visits, checkout rate, legs won and the best leg in darts.
+ */
+@Composable
+internal fun DartsStatsTable(session: GameSession) {
+    val rules = session.options.darts ?: return
+    val c = ChronoTheme.colors
+    val state = session.dartsState()
+    val x01 = rules.game == DartsGame.X01
+    val players = session.players.sortedBy { it.seatIndex }
+    val stats = players.associate { it.id to state.statsFor(it.id, rules) }
+    val columns = buildList {
+        add((if (x01) "AVG" else "PER VISIT") to { s: DartsStats -> s.average?.let(::formatAverage) ?: "–" })
+        add("BEST" to { s: DartsStats -> "${s.bestVisit}" })
+        if (x01) {
+            add("100+" to { s: DartsStats -> "${s.tons}" })
+            add("180" to { s: DartsStats -> "${s.maxes}" })
+            if (rules.doubleOut) add("OUT %" to { s: DartsStats -> s.checkoutRate?.let { "${kotlin.math.round(it * 100).toInt()}" } ?: "–" })
+        }
+        if (rules.playsLegs && (rules.legs > 1 || rules.sets > 1)) add("LEGS" to { s: DartsStats -> "${s.legsWon}" })
+        add("DARTS" to { s: DartsStats -> "${s.darts}" })
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1.6f))
+            columns.forEach { (label, _) ->
+                Text(label, style = ChronoTheme.type.label.copy(fontSize = 9.sp), color = c.muted, textAlign = TextAlign.End, modifier = Modifier.weight(1f), maxLines = 1)
+            }
+        }
+        players.forEach { p ->
+            val s = stats.getValue(p.id)
+            Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(width = 3.dp, height = 16.dp).background(parseHex(p.colorHex)))
+                Text(
+                    p.name, style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.text, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1.6f).padding(start = 6.dp),
+                )
+                columns.forEach { (_, value) ->
+                    Text(value(s), style = ChronoTheme.type.counter.copy(fontSize = 13.sp), color = c.text, textAlign = TextAlign.End, modifier = Modifier.weight(1f), maxLines = 1)
+                }
+            }
+        }
+        stats.values.mapNotNull { it.bestLeg }.minOrNull()?.let { best ->
+            val who = players.filter { stats.getValue(it.id).bestLeg == best }.joinToString(" & ") { it.name }
+            Text("Best leg: $best darts ($who)", style = ChronoTheme.type.body.copy(fontSize = 12.sp), color = c.muted)
         }
     }
 }

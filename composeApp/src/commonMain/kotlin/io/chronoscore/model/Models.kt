@@ -236,7 +236,14 @@ data class DartsRules(
     val doubleIn: Boolean = false,
     /** Shanghai: visits per player (7 or 20). */
     val rounds: Int = 7,
+    /** X01 and Cricket: legs needed to win the match, or a set when [sets] is more than 1. */
+    val legs: Int = 1,
+    /** X01 and Cricket: sets needed to win the match. */
+    val sets: Int = 1,
 ) {
+    /** Legs and sets apply to X01 and Cricket; the other games are one leg. */
+    val playsLegs: Boolean get() = game == DartsGame.X01 || game == DartsGame.CRICKET
+
     /** Every seat's score at the start of the game. */
     val startScore: Int get() = if (game == DartsGame.X01) start else 0
 }
@@ -253,6 +260,8 @@ data class Dart(
     val round: Int,
     val segment: Int,
     val multiplier: Int = 1,
+    /** The leg of the match this dart belongs to, counted across sets from 1. */
+    val leg: Int = 1,
 ) {
     val points: Int get() = segment * multiplier
     val isDouble: Boolean get() = multiplier == 2 && segment > 0
@@ -386,8 +395,13 @@ data class GameSession(
      * Index, in seat order, of the seat that opens [round]: the first seat, or with dealer
      * rotation the seat after that round's dealer, one seat further each round.
      */
-    fun firstSeatIndex(round: Int = this.round): Int =
-        if (!options.rotateDealer || players.isEmpty()) 0 else (dealerOffset + round - 1).mod(players.size)
+    fun firstSeatIndex(round: Int = this.round): Int = when {
+        players.isEmpty() -> 0
+        // Darts: the seat that opened the leg (the opener moves one seat each leg).
+        options.darts != null -> dealerOffset.mod(players.size)
+        !options.rotateDealer -> 0
+        else -> (dealerOffset + round - 1).mod(players.size)
+    }
 
     /** Dealer rotation: the seat dealing this round (the one before the round's first seat); null when off. */
     val dealerId: String?
@@ -454,6 +468,8 @@ object Limits {
     const val MAX_BONUS_SECONDS = 600
     const val MAX_STEP = 1_000
     const val MAX_ROUND_LIMIT = 999
+    const val MAX_LEGS = 11
+    const val MAX_SETS = 7
 
     /** Seats turn in steps of this many degrees. */
     const val ROTATION_STEP = 30

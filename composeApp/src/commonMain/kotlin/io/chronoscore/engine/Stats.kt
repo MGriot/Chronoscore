@@ -29,42 +29,9 @@ data class PlayerStats(
  */
 fun computeStats(sessions: List<GameSession>, profiles: List<Profile>, game: String? = null): List<PlayerStats> {
     val byId = profiles.associateBy { it.id }
-    data class Row(val key: String, val name: String, val color: String, val isProfile: Boolean, val score: Int, val won: Boolean?, val time: Long, val lowerIsBetter: Boolean)
-
     val rows = sessions
         .filter { game == null || it.gameName.equals(game, ignoreCase = true) }
-        .flatMap { s ->
-            val outcome = s.outcome()
-            // Penalty games (Hearts, Scala 40, Skyjo): the best score is the lowest.
-            val lowerIsBetter = s.options.winRule.lowerIsBetter
-            s.players.flatMap { p ->
-                val won = if (outcome.finished) p.id in outcome.winners else null
-                // A team seat counts once for each member, with the team's score and result.
-                // A member's own Winner/Loser mark overrides the seat's result.
-                val people = if (p.isTeam) {
-                    p.members.map { m ->
-                        Triple(m.name, m.profileId, when (m.mark) {
-                            Mark.WINNER -> true
-                            Mark.LOSER -> false
-                            Mark.NONE -> won
-                        })
-                    }
-                } else listOf(Triple(p.name, p.profileId, won))
-                people.map { (name, profileId, personWon) ->
-                    val profile = profileId?.let(byId::get)
-                    Row(
-                        key = profile?.id ?: ("name:" + name.lowercase()),
-                        name = profile?.name ?: name,
-                        color = profile?.colorHex ?: p.colorHex,
-                        isProfile = profile != null,
-                        score = p.primaryScore,
-                        won = personWon,
-                        time = p.timeMillis,
-                        lowerIsBetter = lowerIsBetter,
-                    )
-                }
-            }
-        }
+        .flatMap { it.people(byId) }
 
     return rows.groupBy { it.key }.map { (key, list) ->
         val latest = list.first()
@@ -81,4 +48,53 @@ fun computeStats(sessions: List<GameSession>, profiles: List<Profile>, game: Str
             timeMillis = list.sumOf { it.time },
         )
     }.sortedWith(compareByDescending<PlayerStats> { it.wins }.thenByDescending { it.played }.thenBy { it.name.lowercase() })
+}
+
+/** One person's part in one match, the unit stats are counted in. */
+internal data class Person(
+    val key: String,
+    val name: String,
+    val color: String,
+    val isProfile: Boolean,
+    val score: Int,
+    /** Won or lost; null when the match has no result. */
+    val won: Boolean?,
+    val time: Long,
+    val lowerIsBetter: Boolean,
+)
+
+/**
+ * Everyone who played in this match: linked seats by profile, others by name (so 1.0 matches
+ * count too). A team seat counts once for each member, with the team's score and result; a
+ * member's own Winner/Loser mark overrides the seat's result.
+ */
+internal fun GameSession.people(byId: Map<String, Profile>): List<Person> {
+    val outcome = outcome()
+    // Penalty games (Hearts, Scala 40, Skyjo): the best score is the lowest.
+    val lowerIsBetter = options.winRule.lowerIsBetter
+    return players.flatMap { p ->
+        val won = if (outcome.finished) p.id in outcome.winners else null
+        val people = if (p.isTeam) {
+            p.members.map { m ->
+                Triple(m.name, m.profileId, when (m.mark) {
+                    Mark.WINNER -> true
+                    Mark.LOSER -> false
+                    Mark.NONE -> won
+                })
+            }
+        } else listOf(Triple(p.name, p.profileId, won))
+        people.map { (name, profileId, personWon) ->
+            val profile = profileId?.let(byId::get)
+            Person(
+                key = profile?.id ?: ("name:" + name.lowercase()),
+                name = profile?.name ?: name,
+                color = profile?.colorHex ?: p.colorHex,
+                isProfile = profile != null,
+                score = p.primaryScore,
+                won = personWon,
+                time = p.timeMillis,
+                lowerIsBetter = lowerIsBetter,
+            )
+        }
+    }
 }

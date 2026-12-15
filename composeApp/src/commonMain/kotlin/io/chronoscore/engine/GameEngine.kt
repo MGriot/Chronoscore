@@ -529,6 +529,11 @@ class GameEngine(
         // New darts rules start the scores over: old darts and points don't carry into another game.
         val darts = options.darts
         if (darts == null || darts == session.options.darts) return updated
+        // Legs and sets only change how far the match goes: the darts so far still count.
+        val previous = session.options.darts
+        if (previous != null && darts.copy(legs = 1, sets = 1) == previous.copy(legs = 1, sets = 1)) {
+            return withDartScores(updated, batch = null)
+        }
         val start = darts.startScore
         return updated.copy(
             players = updated.players.map { it.copy(primaryScore = start) },
@@ -538,6 +543,7 @@ class GameEngine(
             round = 1,
             redo = emptyList(),
             redoDarts = emptyList(),
+            dealerOffset = 0,
         )
     }
 
@@ -550,12 +556,26 @@ class GameEngine(
             BULL -> multiplier.coerceIn(1, 2)
             else -> multiplier.coerceIn(1, 3)
         }
-        val open = session.dartsState().openVisit?.takeIf { it.playerId == active.id }
+        val before = session.dartsState()
+        val open = before.openVisit?.takeIf { it.playerId == active.id }
         val visit = open?.number ?: ((session.darts.maxOfOrNull { it.visit } ?: 0) + 1)
-        val dart = Dart(newId(), active.id, visit, session.round, segment, ring)
+        val dart = Dart(newId(), active.id, visit, session.round, segment, ring, leg = before.leg)
         val thrown = withDartScores(session.copy(darts = session.darts + dart), batch = dart.id)
         val after = thrown.dartsState()
-        return if (after.visits.last().closed && !after.finished) passTurn(thrown, forward = true) else thrown
+        return when {
+            after.finished -> thrown
+            // A won leg: the next one opens with the seat after the last leg's opener, from round 1.
+            after.leg != before.leg -> handOver(thrown, legOpener(thrown)).copy(round = 1)
+            after.visits.last().closed -> passTurn(thrown, forward = true)
+            else -> thrown
+        }
+    }
+
+    /** The seat that throws first in the current leg, skipping seats that are out. */
+    private fun legOpener(session: GameSession): String {
+        val order = session.players.sortedBy { it.seatIndex }
+        val first = session.firstSeatIndex()
+        return (0 until order.size).map { order[(first + it) % order.size] }.firstOrNull { !it.conceded }?.id ?: order[first].id
     }
 
     /** Fills the active seat's visit with misses, which passes the turn. */
@@ -594,19 +614,32 @@ class GameEngine(
         return throwDart(ready.copy(round = dart.round), dart.segment, dart.multiplier).copy(redoDarts = rest)
     }
 
-    /** Sets every seat's score from its darts; with a [batch], logs the changes under it. */
+    /**
+     * Sets every seat's score from its darts; with a [batch], logs the changes under it. The
+     * leg's opener moves one seat each leg, so it follows the leg being played.
+     */
     private fun withDartScores(session: GameSession, batch: String?): GameSession {
-        val seats = session.dartsState().seats
+        val state = session.dartsState()
+        val seats = state.seats
         val now = clock()
         val entries = mutableListOf<ScoreHistoryEntry>()
+        // The dart that wins a leg is logged with the leg's last scores (e.g. down to 0); the
+        // next leg starting over is not a score change anyone made.
+        val legWon = batch != null && session.darts.lastOrNull()?.let { it.id == batch && it.leg < state.leg } == true
+        val logged = if (legWon) state.lastLegScores else seats.mapValues { it.value.score }
         val players = session.players.map { p ->
             val score = seats[p.id]?.score ?: return@map p
-            if (batch != null && score != p.primaryScore) {
-                entries += ScoreHistoryEntry(newId(), now, session.round, p.id, null, score - p.primaryScore, score, batch)
+            val shown = logged[p.id] ?: score
+            if (batch != null && shown != p.primaryScore) {
+                entries += ScoreHistoryEntry(newId(), now, session.round, p.id, null, shown - p.primaryScore, shown, batch)
             }
             p.copy(primaryScore = score)
         }
-        return session.copy(players = players, historyLog = session.historyLog + entries)
+        return session.copy(
+            players = players,
+            historyLog = session.historyLog + entries,
+            dealerOffset = (state.leg - 1).mod(session.players.size.coerceAtLeast(1)),
+        )
     }
 
     /** Timer mode: knocks the active seat out once its bank is empty, if the match says so. */
@@ -733,7 +766,12 @@ fun MatchOptions.sanitized(): MatchOptions = (darts?.let { d ->
         winRule = WinRule(),
         resultRules = emptyList(),
         rotateDealer = false,
-        darts = d.copy(start = d.start.coerceIn(MIN_X01_START, MAX_X01_START), rounds = d.rounds.coerceIn(1, 20)),
+        darts = d.copy(
+            start = d.start.coerceIn(MIN_X01_START, MAX_X01_START),
+            rounds = d.rounds.coerceIn(1, 20),
+            legs = if (d.playsLegs) d.legs.coerceIn(1, Limits.MAX_LEGS) else 1,
+            sets = if (d.playsLegs) d.sets.coerceIn(1, Limits.MAX_SETS) else 1,
+        ),
     )
 } ?: this).run { copy(
     handCalculator = handCalculator?.takeIf { sheetMode },

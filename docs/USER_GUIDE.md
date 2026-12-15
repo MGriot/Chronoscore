@@ -175,7 +175,11 @@ Choose a game under **Match options → Darts game** (or a darts preset). Seat s
 | Around the Clock | Hit 1 to 20 in order, then the bull. Any ring counts as one hit. First to the bull wins. |
 | Shanghai | Round n aims at n; doubles and trebles multiply. Single, double and treble of n in one visit wins outright; otherwise the highest score after 7 (or 20) rounds wins. |
 
-Changing the darts settings starts the scores over.
+**Legs and sets** (X01 and Cricket): under the darts game, *Legs to win* sets how many legs win the match (1–7), and *Sets* turns it into sets of that many legs (2–5 sets to win). Each leg starts over from the starting score and opens with the next seat in turn. The cards show **LEGS** (and **SETS**) won, and X01 cards show the **3-dart average**.
+
+The **match log** has a darts table for every seat: the 3-dart average in X01 (points per visit in the other games), the best visit, visits of 100+ and of 180, the checkout rate with double out (legs won over darts thrown at a finishing double), legs won and darts thrown, and the best leg (fewest darts).
+
+Changing the darts game or its start starts the scores over. Changing legs or sets keeps the darts thrown so far.
 
 ### Teams
 
@@ -270,7 +274,9 @@ Each seat shows its preview as *old → new*. Seats the change leaves as they ar
 
 <img src="images/dialog-log.png" width="320" alt="Match log">
 
-Every change is listed under its round, with the player, what changed, the change (green for up, red for down) and the resulting value.
+Every change is listed under its round, with the player, what changed, the change (green for up, red for down) and the resulting value. Darts over several legs group it by leg and round.
+
+From round 2, **Score by round** charts every seat's score at the end of each round, one line in each seat's colour. The legend names every seat with its score; tap or drag across the chart to read the scores after any round. The list under it is the same data as a table.
 
 - **Next round →** starts a new round. With the turn tracker on it is hidden, because passing the last seat's turn already moves the round on.
 - **Undo** reverts the most recent entry, and **Redo** puts it back.
@@ -310,6 +316,8 @@ When a match is decided, the result bar has a **share** button; **Menu → Share
 **Menu → Players & stats** lists every player across saved matches: matches played, wins and win rate, average and best score, time on turns. Filter by game with the chips.
 
 - Wins count only matches with a result (a win rule, or everyone else marked out).
+- **Head to head:** tap two players. A card shows how many of the matches they both played each one won (a tie, or neither winning, counts for nobody). Tap a player again to unpick them.
+- **Records** (for the game picked, or all games): the highest score (the lowest in penalty games such as Hearts; only when every match counts the same way), the widest win over the runner-up, the longest win streak, and the longest match by time and by rounds.
 - In **Edit seat → Saved player**, save a seat as a player or pick an existing one, so stats follow them even if the seat is renamed. Other seats are counted by name and tagged **Unsaved**.
 
 ## Menu

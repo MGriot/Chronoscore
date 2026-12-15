@@ -42,6 +42,9 @@ private val Compares = Compare.entries
 private val BankMinutes = listOf(1, 3, 5, 10, 15, 30, 60)
 private const val DEFAULT_ROUND_LIMIT = 10
 private val BonusSeconds = listOf(2, 5, 10, 30)
+/** "First to" legs and sets for darts. */
+private val LegChoices = listOf(1, 2, 3, 4, 5, 6, 7)
+private val SetChoices = listOf(1, 2, 3, 4, 5)
 
 /**
  * Match options; every change applies immediately. The same screen edits the match on the
@@ -231,6 +234,8 @@ private fun MatchOptions.summaryParts(): List<String> =
                     DartsGame.SHANGHAI -> "Shanghai ${d.rounds}"
                 },
             )
+            if (d.playsLegs && d.sets > 1) add("${d.sets} sets of ${d.legs} legs")
+            else if (d.playsLegs && d.legs > 1) add("First to ${d.legs} legs")
         }
         if (sheetMode) add(handCalculator?.let { "${it.title} sheet" } ?: "Round sheet")
         if (mtgExtras) add("MTG")
@@ -332,13 +337,27 @@ private fun DartsEditor(options: MatchOptions, set: (MatchOptions) -> Unit) {
         )
         else -> Unit
     }
+    if (darts.playsLegs) {
+        Text("Legs to win" + if (darts.sets > 1) " a set" else "", style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
+        Segmented(
+            options = LegChoices.map { "$it" },
+            selectedIndex = LegChoices.indexOf(darts.legs).coerceAtLeast(0),
+            onSelect = { update(darts.copy(legs = LegChoices[it])) },
+        )
+        Text("Sets", style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
+        Segmented(
+            options = SetChoices.map { if (it == 1) "None" else "$it" },
+            selectedIndex = SetChoices.indexOf(darts.sets).coerceAtLeast(0),
+            onSelect = { update(darts.copy(sets = SetChoices[it])) },
+        )
+    }
     Note(
         when (darts.game) {
             DartsGame.X01 -> "Count down to exactly 0. Going below 0 (or to 1 with double out) is a bust: the visit doesn't count."
             DartsGame.CRICKET -> "Three marks close a number (a treble does it in one). Extra marks score while an opponent still has it open."
             DartsGame.AROUND_THE_CLOCK -> "Hit 1 to 20 in order, then the bull. Any ring counts as one hit."
             DartsGame.SHANGHAI -> "Round n aims at n; doubles and trebles multiply. Single, double and treble of it in one visit wins outright."
-        } + " Changing the darts settings starts the scores over.",
+        } + if (darts.playsLegs) " Each leg starts with the next seat. Changing the game or its start starts the scores over; legs and sets keep them." else " Changing the darts settings starts the scores over.",
     )
 }
 

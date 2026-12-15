@@ -107,6 +107,9 @@ Since 1.4.2 (not yet released):
 - **Pass the deal:** a *DEALER* badge moves one seat each round; with the turn tracker each round opens with the seat after the dealer. On by default for the card presets.
 - **Share the result** as a picture or as text from the result bar or the menu (the share sheet on Android; the clipboard and a PNG file on desktop).
 - **Vibrate on taps:** a short tick for each score change, dart and turn (Appearance).
+- **Darts legs and sets:** play first to 1–7 legs, optionally in sets; each leg opens with the next seat. Cards show legs won and the 3-dart average, and the match log adds a table of averages, best visit, 100+ and 180 visits, checkout rate and best leg.
+- **Score by round chart** in the match log, with every seat's score at any round a tap away.
+- **Head to head and records** in Players & stats: tap two players to compare them; records show the best score, widest win, longest win streak and longest match.
 - **Hide a counter** from the table without losing its value, and give a seat a **pattern** (stripes, dots, grid, waves).
 
 In 1.4.2:

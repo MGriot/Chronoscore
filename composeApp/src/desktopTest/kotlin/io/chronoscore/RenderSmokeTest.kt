@@ -44,6 +44,9 @@ import io.chronoscore.model.Mark
 import io.chronoscore.ui.dialogs.ShareDialog
 import io.chronoscore.ui.NoFileBridge
 import io.chronoscore.engine.outcome
+import io.chronoscore.model.DartsRules
+import io.chronoscore.model.DartsGame
+import io.chronoscore.model.WinMode
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -157,6 +160,71 @@ class RenderSmokeTest {
             scene.snapshot("dialog_share_light")
         }
         ImageComposeScene(420, 880, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_finished_share") }
+    }
+
+    /** Darts over legs with averages, the match log's darts figures and score chart, head to head. */
+    @Test
+    fun rendersLegsChartAndHeadToHead() {
+        val x01 = offlineVm().also { vm ->
+            vm.dispatch(GameAction.NewGame(2, 0, "Darts 101", options = MatchOptions(darts = DartsRules(DartsGame.X01, start = 101, legs = 3))))
+            val ids = vm.session.value.players.map { it.id }
+            vm.dispatch(GameAction.RenamePlayer(ids[0], "Mara"))
+            vm.dispatch(GameAction.RenamePlayer(ids[1], "Jonas"))
+            // Mara takes leg 1 (T20 S1 D20); Jonas opens leg 2 with 60.
+            listOf(20 to 3, 1 to 1, 20 to 2, 20 to 1, 20 to 1, 20 to 1).forEach { (n, m) -> vm.dispatch(GameAction.ThrowDart(n, m)) }
+        }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(x01) }.use { it.snapshot("feature_darts_legs_phone") }
+        ImageComposeScene(720, 1500, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) { HistoryDialog(x01.session.value, {}, {}, {}) }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_log_darts")
+        }
+
+        val table = kitTable()
+        val ids = table.session.value.players.map { it.id }
+        listOf(listOf(3, -2, 5, 1), listOf(-4, 6, 2, 0), listOf(2, 3, -6, 4), listOf(5, -1, 1, 2)).forEach { row ->
+            row.forEachIndexed { i, d -> table.dispatch(GameAction.Adjust(ids[i], CounterTarget.Primary, d * 3)) }
+            table.dispatch(GameAction.NextRound)
+        }
+        ImageComposeScene(720, 1700, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) { HistoryDialog(table.session.value, {}, {}, {}) }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_log_chart")
+        }
+        ImageComposeScene(720, 1700, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.LIGHT) { HistoryDialog(table.session.value, {}, {}, {}) }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_log_chart_light")
+        }
+
+        // Three decided matches between Mara and Theo, for head to head and records.
+        val matches = (0 until 3).map { m ->
+            offlineVm().also { vm ->
+                vm.dispatch(GameAction.NewGame(2, 0, "Catan", options = MatchOptions(winRule = WinRule(WinMode.TARGET_SCORE, 10))))
+                val two = vm.session.value.players.map { it.id }
+                vm.dispatch(GameAction.RenamePlayer(two[0], "Mara"))
+                vm.dispatch(GameAction.RenamePlayer(two[1], "Theo"))
+                vm.dispatch(GameAction.SetValue(two[1], CounterTarget.Primary, 4 + m))
+                vm.dispatch(GameAction.SetValue(two[if (m == 1) 1 else 0], CounterTarget.Primary, 10))
+            }.session.value.copy(id = "m$m", timestamp = 1_700_000_000_000L + m * 86_400_000L)
+        }
+        ImageComposeScene(720, 1500, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) {
+                StatsDialog(matches, emptyList(), {}, {})
+            }
+        }.use { scene ->
+            scene.render(0)
+            // Pick both players for head to head: tap their rows.
+            for (y in listOf(715f, 800f)) {
+                scene.sendPointerEvent(PointerEventType.Press, Offset(360f, y))
+                scene.sendPointerEvent(PointerEventType.Release, Offset(360f, y))
+                scene.render(0)
+            }
+            scene.snapshot("dialog_stats_records")
+        }
     }
 
     @Test

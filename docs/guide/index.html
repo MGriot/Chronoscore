@@ -613,7 +613,9 @@
     <tr><td><strong>Around the Clock</strong></td><td>Hit 1 to 20 in order, then the bull. Any ring counts as one hit. The first to hit the bull wins.</td></tr>
     <tr><td><strong>Shanghai</strong></td><td>Round n aims at n; doubles and trebles multiply. Single, double and treble of n in one visit wins outright; otherwise the highest score after 7 (or 20) rounds wins.</td></tr>
   </table></div>
-  <div class="note warn">Changing the darts settings in the middle of a match starts the scores over.</div>
+  <p><strong>Legs and sets</strong> (X01 and Cricket): <em>Legs to win</em> sets how many legs win the match, and <em>Sets</em> turns it into sets of that many legs. Each leg starts over and opens with the next seat. Cards show <span class="tag outline">LEGS</span> won and, in X01, the 3-dart average.</p>
+  <p>The <a href="#log">match log</a> adds a darts table: 3-dart average (points per visit outside X01), best visit, 100+ and 180 visits, checkout rate with double out, legs won, darts thrown and the best leg.</p>
+  <div class="note warn">Changing the darts game or its start in the middle of a match starts the scores over. Legs and sets keep the darts thrown so far.</div>
 </section>
 
 <section id="teams">
@@ -705,6 +707,7 @@
         <li><strong>Undo</strong> reverts the most recent entry, or a whole batch (Edit all seats, commander damage). <strong>Redo</strong> puts it back.</li>
         <li><strong>Tap an entry to correct it:</strong> type its new change (<em>+5</em>, <em>−3</em> or an equation) and Apply. The counter moves by the difference and later entries on that counter move with it. <em>Delete entry</em> (tap twice) removes the change. Darts entries come from the darts, so use Undo there.</li>
         <li><strong>Next round →</strong> starts a new round by hand, which is useful without the turn tracker.</li>
+        <li><strong>Score by round</strong> (from round 2): a line per seat in its colour. The legend gives every seat's score; tap or drag across the chart to read any round.</li>
       </ul>
     </div>
     <figure class="dialog"><img src="../images/dialog-log.png" alt="Match log"></figure>
@@ -747,6 +750,8 @@
         <li>Filter by game with the chips at the top.</li>
         <li><strong>Wins count only matches with a result</strong>: a win rule decided it, or everyone else was marked out.</li>
         <li>Seats linked to a <strong>saved player</strong> are counted together even if the seat name changed. Other seats are grouped by name and tagged <span class="tag outline">Unsaved</span>, so matches from 1.0 count too.</li>
+        <li><strong>Head to head:</strong> tap two players to see how many of the matches they both played each one won.</li>
+        <li><strong>Records:</strong> highest (or, in penalty games, lowest) score, widest win, longest win streak, longest match by time and by rounds.</li>
         <li>Remove a saved player from the list at the bottom. Their past matches stay and are counted by name.</li>
       </ul>
     </div>
