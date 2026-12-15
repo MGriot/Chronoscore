@@ -41,7 +41,8 @@ import io.chronoscore.ui.theme.parseHex
 
 /** True when the session shows anything in the turn bar. */
 fun GameSession.showsTurnBar(): Boolean =
-    options.turnTracking || options.matchClock || (options.mtgExtras && dayNight != null)
+    // Bowling shows whose frame it is on its own sheet, and the frames move the turn.
+    (options.turnTracking && options.bowling == null) || options.matchClock || (options.mtgExtras && dayNight != null)
 
 /**
  * Turn controls on the center line: Previous · whose turn (with turn time or countdown) ·

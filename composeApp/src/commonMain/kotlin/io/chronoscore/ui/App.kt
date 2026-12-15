@@ -41,9 +41,11 @@ import io.chronoscore.model.GamePreset
 import io.chronoscore.model.GameSession
 import io.chronoscore.model.Limits
 import io.chronoscore.model.Player
+import io.chronoscore.ui.board.BowlingBoard
 import io.chronoscore.ui.board.ClockTiles
 import io.chronoscore.ui.board.DartsBoard
 import io.chronoscore.ui.board.PlayerGrid
+import io.chronoscore.ui.board.RallyBoard
 import io.chronoscore.ui.board.ResultBanner
 import io.chronoscore.ui.board.RoundSheet
 import io.chronoscore.ui.board.SeatCallbacks
@@ -187,6 +189,31 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                         session = session,
                         outcome = outcome,
                         onThrow = { segment, multiplier -> dispatch(GameAction.ThrowDart(segment, multiplier)) },
+                        onUndo = { dispatch(GameAction.Undo) },
+                        onEditSeat = { id -> dialog = OpenDialog.Editor(id, rotated = false) },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                }
+            } else if (session.options.rally != null) {
+                val rally = session.options.rally!!
+                Column(Modifier.fillMaxSize().padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    strip()
+                    RallyBoard(
+                        session = session,
+                        outcome = outcome,
+                        onPoint = { id -> dispatch(GameAction.Play(id)) },
+                        onFirstServer = { side -> dispatch(GameAction.SetOptions(session.options.copy(rally = rally.copy(firstServer = side)))) },
+                        onEditSeat = { id -> dialog = OpenDialog.Editor(id, rotated = false) },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                }
+            } else if (session.options.bowling != null) {
+                Column(Modifier.fillMaxSize().padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    strip()
+                    BowlingBoard(
+                        session = session,
+                        outcome = outcome,
+                        onRoll = { pins -> dispatch(GameAction.Play(null, pins)) },
                         onUndo = { dispatch(GameAction.Undo) },
                         onEditSeat = { id -> dialog = OpenDialog.Editor(id, rotated = false) },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -485,7 +512,7 @@ private fun quickStartPresets(session: GameSession, recentGames: List<String>, p
 
 /** Actions a tap or a dart makes; these vibrate when "Vibrate on taps" is on. */
 private fun GameAction.ticks(): Boolean = when (this) {
-    is GameAction.Adjust, is GameAction.ThrowDart, GameAction.EndVisit, GameAction.NextTurn, GameAction.PreviousTurn,
+    is GameAction.Adjust, is GameAction.ThrowDart, is GameAction.Play, GameAction.EndVisit, GameAction.NextTurn, GameAction.PreviousTurn,
     GameAction.Undo, GameAction.Redo, GameAction.NextRound -> true
     else -> false
 }
@@ -546,8 +573,8 @@ private fun CenterStrip(
             gameName = session.gameName,
             canUndo = session.canUndo,
             canRedo = session.canRedo,
-            // Darts scores come from the darts thrown, so they can't be edited by hand.
-            canEditAll = session.options.darts == null,
+            // Darts, points and rolls decide the scores, so they can't be edited by hand.
+            canEditAll = !session.scoredByPlays,
             onUndo = { dispatch(GameAction.Undo) },
             onRedo = { dispatch(GameAction.Redo) },
             onDice = onDice,

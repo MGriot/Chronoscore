@@ -227,6 +227,46 @@ class RenderSmokeTest {
         }
     }
 
+    /** Tennis (in a tie-break), table tennis, bowling and the sports options. */
+    @Test
+    fun rendersSportsBoards() {
+        fun points(vm: GameViewModel, sequence: String) {
+            val ids = vm.session.value.players.map { it.id }
+            sequence.forEach { vm.dispatch(GameAction.Play(ids[if (it == 'A') 0 else 1])) }
+        }
+        val tennis = presetTable("Tennis").also { vm ->
+            val ids = vm.session.value.players.map { it.id }
+            vm.dispatch(GameAction.RenamePlayer(ids[0], "Mara"))
+            vm.dispatch(GameAction.RenamePlayer(ids[1], "Theo"))
+            // 6-4 to Mara, then 3-2 and 30-40 in the second set.
+            repeat(4) { points(vm, "AAAABBBB") }
+            points(vm, "AAAAAAAA")
+            points(vm, "AAAABBBBAAAABBBBAAAA")
+            points(vm, "AABBB")
+        }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(tennis) }.use { it.snapshot("feature_tennis_phone") }
+        ImageComposeScene(1280, 800, Density(1.5f)) { App(tennis) }.use { it.snapshot("feature_tennis_desktop") }
+
+        val pingPong = presetTable("Table tennis").also { vm -> points(vm, "A".repeat(11) + "ABABABABAB") }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(pingPong) }.use { it.snapshot("feature_pingpong_phone") }
+
+        val bowling = presetTable("Bowling").also { vm ->
+            val ids = vm.session.value.players.map { it.id }
+            vm.dispatch(GameAction.RenamePlayer(ids[0], "Mara"))
+            vm.dispatch(GameAction.RenamePlayer(ids[1], "Jonas"))
+            listOf(10, 7, 2, 9, 1, 8, 1, 10, 6, 4, 10, 10, 0, 7, 9).forEach { vm.dispatch(GameAction.Play(null, it)) }
+        }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(bowling) }.use { it.snapshot("feature_bowling_phone") }
+        ImageComposeScene(1280, 800, Density(1.5f)) { App(bowling) }.use { it.snapshot("feature_bowling_desktop") }
+
+        ImageComposeScene(720, 2400, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) { OptionsDialog(tennis.session.value.options, {}, {}) }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_options_tennis")
+        }
+    }
+
     @Test
     fun rendersDialogs() {
         val vm = kitTable()

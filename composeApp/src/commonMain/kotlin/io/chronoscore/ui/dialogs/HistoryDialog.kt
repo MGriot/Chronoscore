@@ -85,7 +85,7 @@ fun HistoryDialog(
             DartsStatsTable(session)
         }
         // From round 2 on, how the scores moved; the log below is its table.
-        if (o.darts == null && session.historyLog.isNotEmpty() && session.round >= 2) {
+        if (o.darts == null && o.rally == null && session.historyLog.isNotEmpty() && session.round >= 2) {
             SectionLabel("Score by round")
             ScoreChart(session, Modifier.fillMaxWidth())
         }

@@ -9,6 +9,7 @@ import io.chronoscore.model.GameSession
 import io.chronoscore.model.Limits
 import io.chronoscore.model.Mark
 import io.chronoscore.model.MatchOptions
+import io.chronoscore.model.Play
 import io.chronoscore.model.Player
 import io.chronoscore.model.ScoreHistoryEntry
 import io.chronoscore.model.SubCounter
@@ -46,16 +47,17 @@ class GameEngine(
         options: MatchOptions = MatchOptions(),
         counters: List<String> = emptyList(),
     ): GameSession {
-        val count = playerCount.coerceIn(Limits.MIN_PLAYERS, Limits.MAX_PLAYERS)
-        val game = gameName.cleanGameName()
         val opts = options.sanitized()
-        val score = opts.darts?.startScore ?: startingScore.clampValue()
+        // A set sport is played between two sides.
+        val count = if (opts.rally != null) 2 else playerCount.coerceIn(Limits.MIN_PLAYERS, Limits.MAX_PLAYERS)
+        val game = gameName.cleanGameName()
+        val score = opts.darts?.startScore ?: if (opts.ruleset != null) 0 else startingScore.clampValue()
         val now = clock()
         val layout = counters.cleanCounterNames()
         val players = List(count) { seat ->
             newPlayer(seat, score, opts).copy(subCounters = layout.map { SubCounter(newId(), it) })
         }
-        return GameSession(
+        val session = GameSession(
             id = newId(),
             players = players,
             startingScore = score,
@@ -65,15 +67,25 @@ class GameEngine(
             activePlayerId = if (opts.turnTracking) players.first().id else null,
             timing = freshTiming(opts, now),
         )
+        return if (opts.ruleset != null) withPlayScores(session, batch = null) else session
     }
 
     fun reduce(session: GameSession, action: GameAction): GameSession = when (action) {
-        GameAction.Undo -> if (session.options.darts != null && session.darts.isNotEmpty()) undoDart(session) else undo(session)
-        GameAction.Redo -> if (session.options.darts != null && session.redoDarts.isNotEmpty()) redoDart(session) else redo(session)
+        GameAction.Undo -> when {
+            session.options.darts != null && session.darts.isNotEmpty() -> undoDart(session)
+            session.options.ruleset != null && session.plays.isNotEmpty() -> undoPlay(session)
+            else -> undo(session)
+        }
+        GameAction.Redo -> when {
+            session.options.darts != null && session.redoDarts.isNotEmpty() -> redoDart(session)
+            session.options.ruleset != null && session.redoPlays.isNotEmpty() -> redoPlay(session)
+            else -> redo(session)
+        }
         else -> change(session, action).let { next ->
-            // Redo only follows Undo: a new change to the log or the darts makes what was undone stale.
-            val stale = next.canRedo && (next.historyLog != session.historyLog || next.darts != session.darts)
-            if (stale) next.copy(redo = emptyList(), redoDarts = emptyList()) else next
+            // Redo only follows Undo: a new change to the log, the darts or the plays makes what was undone stale.
+            val stale = next.canRedo &&
+                (next.historyLog != session.historyLog || next.darts != session.darts || next.plays != session.plays)
+            if (stale) next.copy(redo = emptyList(), redoDarts = emptyList(), redoPlays = emptyList()) else next
         }
     }
 
@@ -118,7 +130,7 @@ class GameEngine(
         is GameAction.SetColor -> session.updatePlayer(action.playerId) { it.copy(colorHex = action.colorHex) }
 
         GameAction.AddPlayer -> {
-            if (session.players.size >= Limits.MAX_PLAYERS) session
+            if (session.players.size >= Limits.MAX_PLAYERS || (session.options.rally != null && session.players.size >= 2)) session
             else {
                 val seat = session.players.size
                 val used = session.players.map { it.colorHex }.toSet()
@@ -163,10 +175,11 @@ class GameEngine(
             session.copy(timing = if (t.isRunning) t.paused(now) else t.copy(runningSince = now))
         }
 
-        GameAction.NextTurn -> passTurn(session, forward = true)
-        GameAction.PreviousTurn -> passTurn(session, forward = false)
+        // In bowling the frames decide whose turn it is.
+        GameAction.NextTurn -> if (session.options.ruleset != null) session else passTurn(session, forward = true)
+        GameAction.PreviousTurn -> if (session.options.ruleset != null) session else passTurn(session, forward = false)
         is GameAction.SetActivePlayer ->
-            if (!session.options.turnTracking || session.player(action.playerId) == null) session
+            if (!session.options.turnTracking || session.options.ruleset != null || session.player(action.playerId) == null) session
             else handOver(session, action.playerId)
 
         GameAction.TimeOut -> timeOut(session)
@@ -222,6 +235,7 @@ class GameEngine(
 
         is GameAction.ThrowDart -> throwDart(session, action.segment, action.multiplier)
         GameAction.EndVisit -> endVisit(session)
+        is GameAction.Play -> play(session, action.playerId, action.value)
 
         GameAction.NextRound -> session.copy(round = session.round + 1)
 
@@ -267,7 +281,9 @@ class GameEngine(
                 darts = emptyList(),
                 redo = emptyList(),
                 redoDarts = emptyList(),
-            )
+                plays = emptyList(),
+                redoPlays = emptyList(),
+            ).let { if (it.options.ruleset != null) withPlayScores(it, batch = null) else it }
         }
 
         is GameAction.NewGame -> {
@@ -489,6 +505,8 @@ class GameEngine(
         return passed.copy(
             players = remaining,
             darts = passed.darts.filterNot { it.playerId == playerId },
+            plays = passed.plays.filterNot { it.playerId == playerId },
+            redoPlays = passed.redoPlays.filterNot { it.playerId == playerId },
             historyLog = passed.historyLog.filterNot { it.playerId == playerId || it.subCounterId == damageId },
             activePlayerId = passed.activePlayerId?.takeIf { it != playerId } ?: remaining.first().id.takeIf { passed.options.turnTracking },
             monarchId = passed.monarchId?.takeIf { it != playerId },
@@ -526,6 +544,25 @@ class GameEngine(
             (opener - (s.round - 1)).mod(order.size)
         } else s.dealerOffset
         val updated = s.copy(options = options, timing = timing, players = players, dealerOffset = dealerOffset)
+        val rules = options.ruleset
+        if (rules != null || session.options.ruleset != null) {
+            // The points of a set sport still stand under other rules of the same kind (golden
+            // point, best of five); a different kind of game starts the scores over.
+            val sameKind = (options.rally != null && options.rally.sport == session.options.rally?.sport) ||
+                (options.bowling != null && session.options.bowling != null && options.bowling == session.options.bowling)
+            val start = if (rules != null) 0 else session.startingScore
+            val reset = if (sameKind) updated else updated.copy(
+                players = updated.players.map { it.copy(primaryScore = start) },
+                startingScore = start,
+                plays = emptyList(),
+                redoPlays = emptyList(),
+                historyLog = emptyList(),
+                round = 1,
+                redo = emptyList(),
+            )
+            if (rules != null) return withPlayScores(reset, batch = null)
+            if (options.darts == null) return reset.copy(activePlayerId = reset.activePlayerId.takeIf { options.turnTracking })
+        }
         // New darts rules start the scores over: old darts and points don't carry into another game.
         val darts = options.darts
         if (darts == null || darts == session.options.darts) return updated
@@ -586,6 +623,57 @@ class GameEngine(
         return (thrown until DARTS_PER_VISIT).fold(session) { s, _ ->
             if (s.activePlayerId == active) throwDart(s, 0, 1) else s
         }
+    }
+
+    /** Set sports and bowling: records one play if the rules allow it, and rescores the match. */
+    private fun play(session: GameSession, playerId: String?, value: Int): GameSession {
+        val rules = session.options.ruleset ?: return session
+        if (session.outcome().finished) return session
+        val by = playerId ?: rules.replay(session).activeId ?: return session
+        if (!rules.accepts(session, by, value)) return session
+        val play = Play(newId(), by, value)
+        return withPlayScores(session.copy(plays = session.plays + play), batch = play.id)
+    }
+
+    private fun undoPlay(session: GameSession): GameSession {
+        val last = session.plays.last()
+        return withPlayScores(
+            session.copy(
+                plays = session.plays.dropLast(1),
+                historyLog = session.historyLog.filterNot { it.batchId == last.id },
+                redoPlays = session.redoPlays + last,
+            ),
+            batch = null,
+        )
+    }
+
+    private fun redoPlay(session: GameSession): GameSession {
+        val last = session.redoPlays.last()
+        val rest = session.redoPlays.dropLast(1)
+        return play(session.copy(redoPlays = rest), last.playerId, last.value).copy(redoPlays = rest)
+    }
+
+    /**
+     * Sets every seat's score, the turn and the round from the plays; with a [batch], logs the
+     * score changes under it (a set won, pins in bowling).
+     */
+    private fun withPlayScores(session: GameSession, batch: String?): GameSession {
+        val state = session.options.ruleset?.replay(session) ?: return session
+        val now = clock()
+        val entries = mutableListOf<ScoreHistoryEntry>()
+        val players = session.players.map { p ->
+            val score = state.scores[p.id] ?: return@map p
+            if (batch != null && score != p.primaryScore) {
+                entries += ScoreHistoryEntry(newId(), now, state.round, p.id, null, score - p.primaryScore, score, batch)
+            }
+            p.copy(primaryScore = score)
+        }
+        return session.copy(
+            players = players,
+            historyLog = session.historyLog + entries,
+            round = state.round,
+            activePlayerId = if (session.options.turnTracking) state.activeId ?: session.activePlayerId else null,
+        )
     }
 
     /** Takes back the last dart and gives the turn back to whoever threw it. */
@@ -759,7 +847,24 @@ class GameEngine(
  * Seat timers, the turn limit and timer mode only make sense with an active seat. Darts
  * always track turns, use the board instead of the round sheet, and decide the result themselves.
  */
-fun MatchOptions.sanitized(): MatchOptions = (darts?.let { d ->
+fun MatchOptions.sanitized(): MatchOptions = (darts?.let { copy(rally = null, bowling = null) } ?: this).let { o ->
+    // One play-by-play mode at a time; set sports and bowling bring their own result.
+    val rally = o.rally
+    val bowling = o.bowling.takeIf { rally == null }
+    if (rally == null && bowling == null) o
+    else o.copy(
+        rally = rally?.copy(setsToWin = rally.setsToWin.coerceIn(1, 4), firstServer = rally.firstServer.coerceIn(0, 1)),
+        bowling = bowling?.copy(frames = bowling.frames.coerceIn(1, 10)),
+        turnTracking = bowling != null,
+        sheetMode = false,
+        winRule = WinRule(),
+        resultRules = emptyList(),
+        rotateDealer = false,
+        handCalculator = null,
+    )
+}.dartsSanitized()
+
+private fun MatchOptions.dartsSanitized(): MatchOptions = (darts?.let { d ->
     copy(
         turnTracking = true,
         sheetMode = false,

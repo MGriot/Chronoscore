@@ -2,6 +2,7 @@ package io.chronoscore.data
 
 import io.chronoscore.engine.outcome
 import io.chronoscore.engine.normalizedRotation
+import io.chronoscore.engine.ruleset
 import io.chronoscore.engine.sanitized
 import io.chronoscore.model.Accents
 import io.chronoscore.model.CounterTarget
@@ -13,6 +14,7 @@ import io.chronoscore.model.Limits
 import io.chronoscore.model.Mark
 import io.chronoscore.model.MatchOptions
 import io.chronoscore.engine.cleanMembers
+import io.chronoscore.model.Play
 import io.chronoscore.model.Profile
 import io.chronoscore.model.ScoreHistoryEntry
 import io.chronoscore.model.SeatPattern
@@ -46,6 +48,8 @@ internal data class SessionState(
     val redo: List<ScoreHistoryEntry> = emptyList(),
     val redoDarts: List<Dart> = emptyList(),
     val dealerOffset: Int = 0,
+    val plays: List<Play> = emptyList(),
+    val redoPlays: List<Play> = emptyList(),
 )
 
 /** Seat-level extras stored in player.extras_json. */
@@ -142,6 +146,8 @@ internal fun GameSession.sanitized(): GameSession? {
         redo = redo.filter { it.playerId in ids },
         redoDarts = if (opts.darts == null) emptyList() else redoDarts.filter { it.playerId in ids },
         dealerOffset = dealerOffset.mod(fixed.size),
+        plays = if (opts.ruleset == null) emptyList() else plays.filter { it.playerId in ids },
+        redoPlays = if (opts.ruleset == null) emptyList() else redoPlays.filter { it.playerId in ids },
     )
 }
 

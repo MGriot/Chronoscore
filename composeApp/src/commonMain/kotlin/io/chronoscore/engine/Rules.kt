@@ -47,9 +47,14 @@ fun GameSession.outcome(): Outcome {
     }
 
     // Darts mode: the darts decide; the win rule is not used.
+    val rules = options.ruleset
     if (options.darts != null) {
         val darts = dartsState()
         if (darts.finished) return Outcome(eliminated, darts.winners, finished = true)
+    } else if (rules != null) {
+        // Set sports and bowling: the plays decide.
+        val state = rules.replay(this)
+        return if (state.finished) Outcome(eliminated, state.winners, finished = true) else Outcome(eliminated, emptyList(), finished = false)
     } else if (rule.mode == WinMode.TARGET_SCORE) {
         // A target equal to the starting score can't be "reached": every seat starts on it.
         val reached = when {

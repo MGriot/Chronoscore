@@ -106,6 +106,12 @@ sealed interface GameAction {
     /** Darts mode: ends the active seat's visit early; the darts not thrown count as misses. */
     data object EndVisit : GameAction
 
+    /**
+     * Set sports and bowling: one play. In a set sport [playerId] is the side that won the
+     * point; in bowling the bowler (null for the one on turn) knocked down [value] pins.
+     */
+    data class Play(val playerId: String?, val value: Int = 1) : GameAction
+
     data object NextRound : GameAction
     data object Undo : GameAction
 

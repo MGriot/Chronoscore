@@ -20,7 +20,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.chronoscore.engine.ruleset
 import io.chronoscore.engine.sanitized
+import io.chronoscore.model.BowlingRules
 import io.chronoscore.model.DartsGame
 import io.chronoscore.model.DartsRules
 import io.chronoscore.model.HandCalc
@@ -28,6 +30,8 @@ import io.chronoscore.model.Compare
 import io.chronoscore.model.Limits
 import io.chronoscore.model.Mark
 import io.chronoscore.model.MatchOptions
+import io.chronoscore.model.RallyRules
+import io.chronoscore.model.RallySport
 import io.chronoscore.model.ResultRule
 import io.chronoscore.model.TimeBonus
 import io.chronoscore.model.TimeControl
@@ -71,11 +75,22 @@ fun OptionsDialog(
 fun OptionsEditor(options: MatchOptions, onChange: (MatchOptions) -> Unit) {
     val set = { o: MatchOptions -> onChange(o.sanitized()) }
 
+    if (options.ruleset != null) {
+        // Set sports and bowling bring their own turns and result: only the match clock applies.
+        SectionLabel("Time", topGap = 0.dp)
+        SwitchRow("Match clock", "Total time for the match, with pause and resume.", options.matchClock) {
+            set(options.copy(matchClock = it))
+        }
+        SportEditor(options, set)
+        DartsEditor(options, set)
+        return
+    }
+
     SectionLabel("Turns & time", topGap = 0.dp)
     SwitchRow("Turn tracker", "Highlights whose turn it is. Previous and Next pass the turn; after the last seat the round advances.", options.turnTracking) {
         set(options.copy(turnTracking = it))
     }
-    if (options.darts == null) {
+    if (options.darts == null && options.ruleset == null) {
         SwitchRow(
             "Pass the deal", "A dealer badge moves one seat on each round. With the turn tracker, each round starts with the seat after the dealer.",
             options.rotateDealer,
@@ -102,6 +117,7 @@ fun OptionsEditor(options: MatchOptions, onChange: (MatchOptions) -> Unit) {
     TimerModeEditor(options, set)
 
     DartsEditor(options, set)
+    SportEditor(options, set)
     // Darts decide the result themselves.
     if (options.darts != null) return
 
@@ -226,7 +242,9 @@ private fun MatchOptions.summaryParts(): List<String> =
             WinMode.ELIMINATION_ABOVE -> add("Out at ${winRule.target}")
             WinMode.NONE -> Unit
         }
-        winRule.roundLimit?.takeIf { darts == null }?.let { add("$it rounds" + if (winRule.mode == WinMode.NONE && winRule.lowestWins) " (low wins)" else "") }
+        rally?.let { add(it.sport.title + " · best of ${it.setsToWin * 2 - 1}" + if (it.goldenPoint) " · golden point" else "") }
+        bowling?.let { add(if (it.frames == 10) "Bowling" else "Bowling · ${it.frames} frames") }
+        winRule.roundLimit?.takeIf { darts == null && rally == null && bowling == null }?.let { add("$it rounds" + if (winRule.mode == WinMode.NONE && winRule.lowestWins) " (low wins)" else "") }
         darts?.let { d ->
             add(
                 when (d.game) {
@@ -295,6 +313,105 @@ private fun TimerModeEditor(options: MatchOptions, set: (MatchOptions) -> Unit) 
         else " A seat that runs out keeps playing, with its overtime shown in red.",
     )
 }
+
+/** Set sports and bowling: the sport, how long the match is, and its scoring options. */
+@Composable
+private fun SportEditor(options: MatchOptions, set: (MatchOptions) -> Unit) {
+    val rally = options.rally
+    val bowling = options.bowling
+    var picking by remember { mutableStateOf(false) }
+    SectionLabel("Sports")
+    val current = when {
+        rally != null -> rally.sport.title
+        bowling != null -> "Bowling"
+        else -> "Off"
+    }
+    Pill(
+        "Sport · $current", Modifier.fillMaxWidth(), textAlign = TextAlign.Start,
+        trailingIcon = if (picking) ChronoIcons.ChevronUp else ChronoIcons.ArrowRight,
+    ) { picking = !picking }
+    if (picking) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Pill("Off", Modifier.fillMaxWidth(), selected = rally == null && bowling == null, textAlign = TextAlign.Start) {
+                set(options.copy(rally = null, bowling = null)); picking = false
+            }
+            RallySport.entries.forEach { sport ->
+                Pill(sport.title, Modifier.fillMaxWidth(), selected = rally?.sport == sport, textAlign = TextAlign.Start) {
+                    set(options.copy(rally = sport.defaultRules(), bowling = null, darts = null)); picking = false
+                }
+            }
+            Pill("Bowling", Modifier.fillMaxWidth(), selected = bowling != null, textAlign = TextAlign.Start) {
+                set(options.copy(rally = null, bowling = BowlingRules(), darts = null)); picking = false
+            }
+        }
+    }
+    when {
+        rally != null -> {
+            val update = { r: RallyRules -> set(options.copy(rally = r)) }
+            Text("Best of", style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
+            val choices = rally.sport.setChoices
+            Segmented(
+                options = choices.map { "${it * 2 - 1}" },
+                selectedIndex = choices.indexOf(rally.setsToWin).coerceAtLeast(0),
+                onSelect = { update(rally.copy(setsToWin = choices[it])) },
+            )
+            if (rally.sport.countsGames) {
+                SwitchRow("Golden point", "At 40-40 the next point wins the game, with no advantage.", rally.goldenPoint) {
+                    update(rally.copy(goldenPoint = it))
+                }
+                SwitchRow("Match tie-break", "The deciding set is one tie-break to 10 points.", rally.superTieBreak, enabled = rally.setsToWin > 1) {
+                    update(rally.copy(superTieBreak = it))
+                }
+            }
+            Note(rally.sport.rulesNote + " Tap the side that won each point. Before the first point, tap SERVE to pick who serves first.")
+        }
+        bowling != null -> {
+            Text("Frames", style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
+            Segmented(
+                options = FrameChoices.map { "$it" },
+                selectedIndex = FrameChoices.indexOf(bowling.frames).coerceAtLeast(0),
+                onSelect = { set(options.copy(bowling = bowling.copy(frames = FrameChoices[it]))) },
+            )
+            Note("Enter the pins each ball knocks down. Strikes and spares score their bonus balls, and the last frame gets its fill balls. Bowlers take turns by frame.")
+        }
+        else -> Note("Tennis, padel, table tennis, badminton and volleyball point by point, with serves and tie-breaks; or ten-pin bowling frame by frame.")
+    }
+}
+
+private val FrameChoices = listOf(10, 5, 3)
+
+val RallySport.title: String
+    get() = when (this) {
+        RallySport.TENNIS -> "Tennis"
+        RallySport.PADEL -> "Padel"
+        RallySport.TABLE_TENNIS -> "Table tennis"
+        RallySport.BADMINTON -> "Badminton"
+        RallySport.VOLLEYBALL -> "Volleyball"
+        RallySport.BEACH_VOLLEYBALL -> "Beach volleyball"
+    }
+
+/** Sets (or games) to win that the sport is played to: best of 1, 3, 5 (and 7 in table tennis). */
+private val RallySport.setChoices: List<Int>
+    get() = if (this == RallySport.TABLE_TENNIS) listOf(1, 2, 3, 4) else listOf(1, 2, 3)
+
+/** The usual match for the sport. */
+fun RallySport.defaultRules(): RallyRules = when (this) {
+    RallySport.TENNIS -> RallyRules(this, setsToWin = 2)
+    RallySport.PADEL -> RallyRules(this, setsToWin = 2, goldenPoint = true)
+    RallySport.TABLE_TENNIS -> RallyRules(this, setsToWin = 3)
+    RallySport.BADMINTON -> RallyRules(this, setsToWin = 2)
+    RallySport.VOLLEYBALL -> RallyRules(this, setsToWin = 3)
+    RallySport.BEACH_VOLLEYBALL -> RallyRules(this, setsToWin = 2)
+}
+
+private val RallySport.rulesNote: String
+    get() = when (this) {
+        RallySport.TENNIS, RallySport.PADEL -> "Games of 15-30-40 with deuce; sets to six games, two clear, with a tie-break to 7 at 6-6."
+        RallySport.TABLE_TENNIS -> "Games to 11, two clear; two serves each, one each from 10-10."
+        RallySport.BADMINTON -> "Games to 21, two clear, capped at 30; the side that wins a rally serves."
+        RallySport.VOLLEYBALL -> "Sets to 25, two clear; the deciding set to 15. The side that wins a rally serves."
+        RallySport.BEACH_VOLLEYBALL -> "Sets to 21, two clear; the deciding set to 15. The side that wins a rally serves."
+    }
 
 /** Darts mode: the game, and its rules. Changing them starts the scores over. */
 @Composable

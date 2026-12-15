@@ -181,6 +181,23 @@ The **match log** has a darts table for every seat: the 3-dart average in X01 (p
 
 Changing the darts game or its start starts the scores over. Changing legs or sets keeps the darts thrown so far.
 
+### Set sports
+
+Choose **Match options → Sport** (or a *Sports* preset): tennis, padel, table tennis, badminton, volleyball or beach volleyball. A set sport is played between two sides (seats, or teams for doubles). The board shows the score line (each finished set, the games in the set in play for tennis and padel, and sets won) and a big area for each side: **tap the side that won the point**. The side to serve next shows **SERVING**; before the first point, tap **SERVE** on the other side to have it serve first. Undo takes back a point.
+
+| Sport | Scoring |
+| --- | --- |
+| Tennis, padel | Games of 15-30-40 with deuce and advantage, or the **golden point** (at 40-40 the next point wins). Sets to six games, two clear, with a tie-break to 7 at 6-6. A **match tie-break** to 10 can replace the deciding set. Serve changes every game; in a tie-break, two serves each. |
+| Table tennis | Games to 11, two clear. Two serves each, one each from 10-10; the other side starts the next game. |
+| Badminton | Games to 21, two clear, capped at 30. The side that wins a rally serves. |
+| Volleyball, beach volleyball | Sets to 25 (21 on the beach), two clear; the deciding set to 15. The side that wins a rally serves. |
+
+**Best of** sets the match length (1, 3, 5, or 7 for table tennis). Golden point, match tie-break and best of can change mid-match: the points played so far are counted again under the new rules. Another sport starts over. A seat's score is its sets won, so the match log, stats and records count sets.
+
+### Bowling
+
+Choose **Match options → Sport → Bowling** (or the *Bowling* preset). Each bowler has a score sheet line: the marks of each frame (X strike, / spare, - no pins) and the running total once it is known (a strike waits for its next two balls, a spare for one). Enter each ball on the pin keypad; keys for more pins than are standing are off, and the key that knocks down the rest reads X or /. Bowlers take turns frame by frame, and the last frame gets its fill balls after a strike or spare. **Frames** can be 10, 5 or 3 for a short game. The highest total wins.
+
 ### Teams
 
 A seat can be a team whose members share its score: choose **Teams of 2** (or 3) in step 2 of [New game](#new-game), or **Edit seat → Make this seat a team**. Add members by name or from your saved players, and remove them in the same place (remove all of them to make it a single seat again). Member names show under the team name, and **Players & stats** counts a team's result for each member.
@@ -196,7 +213,7 @@ A seat can be a team whose members share its score: choose **Teams of 2** (or 3)
 
 ## Presets
 
-Pick a preset in step 1 of [New game](#new-game) to fill in players, starting score, counters and options, or start one in one tap from Home. Presets are grouped: *Your presets*, *Card games*, *Board games*, *Darts*, *Timers* and *Bocce & boules*.
+Pick a preset in step 1 of [New game](#new-game) to fill in players, starting score, counters and options, or start one in one tap from Home. Presets are grouped: *Your presets*, *Card games*, *Board games*, *Darts*, *Sports*, *Timers* and *Bocce & boules*.
 
 | Preset | Setup |
 | --- | --- |

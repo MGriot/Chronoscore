@@ -31,7 +31,7 @@ class SessionRepository(
         val state = SessionState(
             session.options, session.activePlayerId, session.timing,
             session.monarchId, session.initiativeId, session.dayNight, session.darts,
-            session.redo, session.redoDarts, session.dealerOffset,
+            session.redo, session.redoDarts, session.dealerOffset, session.plays, session.redoPlays,
         )
         queries.upsertSession(
             id, session.title, session.startingScore.toLong(), session.round.toLong(),
@@ -192,6 +192,8 @@ class SessionRepository(
             redo = state.redo,
             redoDarts = state.redoDarts,
             dealerOffset = state.dealerOffset,
+            plays = state.plays,
+            redoPlays = state.redoPlays,
         )
     }
 }

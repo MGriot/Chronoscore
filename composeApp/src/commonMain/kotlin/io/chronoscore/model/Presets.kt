@@ -94,6 +94,31 @@ object BuiltInPresets {
         darts(id = "cricket", name = "Cricket", rules = DartsRules(DartsGame.CRICKET)),
         darts(id = "clock", name = "Around the Clock", rules = DartsRules(DartsGame.AROUND_THE_CLOCK)),
         darts(id = "shanghai", name = "Shanghai", rules = DartsRules(DartsGame.SHANGHAI, rounds = 7)),
+        sport(id = "tennis", name = "Tennis", rally = RallyRules(RallySport.TENNIS, setsToWin = 2)),
+        sport(id = "padel", name = "Padel", rally = RallyRules(RallySport.PADEL, setsToWin = 2, goldenPoint = true), teamSize = 2),
+        sport(id = "pingpong", name = "Table tennis", rally = RallyRules(RallySport.TABLE_TENNIS, setsToWin = 3)),
+        sport(id = "badminton", name = "Badminton", rally = RallyRules(RallySport.BADMINTON, setsToWin = 2)),
+        sport(id = "volleyball", name = "Volleyball", rally = RallyRules(RallySport.VOLLEYBALL, setsToWin = 3)),
+        sport(id = "beachvolley", name = "Beach volleyball", rally = RallyRules(RallySport.BEACH_VOLLEYBALL, setsToWin = 2), teamSize = 2),
+        GamePreset(
+            id = ID_PREFIX + "sport-bowling",
+            name = "Bowling",
+            gameName = "Bowling",
+            playerCount = 2,
+            startingScore = 0,
+            options = MatchOptions(turnTracking = true, bowling = BowlingRules()),
+        ),
+    )
+
+    /** A set sport: two sides (teams of [teamSize] for doubles), scored point by point. */
+    private fun sport(id: String, name: String, rally: RallyRules, teamSize: Int? = null) = GamePreset(
+        id = ID_PREFIX + "sport-" + id,
+        name = name,
+        gameName = name,
+        playerCount = 2,
+        startingScore = 0,
+        options = MatchOptions(rally = rally),
+        teamSize = teamSize,
     )
 
     private fun darts(id: String, name: String, rules: DartsRules) = GamePreset(
@@ -138,6 +163,7 @@ enum class PresetCategory(val title: String) {
     CARDS("Card games"),
     BOARD("Board games"),
     DARTS("Darts"),
+    SPORTS("Sports"),
     TIMERS("Timers"),
     BOULES("Bocce & boules"),
 }
@@ -157,6 +183,7 @@ fun GamePreset.sameSetupAs(other: GamePreset): Boolean {
 fun GamePreset.category(): PresetCategory = when {
     !BuiltInPresets.isBuiltIn(this) -> PresetCategory.SAVED
     options.darts != null -> PresetCategory.DARTS
+    options.rally != null || options.bowling != null -> PresetCategory.SPORTS
     options.timeControl != null -> PresetCategory.TIMERS
     options.handCalculator == HandCalc.BOCCE -> PresetCategory.BOULES
     options.sheetMode || options.mtgExtras -> PresetCategory.CARDS

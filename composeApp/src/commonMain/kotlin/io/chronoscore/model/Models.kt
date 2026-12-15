@@ -267,6 +267,63 @@ data class Dart(
     val isDouble: Boolean get() = multiplier == 2 && segment > 0
 }
 
+/** Sports scored point by point, in sets, between two sides. */
+@Serializable
+enum class RallySport {
+    /** Games of 15-30-40, sets of six games with a tie-break at 6-6. */
+    TENNIS,
+
+    /** Scored like tennis; the golden point is common. */
+    PADEL,
+
+    /** Games to 11, two serves each, one each from 10-10. */
+    TABLE_TENNIS,
+
+    /** Games to 21 (capped at 30); the side that wins a rally serves. */
+    BADMINTON,
+
+    /** Sets to 25, the deciding set to 15; the side that wins a rally serves. */
+    VOLLEYBALL,
+
+    /** Sets to 21, the deciding set to 15. */
+    BEACH_VOLLEYBALL;
+
+    /** Tennis and padel count games of 15-30-40 inside each set; the others count points. */
+    val countsGames: Boolean get() = this == TENNIS || this == PADEL
+}
+
+/** Set sports: who serves first and how long the match is. Scores come from the points played. */
+@Serializable
+data class RallyRules(
+    val sport: RallySport = RallySport.TENNIS,
+    /** Sets (games in table tennis and badminton) needed to win: 2 is best of 3, 3 best of 5. */
+    val setsToWin: Int = 2,
+    /** Tennis and padel: at 40-40 the next point wins the game, with no advantage. */
+    val goldenPoint: Boolean = false,
+    /** Tennis and padel: the deciding set is one tie-break to 10. */
+    val superTieBreak: Boolean = false,
+    /** The side that serves first, in seat order (0 or 1). */
+    val firstServer: Int = 0,
+)
+
+/** Ten-pin bowling: every roll is entered as the pins it knocked down. */
+@Serializable
+data class BowlingRules(
+    /** Frames in a game; the last frame has the bonus balls. */
+    val frames: Int = 10,
+)
+
+/**
+ * One play in a ruleset mode (set sports, bowling), in order: in a set sport the side that won
+ * the point, in bowling the bowler and the pins knocked down ([value]).
+ */
+@Serializable
+data class Play(
+    val id: String,
+    val playerId: String,
+    val value: Int = 1,
+)
+
 /** Round sheet: a calculator that works out a hand's points from what happened in it. */
 @Serializable
 enum class HandCalc {
@@ -306,6 +363,10 @@ data class MatchOptions(
     val timeControl: TimeControl? = null,
     /** Darts mode: scores come from the darts thrown, entered one at a time; null for none. */
     val darts: DartsRules? = null,
+    /** Set sports (tennis, padel, table tennis, badminton, volleyball): points decide games and sets. */
+    val rally: RallyRules? = null,
+    /** Ten-pin bowling: rolls entered one at a time, frames scored with strikes and spares. */
+    val bowling: BowlingRules? = null,
     /** Round sheet: works out each hand's points (needs [sheetMode]); null to type them in. */
     val handCalculator: HandCalc? = null,
     /** Score-based winner/loser rules, e.g. "= 0 → Loser". Hand-set marks override them. */
@@ -373,6 +434,10 @@ data class GameSession(
     val redo: List<ScoreHistoryEntry> = emptyList(),
     /** Darts mode: darts taken back by Undo, oldest first; Redo throws the last again. */
     val redoDarts: List<Dart> = emptyList(),
+    /** Set sports and bowling: every point or roll, in order; seat scores are derived from these. */
+    val plays: List<Play> = emptyList(),
+    /** Set sports and bowling: plays taken back by Undo, oldest first. */
+    val redoPlays: List<Play> = emptyList(),
     /** Dealer rotation: shifts which seat opens round 1 (see [firstSeatIndex]). */
     val dealerOffset: Int = 0,
 ) {
@@ -380,14 +445,17 @@ data class GameSession(
     val title: String get() = gameName ?: "Match"
 
     /** Undo has something to take back: a logged change, or a dart (misses aren't logged). */
-    val canUndo: Boolean get() = historyLog.isNotEmpty() || darts.isNotEmpty()
+    val canUndo: Boolean get() = historyLog.isNotEmpty() || darts.isNotEmpty() || plays.isNotEmpty()
 
-    /** Redo has an undone change or dart to put back. */
-    val canRedo: Boolean get() = redo.isNotEmpty() || redoDarts.isNotEmpty()
+    /** Redo has an undone change, dart or play to put back. */
+    val canRedo: Boolean get() = redo.isNotEmpty() || redoDarts.isNotEmpty() || redoPlays.isNotEmpty()
+
+    /** Scores come from darts, points or rolls entered one at a time, not from taps on the seats. */
+    val scoredByPlays: Boolean get() = options.darts != null || options.rally != null || options.bowling != null
 
     /** The round limit has been played out, so the match is over. */
     val roundLimitReached: Boolean
-        get() = options.darts == null && options.winRule.roundLimit?.let { round > it } == true
+        get() = !scoredByPlays && options.winRule.roundLimit?.let { round > it } == true
 
     fun player(id: String): Player? = players.firstOrNull { it.id == id }
 
