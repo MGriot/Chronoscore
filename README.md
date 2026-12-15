@@ -111,6 +111,7 @@ Since 1.4.2 (not yet released):
 - **Score by round chart** in the match log, with every seat's score at any round a tap away.
 - **Head to head and records** in Players & stats: tap two players to compare them; records show the best score, widest win, longest win streak and longest match.
 - **Set sports and bowling:** tennis and padel (deuce or golden point, tie-breaks, match tie-break), table tennis, badminton, volleyball and beach volleyball point by point with the serve shown; ten-pin bowling frame by frame with strikes, spares and the last frame's fill balls.
+- **Score sheets by category:** Yahtzee (with the upper bonus and fixed boxes), 7 Wonders, or a sheet of your own with any categories and lowest-wins.
 - **Screen readers:** every seat reads as one line (name, score, turn, counters) with Add, Subtract, Enter a value and Edit as TalkBack actions; darts keys say their ring; headings, switches and choices carry their roles.
 - **Hide a counter** from the table without losing its value, and give a seat a **pattern** (stripes, dots, grid, waves).
 

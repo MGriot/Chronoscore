@@ -10,6 +10,7 @@ import io.chronoscore.model.Limits
 import io.chronoscore.model.Mark
 import io.chronoscore.model.MatchOptions
 import io.chronoscore.model.Play
+import io.chronoscore.model.ScoreSheet
 import io.chronoscore.model.Player
 import io.chronoscore.model.ScoreHistoryEntry
 import io.chronoscore.model.SubCounter
@@ -235,7 +236,7 @@ class GameEngine(
 
         is GameAction.ThrowDart -> throwDart(session, action.segment, action.multiplier)
         GameAction.EndVisit -> endVisit(session)
-        is GameAction.Play -> play(session, action.playerId, action.value)
+        is GameAction.Play -> play(session, action.playerId, action.value, action.key, action.cleared)
 
         GameAction.NextRound -> session.copy(round = session.round + 1)
 
@@ -548,8 +549,10 @@ class GameEngine(
         if (rules != null || session.options.ruleset != null) {
             // The points of a set sport still stand under other rules of the same kind (golden
             // point, best of five); a different kind of game starts the scores over.
+            // A score sheet keeps its boxes when categories are renamed, added or removed.
             val sameKind = (options.rally != null && options.rally.sport == session.options.rally?.sport) ||
-                (options.bowling != null && session.options.bowling != null && options.bowling == session.options.bowling)
+                (options.bowling != null && session.options.bowling != null && options.bowling == session.options.bowling) ||
+                (options.scoreSheet != null && session.options.scoreSheet != null)
             val start = if (rules != null) 0 else session.startingScore
             val reset = if (sameKind) updated else updated.copy(
                 players = updated.players.map { it.copy(primaryScore = start) },
@@ -626,12 +629,13 @@ class GameEngine(
     }
 
     /** Set sports and bowling: records one play if the rules allow it, and rescores the match. */
-    private fun play(session: GameSession, playerId: String?, value: Int): GameSession {
+    private fun play(session: GameSession, playerId: String?, value: Int, key: String? = null, cleared: Boolean = false): GameSession {
         val rules = session.options.ruleset ?: return session
-        if (session.outcome().finished) return session
+        // A score sheet can still be corrected once every box is filled.
+        if (session.outcome().finished && session.options.scoreSheet == null) return session
         val by = playerId ?: rules.replay(session).activeId ?: return session
-        if (!rules.accepts(session, by, value)) return session
-        val play = Play(newId(), by, value)
+        val play = Play(newId(), by, value, key, cleared)
+        if (!rules.accepts(session, play)) return session
         return withPlayScores(session.copy(plays = session.plays + play), batch = play.id)
     }
 
@@ -650,7 +654,7 @@ class GameEngine(
     private fun redoPlay(session: GameSession): GameSession {
         val last = session.redoPlays.last()
         val rest = session.redoPlays.dropLast(1)
-        return play(session.copy(redoPlays = rest), last.playerId, last.value).copy(redoPlays = rest)
+        return play(session.copy(redoPlays = rest), last.playerId, last.value, last.key, last.cleared).copy(redoPlays = rest)
     }
 
     /**
@@ -847,14 +851,16 @@ class GameEngine(
  * Seat timers, the turn limit and timer mode only make sense with an active seat. Darts
  * always track turns, use the board instead of the round sheet, and decide the result themselves.
  */
-fun MatchOptions.sanitized(): MatchOptions = (darts?.let { copy(rally = null, bowling = null) } ?: this).let { o ->
-    // One play-by-play mode at a time; set sports and bowling bring their own result.
+fun MatchOptions.sanitized(): MatchOptions = (darts?.let { copy(rally = null, bowling = null, scoreSheet = null) } ?: this).let { o ->
+    // One play-by-play mode at a time; set sports, bowling and score sheets bring their own result.
     val rally = o.rally
     val bowling = o.bowling.takeIf { rally == null }
-    if (rally == null && bowling == null) o
+    val sheet = o.scoreSheet.takeIf { rally == null && bowling == null }
+    if (rally == null && bowling == null && sheet == null) o
     else o.copy(
         rally = rally?.copy(setsToWin = rally.setsToWin.coerceIn(1, 4), firstServer = rally.firstServer.coerceIn(0, 1)),
         bowling = bowling?.copy(frames = bowling.frames.coerceIn(1, 10)),
+        scoreSheet = sheet?.sanitized(),
         turnTracking = bowling != null,
         sheetMode = false,
         winRule = WinRule(),
@@ -895,6 +901,21 @@ private fun MatchOptions.dartsSanitized(): MatchOptions = (darts?.let { d ->
     resultRules = resultRules.filter { it.mark != Mark.NONE }.take(Limits.MAX_RESULT_RULES)
         .map { it.copy(value = it.value.coerceIn(Limits.MIN_VALUE, Limits.MAX_VALUE)) },
 ) }
+
+/** Names trimmed, ids unique, at most [Limits.MAX_SHEET_CATEGORIES] categories. */
+fun ScoreSheet.sanitized(): ScoreSheet {
+    val seen = mutableSetOf<String>()
+    return copy(
+        // Names are only capped: they are typed live, so trimming would eat the space being typed.
+        name = name.take(Limits.MAX_GAME_NAME_LENGTH),
+        categories = categories.filter { it.id.isNotBlank() && seen.add(it.id) }.take(Limits.MAX_SHEET_CATEGORIES).map {
+            it.copy(name = it.name.take(Limits.MAX_NAME_LENGTH), choices = it.choices.distinct().take(12))
+        },
+        bonusAt = bonusAt?.coerceIn(1, Limits.MAX_VALUE),
+        bonus = bonus.coerceIn(0, Limits.MAX_VALUE),
+        bonusName = bonusName.trim().take(Limits.MAX_NAME_LENGTH).ifEmpty { "Bonus" },
+    )
+}
 
 /** Low starts are allowed for checkout practice. */
 private const val MIN_X01_START = 2

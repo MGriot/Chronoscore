@@ -198,6 +198,12 @@ Choose **Match options → Sport** (or a *Sports* preset): tennis, padel, table 
 
 Choose **Match options → Sport → Bowling** (or the *Bowling* preset). Each bowler has a score sheet line: the marks of each frame (X strike, / spare, - no pins) and the running total once it is known (a strike waits for its next two balls, a spare for one). Enter each ball on the pin keypad; keys for more pins than are standing are off, and the key that knocks down the rest reads X or /. Bowlers take turns frame by frame, and the last frame gets its fill balls after a strike or spare. **Frames** can be 10, 5 or 3 for a short game. The highest total wins.
 
+### Score sheets
+
+For games scored by category, choose **Match options → Score sheet**: **Yahtzee**, **7 Wonders**, or **New sheet of your own** (also in the *Board games* presets). The table becomes a sheet with a row per category and a column per seat. Tap a box to score it: boxes with fixed values (Yahtzee's full house, straights and the upper section) offer those values, the others open the keypad. Tap a filled box to change or **Clear** it. Yahtzee adds the 35-point bonus once the upper section reaches 63. The match ends when every box is filled, and boxes can still be corrected after that.
+
+For a sheet of your own, name it and edit its categories (rename, add, remove; boxes already scored stay with their category), and turn on **Lowest total wins** for games like golf. Save the match as a preset to use the sheet again.
+
 ### Teams
 
 A seat can be a team whose members share its score: choose **Teams of 2** (or 3) in step 2 of [New game](#new-game), or **Edit seat → Make this seat a team**. Add members by name or from your saved players, and remove them in the same place (remove all of them to make it a single seat again). Member names show under the team name, and **Players & stats** counts a team's result for each member.

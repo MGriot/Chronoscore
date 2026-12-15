@@ -313,15 +313,43 @@ data class BowlingRules(
     val frames: Int = 10,
 )
 
+/** One row of a score sheet: a category each seat scores once (Yahtzee's Full house, 7 Wonders' Science). */
+@Serializable
+data class SheetCategory(
+    val id: String,
+    val name: String,
+    /** Values to pick from (Full house: 0 or 25); empty to type any value. */
+    val choices: List<Int> = emptyList(),
+    /** Counts toward the sheet's bonus (Yahtzee's upper section). */
+    val upper: Boolean = false,
+)
+
 /**
- * One play in a ruleset mode (set sports, bowling), in order: in a set sport the side that won
- * the point, in bowling the bowler and the pins knocked down ([value]).
+ * A score sheet: every seat scores each category once, and the total is their sum, plus a
+ * [bonus] when the [SheetCategory.upper] categories reach [bonusAt].
+ */
+@Serializable
+data class ScoreSheet(
+    val name: String = "Score sheet",
+    val categories: List<SheetCategory> = emptyList(),
+    val bonusAt: Int? = null,
+    val bonus: Int = 0,
+    val bonusName: String = "Bonus",
+    val lowestWins: Boolean = false,
+)
+
+/**
+ * One play in a ruleset mode, in order: in a set sport the side that won the point, in bowling
+ * the bowler and the pins knocked down ([value]), on a score sheet the seat's score for the
+ * category [key] (or, [cleared], that category emptied again).
  */
 @Serializable
 data class Play(
     val id: String,
     val playerId: String,
     val value: Int = 1,
+    val key: String? = null,
+    val cleared: Boolean = false,
 )
 
 /** Round sheet: a calculator that works out a hand's points from what happened in it. */
@@ -367,6 +395,8 @@ data class MatchOptions(
     val rally: RallyRules? = null,
     /** Ten-pin bowling: rolls entered one at a time, frames scored with strikes and spares. */
     val bowling: BowlingRules? = null,
+    /** Score sheet by category (Yahtzee, 7 Wonders, or one of your own). */
+    val scoreSheet: ScoreSheet? = null,
     /** Round sheet: works out each hand's points (needs [sheetMode]); null to type them in. */
     val handCalculator: HandCalc? = null,
     /** Score-based winner/loser rules, e.g. "= 0 → Loser". Hand-set marks override them. */
@@ -451,7 +481,7 @@ data class GameSession(
     val canRedo: Boolean get() = redo.isNotEmpty() || redoDarts.isNotEmpty() || redoPlays.isNotEmpty()
 
     /** Scores come from darts, points or rolls entered one at a time, not from taps on the seats. */
-    val scoredByPlays: Boolean get() = options.darts != null || options.rally != null || options.bowling != null
+    val scoredByPlays: Boolean get() = options.darts != null || options.rally != null || options.bowling != null || options.scoreSheet != null
 
     /** The round limit has been played out, so the match is over. */
     val roundLimitReached: Boolean
@@ -538,6 +568,7 @@ object Limits {
     const val MAX_ROUND_LIMIT = 999
     const val MAX_LEGS = 11
     const val MAX_SETS = 7
+    const val MAX_SHEET_CATEGORIES = 30
 
     /** Seats turn in steps of this many degrees. */
     const val ROTATION_STEP = 30

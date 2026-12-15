@@ -107,10 +107,11 @@ sealed interface GameAction {
     data object EndVisit : GameAction
 
     /**
-     * Set sports and bowling: one play. In a set sport [playerId] is the side that won the
-     * point; in bowling the bowler (null for the one on turn) knocked down [value] pins.
+     * Set sports, bowling and score sheets: one play. In a set sport [playerId] is the side that
+     * won the point; in bowling the bowler (null for the one on turn) knocked down [value] pins;
+     * on a score sheet the seat scored [value] in the category [key], or [cleared] it.
      */
-    data class Play(val playerId: String?, val value: Int = 1) : GameAction
+    data class Play(val playerId: String?, val value: Int = 1, val key: String? = null, val cleared: Boolean = false) : GameAction
 
     data object NextRound : GameAction
     data object Undo : GameAction

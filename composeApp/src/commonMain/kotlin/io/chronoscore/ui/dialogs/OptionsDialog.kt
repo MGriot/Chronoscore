@@ -32,6 +32,7 @@ import io.chronoscore.model.Mark
 import io.chronoscore.model.MatchOptions
 import io.chronoscore.model.RallyRules
 import io.chronoscore.model.RallySport
+import io.chronoscore.model.ScoreSheet
 import io.chronoscore.model.ResultRule
 import io.chronoscore.model.TimeBonus
 import io.chronoscore.model.TimeControl
@@ -82,6 +83,7 @@ fun OptionsEditor(options: MatchOptions, onChange: (MatchOptions) -> Unit) {
             set(options.copy(matchClock = it))
         }
         SportEditor(options, set)
+        SheetEditor(options.scoreSheet) { set(options.withSheet(it)) }
         DartsEditor(options, set)
         return
     }
@@ -118,6 +120,7 @@ fun OptionsEditor(options: MatchOptions, onChange: (MatchOptions) -> Unit) {
 
     DartsEditor(options, set)
     SportEditor(options, set)
+    SheetEditor(null) { set(options.withSheet(it)) }
     // Darts decide the result themselves.
     if (options.darts != null) return
 
@@ -244,6 +247,7 @@ private fun MatchOptions.summaryParts(): List<String> =
         }
         rally?.let { add(it.sport.title + " · best of ${it.setsToWin * 2 - 1}" + if (it.goldenPoint) " · golden point" else "") }
         bowling?.let { add(if (it.frames == 10) "Bowling" else "Bowling · ${it.frames} frames") }
+        scoreSheet?.let { add(it.name.ifBlank { "Score sheet" } + " sheet") }
         winRule.roundLimit?.takeIf { darts == null && rally == null && bowling == null }?.let { add("$it rounds" + if (winRule.mode == WinMode.NONE && winRule.lowestWins) " (low wins)" else "") }
         darts?.let { d ->
             add(
@@ -337,11 +341,11 @@ private fun SportEditor(options: MatchOptions, set: (MatchOptions) -> Unit) {
             }
             RallySport.entries.forEach { sport ->
                 Pill(sport.title, Modifier.fillMaxWidth(), selected = rally?.sport == sport, textAlign = TextAlign.Start) {
-                    set(options.copy(rally = sport.defaultRules(), bowling = null, darts = null)); picking = false
+                    set(options.copy(rally = sport.defaultRules(), bowling = null, darts = null, scoreSheet = null)); picking = false
                 }
             }
             Pill("Bowling", Modifier.fillMaxWidth(), selected = bowling != null, textAlign = TextAlign.Start) {
-                set(options.copy(rally = null, bowling = BowlingRules(), darts = null)); picking = false
+                set(options.copy(rally = null, bowling = BowlingRules(), darts = null, scoreSheet = null)); picking = false
             }
         }
     }
@@ -379,6 +383,10 @@ private fun SportEditor(options: MatchOptions, set: (MatchOptions) -> Unit) {
 }
 
 private val FrameChoices = listOf(10, 5, 3)
+
+/** A sheet replaces a sport or darts game; clearing it leaves the rest as it was. */
+private fun MatchOptions.withSheet(sheet: ScoreSheet?) =
+    if (sheet == null) copy(scoreSheet = null) else copy(scoreSheet = sheet, rally = null, bowling = null, darts = null)
 
 val RallySport.title: String
     get() = when (this) {

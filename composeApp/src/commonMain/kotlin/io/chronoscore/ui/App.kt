@@ -36,12 +36,14 @@ import io.chronoscore.engine.Outcome
 import io.chronoscore.engine.nowMillis
 import io.chronoscore.engine.outcome
 import io.chronoscore.engine.pointsIn
+import io.chronoscore.engine.sheetState
 import io.chronoscore.model.CounterTarget
 import io.chronoscore.model.GamePreset
 import io.chronoscore.model.GameSession
 import io.chronoscore.model.Limits
 import io.chronoscore.model.Player
 import io.chronoscore.ui.board.BowlingBoard
+import io.chronoscore.ui.board.CategorySheetBoard
 import io.chronoscore.ui.board.ClockTiles
 import io.chronoscore.ui.board.DartsBoard
 import io.chronoscore.ui.board.PlayerGrid
@@ -55,6 +57,7 @@ import io.chronoscore.ui.board.gridFor
 import io.chronoscore.ui.board.rememberNow
 import io.chronoscore.ui.board.showsTurnBar
 import io.chronoscore.ui.dialogs.AppearanceDialog
+import io.chronoscore.ui.dialogs.CategoryDialog
 import io.chronoscore.ui.dialogs.CommanderDialog
 import io.chronoscore.ui.dialogs.CountersAllSeatsDialog
 import io.chronoscore.ui.dialogs.EditAllSeatsDialog
@@ -99,6 +102,8 @@ private sealed interface OpenDialog {
     data class Commander(val playerId: String, val rotated: Boolean) : OpenDialog
     /** [manual] types one seat's points even when the match has a hand calculator. */
     data class RoundPoints(val playerId: String, val round: Int, val manual: Boolean = false) : OpenDialog
+    /** Score one box of a score sheet; [typing] goes straight to the keypad. */
+    data class Category(val playerId: String, val categoryId: String, val typing: Boolean = false) : OpenDialog
     /** Correct or delete one match log entry; closing it returns to the log. */
     data class EntryEdit(val entryId: String) : OpenDialog
     data object Share : OpenDialog
@@ -107,7 +112,8 @@ private sealed interface OpenDialog {
 /** Dialogs used while playing; with any other open (setup, library, stats, menus) the match is on hold. */
 private fun OpenDialog.duringPlay(): Boolean = when (this) {
     OpenDialog.None, OpenDialog.History, OpenDialog.Utilities, OpenDialog.EditAllSeats, OpenDialog.CountersAllSeats,
-    is OpenDialog.Keypad, is OpenDialog.Editor, is OpenDialog.Commander, is OpenDialog.RoundPoints, is OpenDialog.EntryEdit -> true
+    is OpenDialog.Keypad, is OpenDialog.Editor, is OpenDialog.Commander, is OpenDialog.RoundPoints, is OpenDialog.EntryEdit,
+    is OpenDialog.Category -> true
     else -> false
 }
 
@@ -215,6 +221,17 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                         outcome = outcome,
                         onRoll = { pins -> dispatch(GameAction.Play(null, pins)) },
                         onUndo = { dispatch(GameAction.Undo) },
+                        onEditSeat = { id -> dialog = OpenDialog.Editor(id, rotated = false) },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                }
+            } else if (session.options.scoreSheet != null) {
+                Column(Modifier.fillMaxSize().padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    strip()
+                    CategorySheetBoard(
+                        session = session,
+                        outcome = outcome,
+                        onCell = { id, category -> dialog = OpenDialog.Category(id, category) },
                         onEditSeat = { id -> dialog = OpenDialog.Editor(id, rotated = false) },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
@@ -466,6 +483,39 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                             dispatch(GameAction.SetRoundPoints(player.id, d.round, points))
                         },
                     )
+                }
+            }
+            is OpenDialog.Category -> {
+                val player = session.player(d.playerId)
+                val category = session.options.scoreSheet?.categories?.firstOrNull { it.id == d.categoryId }
+                if (player == null || category == null) {
+                    LaunchedEffect(Unit) { dialog = OpenDialog.None }
+                } else {
+                    val current = session.sheetState()?.lines?.get(player.id)?.values?.get(category.id)
+                    val score = { value: Int -> dispatch(GameAction.Play(player.id, value, key = category.id)) }
+                    // Fixed values and clearing need the choice dialog; otherwise type straight away.
+                    if (!d.typing && (category.choices.isNotEmpty() || current != null)) {
+                        CategoryDialog(
+                            playerName = player.name,
+                            category = category,
+                            current = current,
+                            onPick = { score(it); dismiss() },
+                            onType = { dialog = d.copy(typing = true) },
+                            onClear = { dispatch(GameAction.Play(player.id, 0, key = category.id, cleared = true)); dismiss() },
+                            onDismiss = dismiss,
+                        )
+                    } else {
+                        KeypadDialog(
+                            playerName = player.name,
+                            playerColor = player.colorHex,
+                            targetLabel = category.name,
+                            current = current ?: 0,
+                            rotated = false,
+                            seatCount = 1,
+                            onDismiss = dismiss,
+                            onApply = { _, mode, value -> score(if (mode == BulkMode.SET) value else (current ?: 0) + value) },
+                        )
+                    }
                 }
             }
             is OpenDialog.Editor -> {

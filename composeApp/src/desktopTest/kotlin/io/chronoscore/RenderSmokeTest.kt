@@ -47,6 +47,8 @@ import io.chronoscore.engine.outcome
 import io.chronoscore.model.DartsRules
 import io.chronoscore.model.DartsGame
 import io.chronoscore.model.WinMode
+import io.chronoscore.ui.dialogs.CategoryDialog
+import io.chronoscore.model.ScoreSheets
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -264,6 +266,41 @@ class RenderSmokeTest {
         }.use { scene ->
             scene.render(0)
             scene.snapshot("dialog_options_tennis")
+        }
+    }
+
+    /** Yahtzee with three seats part filled, a box's dialog, and a sheet of your own in options. */
+    @Test
+    fun rendersScoreSheets() {
+        val yahtzee = presetTable("Yahtzee").also { vm ->
+            vm.dispatch(GameAction.AddPlayer)
+            val ids = vm.session.value.players.map { it.id }
+            listOf("Mara", "Theo", "Priya").forEachIndexed { i, n -> vm.dispatch(GameAction.RenamePlayer(ids[i], n)) }
+            listOf("up1" to 3, "up2" to 6, "up3" to 9, "up4" to 12, "up5" to 15, "up6" to 18, "full" to 25, "chance" to 22).forEach { (k, v) ->
+                vm.dispatch(GameAction.Play(ids[0], v, key = k))
+            }
+            listOf("up1" to 2, "up5" to 20, "large" to 40, "yahtzee" to 50).forEach { (k, v) -> vm.dispatch(GameAction.Play(ids[1], v, key = k)) }
+            listOf("3kind" to 17, "small" to 0).forEach { (k, v) -> vm.dispatch(GameAction.Play(ids[2], v, key = k)) }
+        }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(yahtzee) }.use { it.snapshot("feature_yahtzee_phone") }
+        ImageComposeScene(1280, 800, Density(1.5f)) { App(yahtzee) }.use { it.snapshot("feature_yahtzee_desktop") }
+
+        val session = yahtzee.session.value
+        ImageComposeScene(720, 900, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) {
+                CategoryDialog("Theo", ScoreSheets.yahtzee.categories.first { it.id == "full" }, null, {}, {}, {}, {})
+            }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_sheet_box")
+        }
+        ImageComposeScene(720, 2600, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) {
+                OptionsDialog(session.options.copy(scoreSheet = ScoreSheets.custom()), {}, {})
+            }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_options_sheet")
         }
     }
 

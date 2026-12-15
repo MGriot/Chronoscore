@@ -3,6 +3,8 @@ package io.chronoscore.engine
 import io.chronoscore.model.BowlingRules
 import io.chronoscore.model.GameSession
 import io.chronoscore.model.MatchOptions
+import io.chronoscore.model.Play
+import io.chronoscore.model.ScoreSheet
 import io.chronoscore.model.RallyRules
 import io.chronoscore.model.RallySport
 
@@ -14,8 +16,8 @@ import io.chronoscore.model.RallySport
 interface Ruleset {
     fun replay(session: GameSession): RulesetState
 
-    /** Whether [value] is a legal next play by [playerId] (in bowling, no more pins than are standing). */
-    fun accepts(session: GameSession, playerId: String, value: Int): Boolean
+    /** Whether [play] is legal next (in bowling, no more pins than are standing). */
+    fun accepts(session: GameSession, play: Play): Boolean
 }
 
 /** What a ruleset makes of the plays so far. */
@@ -32,7 +34,7 @@ data class RulesetState(
 
 /** The rules this match is scored by, if its scores come from plays. */
 val MatchOptions.ruleset: Ruleset?
-    get() = rally?.let(::RallyRuleset) ?: bowling?.let(::BowlingRuleset)
+    get() = rally?.let(::RallyRuleset) ?: bowling?.let(::BowlingRuleset) ?: scoreSheet?.let(::SheetRuleset)
 
 // Set sports
 
@@ -89,9 +91,9 @@ class RallyRuleset(private val rules: RallyRules) : Ruleset {
         )
     }
 
-    override fun accepts(session: GameSession, playerId: String, value: Int): Boolean {
+    override fun accepts(session: GameSession, play: Play): Boolean {
         val state = replayRally(session, rules)
-        return state.winner == null && playerId in state.sides
+        return state.winner == null && play.playerId in state.sides
     }
 }
 
@@ -274,10 +276,10 @@ class BowlingRuleset(private val rules: BowlingRules) : Ruleset {
         )
     }
 
-    override fun accepts(session: GameSession, playerId: String, value: Int): Boolean {
+    override fun accepts(session: GameSession, play: Play): Boolean {
         val state = replayBowling(session, rules)
-        val line = state.lines[playerId] ?: return false
-        return !state.finished && playerId == state.activeId && value in 0..line.standing
+        val line = state.lines[play.playerId] ?: return false
+        return !state.finished && play.playerId == state.activeId && play.value in 0..line.standing
     }
 }
 
@@ -380,4 +382,71 @@ fun bowlingMarks(frame: List<Int>): List<String> {
         standing = if (pins == standing) PINS else standing - pins
     }
     return marks
+}
+
+// Score sheets
+
+/** One seat's sheet: its score in each category filled so far, the bonus and the total. */
+data class SheetLine(
+    val values: Map<String, Int>,
+    val upperSum: Int,
+    val bonus: Int,
+    val total: Int,
+) {
+    fun filled(categoryId: String) = categoryId in values
+}
+
+data class SheetState(
+    val lines: Map<String, SheetLine>,
+    val winners: List<String>,
+    val finished: Boolean,
+    /** The most categories every seat has filled, plus one. */
+    val round: Int,
+)
+
+fun GameSession.sheetState(): SheetState? = options.scoreSheet?.let { replaySheet(this, it) }
+
+class SheetRuleset(private val sheet: ScoreSheet) : Ruleset {
+    override fun replay(session: GameSession): RulesetState {
+        val state = replaySheet(session, sheet)
+        return RulesetState(state.lines.mapValues { it.value.total }, null, state.round, state.winners, state.finished)
+    }
+
+    override fun accepts(session: GameSession, play: Play): Boolean {
+        val category = sheet.categories.firstOrNull { it.id == play.key } ?: return false
+        if (session.player(play.playerId) == null) return false
+        val filled = replaySheet(session, sheet).lines[play.playerId]?.filled(category.id) == true
+        return when {
+            play.cleared -> filled
+            category.choices.isNotEmpty() -> play.value in category.choices
+            else -> play.value in SHEET_MIN..SHEET_MAX
+        }
+    }
+}
+
+private const val SHEET_MIN = -9_999
+private const val SHEET_MAX = 99_999
+
+private fun replaySheet(session: GameSession, sheet: ScoreSheet): SheetState {
+    val ids = sheet.categories.map { it.id }.toSet()
+    val upper = sheet.categories.filter { it.upper }.map { it.id }.toSet()
+    val values = session.players.associate { it.id to mutableMapOf<String, Int>() }
+    for (play in session.plays) {
+        val key = play.key?.takeIf { it in ids } ?: continue
+        val seat = values[play.playerId] ?: continue
+        if (play.cleared) seat -= key else seat[key] = play.value
+    }
+    val lines = values.mapValues { (_, v) ->
+        val upperSum = v.filterKeys { it in upper }.values.sum()
+        val bonus = sheet.bonusAt?.takeIf { upperSum >= it }?.let { sheet.bonus } ?: 0
+        SheetLine(v.toMap(), upperSum, bonus, v.values.sum() + bonus)
+    }
+    val finished = ids.isNotEmpty() && lines.isNotEmpty() && lines.values.all { it.values.size == ids.size }
+    val best = if (sheet.lowestWins) lines.values.minOfOrNull { it.total } else lines.values.maxOfOrNull { it.total }
+    return SheetState(
+        lines = lines,
+        winners = if (finished) lines.filterValues { it.total == best }.keys.toList() else emptyList(),
+        finished = finished,
+        round = ((lines.values.minOfOrNull { it.values.size } ?: 0) + 1).coerceAtMost(ids.size.coerceAtLeast(1)),
+    )
 }
