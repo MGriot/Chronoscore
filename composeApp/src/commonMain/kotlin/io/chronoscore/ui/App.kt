@@ -1,5 +1,7 @@
 package io.chronoscore.ui
 
+import io.chronoscore.ui.dialogs.InviteDialog
+import io.chronoscore.party.PartyState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -109,6 +111,7 @@ private sealed interface OpenDialog {
     /** Correct or delete one match log entry; closing it returns to the log. */
     data class EntryEdit(val entryId: String) : OpenDialog
     data object Share : OpenDialog
+    data object Invite : OpenDialog
 }
 
 /** Dialogs used while playing; with any other open (setup, library, stats, menus) the match is on hold. */
@@ -175,6 +178,12 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
         if (dialog != OpenDialog.Library) libraryNotice = null
     }
 
+    // While hosting, the hub shows how many guests are in; null when not hosting.
+    val partyState by viewModel.party.state.collectAsState()
+    val partyRoom by viewModel.party.room.collectAsState()
+    val guestCount = partyRoom?.let { room -> room.guests.collectAsState().value.size }
+    val hostingGuests = guestCount?.takeIf { partyState is PartyState.On }
+
     ChronoscoreTheme(themeMode) {
         BoxWithConstraints(
             Modifier.fillMaxSize().background(ChronoTheme.colors.background).safeDrawingPadding(),
@@ -191,6 +200,8 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                     onLog = { dialog = OpenDialog.History },
                     onMenu = { dialog = OpenDialog.Menu },
                     onShare = { dialog = OpenDialog.Share },
+                    hostingGuests = hostingGuests,
+                    onInvite = { dialog = OpenDialog.Invite },
                 )
             }
 
@@ -381,6 +392,7 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                 onStats = { dialog = OpenDialog.Stats },
                 onAppearance = { dialog = OpenDialog.Appearance },
                 onShare = { dialog = OpenDialog.Share },
+                onInvite = { dialog = OpenDialog.Invite },
             )
             OpenDialog.Options -> OptionsDialog(
                 options = session.options,
@@ -555,6 +567,7 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
             }
             is OpenDialog.Commander -> CommanderDialog(session, d.playerId, d.rotated, dispatch, dismiss)
             OpenDialog.Share -> ShareDialog(session, outcome, now, files, dismiss)
+            OpenDialog.Invite -> InviteDialog(viewModel.party, storedSession, dismiss)
         }
     }
 }
@@ -618,6 +631,8 @@ private fun CenterStrip(
     onLog: () -> Unit,
     onMenu: () -> Unit,
     onShare: () -> Unit,
+    hostingGuests: Int? = null,
+    onInvite: () -> Unit = {},
 ) {
     Column {
         ResultBanner(session, outcome, onRematch = { dispatch(session.rematch()) }, onNewGame = onNewGame, onShare = onShare)
@@ -643,6 +658,8 @@ private fun CenterStrip(
             onEditAll = onEditAll,
             onLog = onLog,
             onMenu = onMenu,
+            hostingGuests = hostingGuests,
+            onInvite = onInvite,
         )
     }
 }
@@ -660,6 +677,9 @@ private fun CenterHub(
     onEditAll: () -> Unit,
     onLog: () -> Unit,
     onMenu: () -> Unit,
+    /** Guests in while this table is hosted; null when it isn't. */
+    hostingGuests: Int? = null,
+    onInvite: () -> Unit = {},
 ) {
     val c = ChronoTheme.colors
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
@@ -690,6 +710,8 @@ private fun CenterHub(
                 if (canEditAll) IconTap(ChronoIcons.Grid, stringResource(Res.string.edit_all_seats), onClick = onEditAll)
                 IconTap(ChronoIcons.Log, stringResource(Res.string.match_log), onClick = onLog)
                 IconTap(ChronoIcons.Menu, stringResource(Res.string.menu), onClick = onMenu)
+                // Hosting: back to the QR code and the guest list.
+                if (hostingGuests != null) IconTap(ChronoIcons.Invite, stringResource(Res.string.guests_live, hostingGuests), onClick = onInvite)
             }
         }
     }

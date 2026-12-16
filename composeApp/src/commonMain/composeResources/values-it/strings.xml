@@ -54,6 +54,7 @@
     <string name="category">Categoria</string>
     <string name="category_n">Categoria %1$s</string>
     <string name="change_color">Cambia colore</string>
+    <string name="change_network">Cambia</string>
     <string name="change_setup">Cambia impostazioni</string>
     <string name="changed_suffix">· cambiato</string>
     <string name="chart_hint">Tocca o trascina sul grafico per leggere un round.</string>
@@ -174,6 +175,11 @@
     <string name="golden_point">Punto d'oro</string>
     <string name="golden_point_note">Sul 40-40 il punto successivo vince il game, senza vantaggi.</string>
     <string name="grid">Griglia</string>
+    <string name="guest_plays">Gioca come %1$s</string>
+    <string name="guest_unnamed">Ospite</string>
+    <string name="guest_watches">Guarda</string>
+    <string name="guests_count">Ospiti · %1$s</string>
+    <string name="guests_live">Ospiti: %1$s</string>
     <string name="h2h_none">Ancora nessuna partita con un risultato giocata da entrambi.</string>
     <string name="hand_calculator">Calcolo della mano</string>
     <string name="hand_calculator_note">Toccando un round si calcolano i punti della mano da ciò che è successo: scope e settebello, burraci, punti delle carte, bocce o penalità.</string>
@@ -194,6 +200,13 @@
     <string name="increment">Incremento</string>
     <string name="increment_note">Ogni posto guadagna il bonus dopo ogni turno finito in tempo.</string>
     <string name="initiative">Iniziativa</string>
+    <string name="invite_help">Solo i dispositivi di questa rete raggiungono il tavolo, e solo mentre ospiti. La pagina non si apre? Il Wi-Fi di hotel e uffici spesso tiene separati i dispositivi: attiva invece l'hotspot di questo dispositivo. Su un computer, consenti Chronoscore nel firewall.</string>
+    <string name="invite_no_network">Nessuna rete Wi-Fi né hotspot. Collega questo dispositivo al Wi-Fi o attiva il suo hotspot, poi riprova.</string>
+    <string name="invite_no_port">Impossibile aprire il tavolo: un'altra app sta usando la connessione. Riprova.</string>
+    <string name="invite_players">Invita giocatori</string>
+    <string name="invite_qr_description">Codice QR per entrare in questo tavolo</string>
+    <string name="invite_scan">Gli ospiti lo inquadrano con la fotocamera del telefono e il tavolo si apre nel browser, senza app. Devono essere sulla stessa rete Wi-Fi di questo dispositivo, o sul suo hotspot.</string>
+    <string name="invite_starting">Apertura del tavolo…</string>
     <string name="keep_screen_on">Tieni lo schermo acceso</string>
     <string name="keep_screen_on_note">Mentre si gioca una partita. Menu, impostazioni e una partita finita lasciano andare lo schermo in standby come al solito.</string>
     <string name="kept_with_chronoscore">Tenuto con Chronoscore</string>
@@ -208,6 +221,8 @@
     <string name="legs_note">Ogni leg inizia dal posto successivo. Cambiare il gioco o il punteggio di partenza azzera i punteggi; leg e set li mantengono.</string>
     <string name="legs_sets_count">%1$s · SET %2$s</string>
     <string name="legs_to_win">Leg per vincere</string>
+    <string name="lock_table">Chiudi il tavolo</string>
+    <string name="lock_table_note">Nessun altro può entrare; chi è già dentro resta.</string>
     <string name="logged_at_note">Registrata alle %1$s. I cambi successivi di questo contatore si spostano con lei.</string>
     <string name="loser">Perdente</string>
     <string name="lowest_total_note">Per i giochi in cui i punti contano contro di te, come il golf.</string>
@@ -274,6 +289,7 @@
     <string name="name_yahtzee_bonus">Bonus Yahtzee</string>
     <string name="named_wins">%1$s vince</string>
     <string name="names_tie">%1$s pari</string>
+    <string name="network_named">Rete: %1$s</string>
     <string name="new_change_hint">Il nuovo cambio, per esempio +5 o −3</string>
     <string name="new_game">Nuova partita</string>
     <string name="new_game_keeps">Iniziare una nuova partita non cancella nulla: la partita in corso resta in Partite salvate, così puoi continuarla più tardi.</string>
@@ -291,6 +307,7 @@
     <string name="no_counter">nessun %1$s</string>
     <string name="no_game">Nessun gioco</string>
     <string name="no_game_set">Nessun gioco impostato</string>
+    <string name="no_guests">Non è ancora entrato nessuno.</string>
     <string name="no_matches_yet">Ancora nessuna partita.</string>
     <string name="no_pins">Nessun birillo</string>
     <string name="no_result_yet">ancora nessun risultato</string>
@@ -478,6 +495,7 @@
     <string name="step_of">Passo di %1$s</string>
     <string name="step_players">2 · Giocatori</string>
     <string name="steps_every_seat">Usa questi passi su ogni posto</string>
+    <string name="stop_hosting">Smetti di ospitare</string>
     <string name="strike">Strike</string>
     <string name="stripes">Righe</string>
     <string name="style_colored">Colorato</string>
@@ -562,6 +580,7 @@
     <string name="total">Totale</string>
     <string name="total_caps">TOTALE</string>
     <string name="total_speech">totale %1$s</string>
+    <string name="try_again">Riprova</string>
     <string name="turn_deals_caps">TURNO · DISTRIB.</string>
     <string name="turn_limit">Limite di turno</string>
     <string name="turn_limit_note">I timer dei posti e il limite di turno richiedono i turni attivi.</string>

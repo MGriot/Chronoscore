@@ -58,6 +58,7 @@ fun MenuDialog(
     onStats: () -> Unit = {},
     onAppearance: () -> Unit = {},
     onShare: () -> Unit = {},
+    onInvite: () -> Unit = {},
 ) {
     var currentGame by remember { mutableStateOf(session.gameName.orEmpty()) }
     var currentGameChanged by remember { mutableStateOf(false) }
@@ -86,6 +87,7 @@ fun MenuDialog(
         NavRow(stringResource(Res.string.match_options_row, session.options.shortSummary()), ChronoIcons.Options, onClick = onMatchOptions)
         NavRow(stringResource(Res.string.counters_every_seat), ChronoIcons.Plus, onClick = onCountersAllSeats)
         NavRow(stringResource(Res.string.share_standings), ChronoIcons.Share, onClick = onShare)
+        NavRow(stringResource(Res.string.invite_players), ChronoIcons.Invite, onClick = onInvite)
         val seats = session.players.size
         val full = seats >= Limits.MAX_PLAYERS
         Pill(

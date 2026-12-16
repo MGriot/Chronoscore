@@ -5,6 +5,7 @@ Chronoscore keeps score for the games you play at the table. One phone or tablet
 • Counters per seat (Poison, Energy, VP…), a keypad that takes equations, and Edit all seats in one step
 • Match log by round with undo and redo; tap any entry to correct it
 • Dice up to d1000, a coin, a first-player picker and a turn-order shuffle
+• Party table: guests scan a QR code and follow the table on their own phone, or keep their own score, in the browser with no app needed (same Wi-Fi or this phone's hotspot)
 
 <b>Turns and time</b>
 • Turn tracker, passing the deal, match clock, seat timers and turn limits
@@ -25,6 +26,6 @@ Chronoscore keeps score for the games you play at the table. One phone or tablet
 • Backups to a file you keep, and CSV export
 
 <b>Private by design</b>
-Chronoscore has no internet permission, no ads and no accounts. Everything stays on your device.
+No ads, no accounts, no tracking. Chronoscore uses the network only while you host a party table, and then only to talk to phones on your own Wi-Fi or hotspot. It never contacts a server, and your matches stay on your device.
 
 Works with TalkBack: every seat reads its name, score and turn, with actions to add, subtract or enter a value.

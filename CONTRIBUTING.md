@@ -35,7 +35,7 @@ Everything shared lives in `composeApp/src/commonMain/kotlin/io/chronoscore/`.
 - **Docs.** A change users can see is described in `docs/USER_GUIDE.md`, `docs/guide/index.html` and the **Unreleased** section of `CHANGELOG.md`.
 - **Text in two languages.** Every user-visible string lives in `composeResources/values/strings.xml` (English) and `values-it/strings.xml` (Italian), read with `stringResource`. Names the app ships with (presets, counters, sheet categories, "Player n") are stored in English and shown through `builtInName()` in `ui/Names.kt`; add new built-in names there. Keep `engine/` free of words: return enums or numbers and let the UI say them.
 - **Line endings.** Source files use CRLF in the working tree; `.gitattributes` and `core.autocrlf` keep the repository consistent.
-- **No network.** The Android app has no `INTERNET` permission. Changes that need one won't be merged.
+- **No internet.** The `INTERNET` permission is there only for the party table, which talks to devices on the local network while a table is hosted (`party/`, `jvmSharedMain/`). Nothing may contact a server, add analytics or open a socket outside hosting.
 
 ## License
 

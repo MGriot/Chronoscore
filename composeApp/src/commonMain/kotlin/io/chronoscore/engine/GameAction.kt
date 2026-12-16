@@ -50,6 +50,12 @@ sealed interface GameAction {
     /** Passes the turn to the next seat still in; after the last seat the round advances. */
     data object NextTurn : GameAction
 
+    /**
+     * Passes the turn on only while it is still [playerId]'s turn, so a repeated "End turn" from
+     * that seat (a double tap, or a guest's phone) can't skip the next seat.
+     */
+    data class EndTurnOf(val playerId: String) : GameAction
+
     /** Passes the turn back; before the first seat the round goes back one. */
     data object PreviousTurn : GameAction
 

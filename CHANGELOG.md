@@ -26,6 +26,8 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 - Commander preset counts commander casts for the tax.
 - Release workflow, changelog, contributing guide, issue templates and store listing text.
 - Chronoscore is now licensed under GPL-3.0-or-later.
+- **Party table:** Invite players (in the menu) shows a QR code. Guests scan it with the phone camera and the table opens in their browser, with no app to install, on any phone. They can watch every seat live, or take a seat and keep its score, counters, name and turn; the host keeps undo, the log and the stats. Works on the same Wi-Fi or the host's hotspot. Bluetooth is planned next (see docs/multi-device.md).
+- The Android app now holds the `INTERNET` permission, used only while a party table is hosted, to reach phones on the same network. Chronoscore still contacts no server.
 - Every icon button shows its name on long-press (or mouse hover), so the center hub's icons no longer have to be guessed.
 - New game, Edit all seats and the hand calculators stay open on a stray tap beside them, so typed names and points aren't lost. Back and × still close them.
 - **Italian:** the whole app follows the system language, English or Italian (on Android 13+ also per app in the system settings). Built-in names such as presets, counters and score sheet boxes are shown translated, while saved data stays the same in both languages.
