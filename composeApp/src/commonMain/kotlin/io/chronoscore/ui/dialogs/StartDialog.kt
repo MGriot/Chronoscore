@@ -25,11 +25,14 @@ import io.chronoscore.engine.GameAction
 import io.chronoscore.model.GamePreset
 import io.chronoscore.model.GameSession
 import io.chronoscore.model.SessionSummary
-import io.chronoscore.model.seatsLabel
 import io.chronoscore.ui.formatDateTime
 import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.pluralStringResource
+import io.chronoscore.ui.builtInName
+import org.jetbrains.compose.resources.stringResource
 
 /** One quick-start tile: tap starts it, long-press opens it in the setup. */
 private class QuickStart(val title: String, val detail: String, val start: () -> Unit, val customize: () -> Unit)
@@ -52,7 +55,7 @@ fun StartDialog(
     val c = ChronoTheme.colors
     // Dismissing keeps the match on the table, same as Continue.
     DialogFrame("Chronoscore", onContinue, maxWidth = 420.dp) {
-        SectionLabel("Last match", topGap = 0.dp)
+        SectionLabel(stringResource(Res.string.last_match), topGap = 0.dp)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -63,30 +66,30 @@ fun StartDialog(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(session.gameName ?: "No game", style = ChronoTheme.type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(session.gameName?.let { builtInName(it) } ?: stringResource(Res.string.no_game), style = ChronoTheme.type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Note(session.players.joinToString(", ") { it.name })
             Note(
-                "Round ${session.round}" +
-                    (summary?.let { " · last played ${formatDateTime(it.updatedAt)}" } ?: ""),
+                stringResource(Res.string.round_n, session.round) +
+                    (summary?.let { (" " + stringResource(Res.string.last_played_suffix, formatDateTime(it.updatedAt))) } ?: ""),
             )
         }
         Pill(
-            "Continue", Modifier.fillMaxWidth(), style = PillStyle.PRIMARY,
+            stringResource(Res.string.continue_action), Modifier.fillMaxWidth(), style = PillStyle.PRIMARY,
             leadingIcon = ChronoIcons.Play, trailingIcon = ChronoIcons.ArrowRight, textAlign = TextAlign.Start,
             onClick = onContinue,
         )
 
-        SectionLabel("Quick start")
+        SectionLabel(stringResource(Res.string.quick_start))
         val seats = session.players.size
         val tiles = listOf(
             QuickStart(
-                session.gameName?.let { "$it again" } ?: "Same game again",
-                "$seats " + (if (seats == 1) "player" else "players") + " · same setup",
+                session.gameName?.let { stringResource(Res.string.game_again, builtInName(it)) } ?: stringResource(Res.string.same_game_again),
+                pluralStringResource(Res.plurals.players_count, seats, seats) + " · " + stringResource(Res.string.same_setup),
                 start = { onQuickStart(session.rematch()) },
                 customize = { onCustomize(null) },
             ),
         ) + quickStarts.map { preset ->
-            QuickStart(preset.name, presetLine(preset), { onQuickStart(preset.newGameAction()) }, { onCustomize(preset) })
+            QuickStart(builtInName(preset.name), presetLine(preset), { onQuickStart(preset.newGameAction()) }, { onCustomize(preset) })
         }
         tiles.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -94,16 +97,17 @@ fun StartDialog(
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        Note("Tap to start with the players at the table. Long-press to change the setup first.")
+        Note(stringResource(Res.string.quick_start_note))
 
-        NavRow("Custom game…", ChronoIcons.Plus, onClick = onNewGame)
-        NavRow("Saved matches", ChronoIcons.Library, onClick = onSavedMatches)
-        Note("A new game doesn't delete anything: this match stays in Saved matches.")
+        NavRow(stringResource(Res.string.custom_game), ChronoIcons.Plus, onClick = onNewGame)
+        NavRow(stringResource(Res.string.saved_matches), ChronoIcons.Library, onClick = onSavedMatches)
+        Note(stringResource(Res.string.new_game_keeps_short))
     }
 }
 
+@Composable
 private fun presetLine(preset: GamePreset): String =
-    preset.seatsLabel() + if (preset.options.darts == null) " · start ${preset.startingScore}" else ""
+    preset.seatsLabel() + if (preset.options.darts == null) (" " + stringResource(Res.string.start_score_suffix, preset.startingScore)) else ""
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -116,7 +120,7 @@ private fun QuickTile(tile: QuickStart, modifier: Modifier) {
             .background(c.surface)
             .border(1.dp, c.outline, ChronoShapes.control)
             .combinedClickable(
-                onClickLabel = "Start ${tile.title}", onLongClickLabel = "Change setup",
+                onClickLabel = stringResource(Res.string.start_named, tile.title), onLongClickLabel = stringResource(Res.string.change_setup),
                 onLongClick = tile.customize, onClick = tile.start,
             )
             .padding(horizontal = 12.dp, vertical = 10.dp),

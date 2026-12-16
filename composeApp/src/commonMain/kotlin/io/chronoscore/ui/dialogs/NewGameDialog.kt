@@ -1,5 +1,8 @@
 package io.chronoscore.ui.dialogs
 
+import org.jetbrains.compose.resources.pluralStringResource
+import io.chronoscore.model.PresetCategory
+import io.chronoscore.ui.rememberSeatNames
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,11 +42,14 @@ import io.chronoscore.model.GameSession
 import io.chronoscore.model.Limits
 import io.chronoscore.model.category
 import io.chronoscore.model.sameSetupAs
-import io.chronoscore.model.seatsLabel
 import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import io.chronoscore.ui.builtInName
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val ScorePresets = listOf(20, 30, 40)
 private val TeamSizes = listOf(1, 2, 3)
@@ -99,7 +105,9 @@ fun NewGameDialog(
     }
     var showOptions by remember { mutableStateOf(false) }
     // "Saved as preset …", shown until the setup changes again.
-    var savedMessage by remember { mutableStateOf<String?>(null) }
+    // What Save just did, as a message and the preset's name; worded in composition.
+    var savedMessage by remember { mutableStateOf<Pair<StringResource, String>?>(null) }
+    val myPreset = stringResource(Res.string.my_preset)
     // Only seats the user changed are renamed or recolored after the engine sets the table up.
     val names = remember { mutableStateMapOf<Int, String>() }
     val colors = remember { mutableStateMapOf<Int, String>() }
@@ -118,7 +126,7 @@ fun NewGameDialog(
     }
 
     /** The setup on screen as a preset; what Save stores and what the selected preset is compared with. */
-    fun currentPreset(id: String = "", name: String = gameName.trim().ifEmpty { "My preset" }) = GamePreset(
+    fun currentPreset(id: String = "", name: String = gameName.trim().ifEmpty { myPreset }) = GamePreset(
         id = id,
         name = name,
         gameName = gameName.trim().ifEmpty { null },
@@ -133,19 +141,23 @@ fun NewGameDialog(
     val current = currentPreset()
     val edited = selected != null && !selected.sameSetupAs(current)
 
-    fun save(preset: GamePreset, message: (GamePreset) -> String) {
+    fun save(preset: GamePreset, message: StringResource) {
         val saved = onSavePreset(preset)
         presetId = saved.id
-        savedMessage = message(saved)
+        savedMessage = message to saved.name
     }
 
-    /** The name the engine gives seat [i]: carried over, or "Team n" / "Player n" when the seat changes kind. */
+    val seatNames = rememberSeatNames()
+
+    /** The name the engine gives seat [i], as shown: carried over, or "Team n" / "Player n" when the seat changes kind. */
     fun defaultName(i: Int): String {
         val old = session.players.getOrNull(i)
-        return when {
-            teamSize > 1 -> if (old != null && old.members.size == teamSize) old.name else "Team ${i + 1}"
-            else -> soloSeatName(old, i)
-        }
+        return seatNames.shown(
+            when {
+                teamSize > 1 -> if (old != null && old.members.size == teamSize) old.name else "Team ${i + 1}"
+                else -> soloSeatName(old, i)
+            },
+        )
     }
 
     fun defaultColor(i: Int) = session.players.getOrNull(i)?.colorHex ?: Accents.all[i % Accents.all.size]
@@ -162,13 +174,13 @@ fun NewGameDialog(
     }
 
     DialogFrame(
-        "New game", onDismiss, maxWidth = 440.dp,
+        stringResource(Res.string.new_game), onDismiss, maxWidth = 440.dp,
         footer = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (step == 0) Pill("Players", Modifier.weight(1f), trailingIcon = ChronoIcons.ArrowRight) { step = 1 }
-                Pill("Start new game", Modifier.weight(1f), style = PillStyle.PRIMARY, leadingIcon = ChronoIcons.Play, onClick = ::start)
+                if (step == 0) Pill(stringResource(Res.string.players), Modifier.weight(1f), trailingIcon = ChronoIcons.ArrowRight) { step = 1 }
+                Pill(if (step == 0) stringResource(Res.string.start) else stringResource(Res.string.start_new_game), Modifier.weight(1f), style = PillStyle.PRIMARY, leadingIcon = ChronoIcons.Play, onClick = ::start)
             }
-            val message = savedMessage
+            val message = savedMessage?.let { (res, name) -> stringResource(res, builtInName(name)) }
             when {
                 message != null && !edited -> Text(
                     message, style = ChronoTheme.type.body.copy(fontSize = 14.sp), color = c.muted,
@@ -176,32 +188,32 @@ fun NewGameDialog(
                 )
                 selected != null && !BuiltInPresets.isBuiltIn(selected) && edited ->
                     Row(Modifier.align(Alignment.CenterHorizontally)) {
-                        TextAction("Update \"${selected.name}\"") {
-                            save(currentPreset(selected.id, selected.name)) { "Updated preset \"${it.name}\"" }
+                        TextAction(stringResource(Res.string.update_preset, selected.name)) {
+                            save(currentPreset(selected.id, selected.name), Res.string.updated_preset)
                         }
-                        TextAction("Save as new preset") { save(currentPreset()) { "Saved as preset \"${it.name}\"" } }
+                        TextAction(stringResource(Res.string.save_new_preset)) { save(currentPreset(), Res.string.saved_preset) }
                     }
                 // Nothing to save: the preset as it is.
-                selected != null && !edited -> TextAction("Preset unchanged", Modifier.align(Alignment.CenterHorizontally), enabled = false) {}
-                else -> TextAction("Save as new preset", Modifier.align(Alignment.CenterHorizontally)) {
-                    save(currentPreset()) { "Saved as preset \"${it.name}\"" }
+                selected != null && !edited -> TextAction(stringResource(Res.string.preset_unchanged), Modifier.align(Alignment.CenterHorizontally), enabled = false) {}
+                else -> TextAction(stringResource(Res.string.save_new_preset), Modifier.align(Alignment.CenterHorizontally)) {
+                    save(currentPreset(), Res.string.saved_preset)
                 }
             }
         },
     ) {
-        Segmented(listOf("1 · Game", "2 · Players"), step, onSelect = { step = it })
+        Segmented(listOf(stringResource(Res.string.step_game), stringResource(Res.string.step_players)), step, onSelect = { step = it })
 
         if (step == 0) {
             presets.groupBy { it.category() }.entries.sortedBy { it.key.ordinal }.forEach { (category, group) ->
                 SectionLabel(category.title)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    group.forEach { preset -> Pill(preset.name, selected = preset.id == presetId) { applyPreset(preset) } }
+                    group.forEach { preset -> Pill(builtInName(preset.name), selected = preset.id == presetId) { applyPreset(preset) } }
                 }
                 // Right under its own group, so the card shows next to the pill that was tapped.
                 if (selected != null && selected in group) {
                     PresetCard(selected, current, edited)
                     if (!BuiltInPresets.isBuiltIn(selected)) {
-                        TextAction("Delete preset \"${selected.name}\"") {
+                        TextAction(stringResource(Res.string.delete_preset, selected.name)) {
                             onDeletePreset(selected.id)
                             presetId = null
                         }
@@ -209,18 +221,18 @@ fun NewGameDialog(
                 }
             }
             if (selected == null) {
-                Note("Pick a preset to fill in the game, players, starting score, counters and options. You can change any of them before starting.")
+                Note(stringResource(Res.string.preset_pick_note))
             }
 
-            SectionLabel("Game")
-            GamePicker(gameName, { gameName = it }, knownGames, label = "Game for the new match (optional)")
+            SectionLabel(stringResource(Res.string.game))
+            GamePicker(gameName, { gameName = it }, knownGames, label = stringResource(Res.string.game_field_hint))
             if (options.darts != null) {
                 // The engine takes the start from the darts game (X01 start, otherwise 0).
-                Note("The darts game sets the starting score.")
+                Note(stringResource(Res.string.darts_sets_start))
             } else {
-                Text("Starting score", style = ChronoTheme.type.body, color = c.text)
+                Text(stringResource(Res.string.starting_score), style = ChronoTheme.type.body, color = c.text)
                 Segmented(
-                    options = ScorePresets.map { "$it" } + "Custom",
+                    options = ScorePresets.map { "$it" } + stringResource(Res.string.custom),
                     selectedIndex = if (custom) ScorePresets.size else ScorePresets.indexOf(startingScore).coerceAtLeast(0),
                     onSelect = { i ->
                         custom = i == ScorePresets.size
@@ -237,40 +249,40 @@ fun NewGameDialog(
                             customScore = v.filter(Char::isDigit).take(5)
                             customScore.toIntOrNull()?.let { startingScore = it }
                         },
-                        placeholder = "Custom starting score",
+                        placeholder = stringResource(Res.string.custom_starting_score),
                         keyboardType = KeyboardType.Number,
                         showCounter = false,
                     )
                 }
             }
-            NavRow("Options · ${options.shortSummary()}", ChronoIcons.Options) { showOptions = true }
+            NavRow(stringResource(Res.string.options_row, options.shortSummary()), ChronoIcons.Options) { showOptions = true }
             Note(
-                "Starting a new game doesn't delete anything: the current match" +
-                    (session.gameName?.let { " ($it)" } ?: "") + " stays in Saved matches, so you can continue it later.",
+                session.gameName?.let { stringResource(Res.string.new_game_keeps_named, builtInName(it)) }
+                    ?: stringResource(Res.string.new_game_keeps),
             )
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (teamSize > 1) "Teams" else "Players", style = ChronoTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
+                Text(if (teamSize > 1) stringResource(Res.string.teams) else stringResource(Res.string.players), style = ChronoTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
                 Stepper(
                     "$playerCount", onDecrement = { playerCount-- }, onIncrement = { playerCount++ },
                     decrementEnabled = playerCount > Limits.MIN_PLAYERS, incrementEnabled = playerCount < Limits.MAX_PLAYERS,
-                    label = "players",
+                    label = stringResource(Res.string.players_lower),
                 )
             }
             // A team seat shares one score between its members (Scopone, Burraco in pairs, bocce teams).
             Segmented(
-                options = TeamSizes.map { if (it == 1) "One per seat" else "Teams of $it" },
+                options = TeamSizes.map { if (it == 1) stringResource(Res.string.one_per_seat) else stringResource(Res.string.teams_of, it) },
                 selectedIndex = TeamSizes.indexOf(teamSize).coerceAtLeast(0),
                 onSelect = { teamSize = TeamSizes[it] },
             )
-            SectionLabel(if (teamSize > 1) "Teams" else "Seats")
+            SectionLabel(if (teamSize > 1) stringResource(Res.string.teams) else stringResource(Res.string.seats))
             repeat(playerCount) { i ->
                 val color = colors[i] ?: defaultColor(i)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     // Tap the dot to move to the next seat color.
                     Box(
                         Modifier.size(44.dp).clip(CircleShape)
-                            .clickable(onClickLabel = "Change color") {
+                            .clickable(onClickLabel = stringResource(Res.string.change_color)) {
                                 val at = Accents.all.indexOf(color)
                                 colors[i] = Accents.all[(at + 1) % Accents.all.size]
                             },
@@ -288,14 +300,14 @@ fun NewGameDialog(
                 }
             }
             Note(
-                if (teamSize > 1) "Add team members from each seat's editor once the game starts."
-                else "Names, colors and saved players carry over from the table. Tap a dot to change its color.",
+                if (teamSize > 1) stringResource(Res.string.team_members_note)
+                else stringResource(Res.string.carry_over_note),
             )
         }
     }
 
     if (showOptions) {
-        OptionsDialog(options, { options = it }, { showOptions = false }, title = "New game options")
+        OptionsDialog(options, { options = it }, { showOptions = false }, title = stringResource(Res.string.new_game_options))
     }
 }
 
@@ -317,31 +329,51 @@ private fun PresetCard(preset: GamePreset, current: GamePreset, edited: Boolean)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Preset \"${preset.name}\"", style = ChronoTheme.type.body, color = c.text,
+                stringResource(Res.string.preset_named, builtInName(preset.name)), style = ChronoTheme.type.body, color = c.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             Text(
                 when {
-                    edited -> "EDITED"
-                    BuiltInPresets.isBuiltIn(preset) -> "BUILT-IN"
-                    else -> "YOURS"
+                    edited -> stringResource(Res.string.tag_edited)
+                    BuiltInPresets.isBuiltIn(preset) -> stringResource(Res.string.tag_built_in)
+                    else -> stringResource(Res.string.tag_yours)
                 },
                 style = ChronoTheme.type.label, color = if (edited) c.text else c.muted,
             )
         }
-        PresetRow("Game", current.gameName ?: "None", current.gameName != preset.gameName)
-        PresetRow("Players", current.seatsLabel(), current.playerCount != preset.playerCount || current.teamSize != preset.teamSize?.takeIf { it > 1 })
+        PresetRow(stringResource(Res.string.game), current.gameName ?: stringResource(Res.string.none), current.gameName != preset.gameName)
+        PresetRow(stringResource(Res.string.players), current.seatsLabel(), current.playerCount != preset.playerCount || current.teamSize != preset.teamSize?.takeIf { it > 1 })
         if (current.options.darts == null) {
-            PresetRow("Starting score", "${current.startingScore}", current.startingScore != preset.startingScore)
+            PresetRow(stringResource(Res.string.starting_score), "${current.startingScore}", current.startingScore != preset.startingScore)
         }
-        PresetRow("Counters", current.counters.joinToString().ifEmpty { "None" }, current.counters != preset.counters)
-        PresetRow("Options", current.options.summary(), current.options != preset.options)
+        PresetRow(stringResource(Res.string.counters), current.counters.map { builtInName(it) }.joinToString().ifEmpty { stringResource(Res.string.none) }, current.counters != preset.counters)
+        PresetRow(stringResource(Res.string.options), current.options.summary(), current.options != preset.options)
         Note(
-            if (edited) "Changed from the preset. The changes apply to this game only unless you save them below."
-            else "Player names and colors aren't part of a preset: they come from the table.",
+            if (edited) stringResource(Res.string.preset_changed_note)
+            else stringResource(Res.string.preset_names_note),
         )
     }
 }
+
+/** A preset group's title in the list. */
+private val PresetCategory.title: String
+    @Composable get() = stringResource(
+        when (this) {
+            PresetCategory.SAVED -> Res.string.presets_yours
+            PresetCategory.CARDS -> Res.string.presets_cards
+            PresetCategory.BOARD -> Res.string.presets_board
+            PresetCategory.DARTS -> Res.string.presets_darts
+            PresetCategory.SPORTS -> Res.string.presets_sports
+            PresetCategory.TIMERS -> Res.string.presets_timers
+            PresetCategory.BOULES -> Res.string.presets_boules
+        },
+    )
+
+/** "4 players", or "2 teams of 2" for team games. */
+@Composable
+internal fun GamePreset.seatsLabel(): String =
+    teamSize?.takeIf { it > 1 }?.let { pluralStringResource(Res.plurals.teams_of_count, playerCount, playerCount, it) }
+        ?: pluralStringResource(Res.plurals.players_count, playerCount, playerCount)
 
 @Composable
 private fun PresetRow(label: String, value: String, changed: Boolean) {
@@ -349,7 +381,7 @@ private fun PresetRow(label: String, value: String, changed: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.muted, modifier = Modifier.width(104.dp))
         Text(
-            value + if (changed) "  · changed" else "",
+            value + if (changed) ("  " + stringResource(Res.string.changed_suffix)) else "",
             style = ChronoTheme.type.body.copy(fontSize = 13.sp, fontWeight = if (changed) FontWeight.SemiBold else FontWeight.Normal),
             color = c.text, modifier = Modifier.weight(1f),
         )

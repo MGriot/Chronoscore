@@ -82,6 +82,8 @@ import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.ChronoscoreTheme
 import io.chronoscore.viewmodel.GameViewModel
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 private sealed interface OpenDialog {
     data object None : OpenDialog
@@ -123,7 +125,10 @@ private fun OpenDialog.duringPlay(): Boolean = when (this) {
  */
 @Composable
 fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn: (Boolean) -> Unit = {}) {
-    val session by viewModel.session.collectAsState()
+    val storedSession by viewModel.session.collectAsState()
+    // The UI shows default seat names ("Player 3") in the app's language; dispatch turns them back.
+    val seatNames = rememberSeatNames()
+    val session = remember(storedSession, seatNames) { storedSession.withShownNames(seatNames) }
     val utility by viewModel.utility.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val seatStyle by viewModel.seatStyle.collectAsState()
@@ -136,13 +141,14 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
     var dialog by remember {
         mutableStateOf(if (viewModel.consumeStartScreen()) OpenDialog.Start else OpenDialog.None)
     }
-    var libraryNotice by remember { mutableStateOf<String?>(null) }
+    // Worded in composition, so it follows the app's language.
+    var libraryNotice by remember { mutableStateOf<(@Composable () -> String)?>(null) }
     // Score taps, darts and turn changes tick, so a count can be followed without looking.
     val feedback = LocalHapticFeedback.current
-    val dispatch: (GameAction) -> Unit = remember(haptics, feedback) {
+    val dispatch: (GameAction) -> Unit = remember(haptics, feedback, seatNames) {
         { action ->
             if (haptics && action.ticks()) feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
-            viewModel.dispatch(action)
+            viewModel.dispatch(action.withStoredNames(seatNames))
         }
     }
     val now = rememberNow(session.timing.isRunning)
@@ -297,7 +303,8 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                 onCustomize = { dialog = OpenDialog.NewGame(it) },
             )
             is OpenDialog.NewGame -> NewGameDialog(
-                session = session,
+                // The stored names: setup works out each seat's default name the way the engine does.
+                session = storedSession,
                 knownGames = knownGames(library),
                 presets = presets,
                 onStart = { setup ->
@@ -400,24 +407,29 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                 onExportBackup = {
                     viewModel.exportBackup { text ->
                         files.saveText("chronoscore-backup-${isoDate(nowMillis())}.json", "application/json", text) { ok ->
-                            libraryNotice = if (ok) "Backup saved." else "Backup not saved."
+                            libraryNotice = { stringResource(if (ok) Res.string.backup_saved else Res.string.backup_not_saved) }
                         }
                     }
                 },
                 onImportBackup = {
                     files.openText(listOf("application/json", "text/plain", "application/octet-stream")) { text ->
-                        if (text == null) libraryNotice = "Nothing imported."
-                        else viewModel.importBackup(text) { libraryNotice = it }
+                        if (text == null) libraryNotice = { stringResource(Res.string.nothing_imported) }
+                        else viewModel.importBackup(text) { r ->
+                            libraryNotice = {
+                                if (r == null) stringResource(Res.string.not_a_backup)
+                                else stringResource(Res.string.backup_imported, r.matches, r.presets, r.players)
+                            }
+                        }
                     }
                 },
                 onExportCsv = {
                     val name = (session.gameName ?: "match").filter { it.isLetterOrDigit() || it == ' ' || it == '-' }.trim()
                         .replace(' ', '-').lowercase().ifEmpty { "match" }
                     files.saveText("$name-${isoDate(session.timestamp)}.csv", "text/csv", matchCsv(session, ::formatDateTime)) { ok ->
-                        libraryNotice = if (ok) "Match saved as CSV." else "CSV not saved."
+                        libraryNotice = { stringResource(if (ok) Res.string.csv_saved else Res.string.csv_not_saved) }
                     }
                 },
-                notice = libraryNotice,
+                notice = libraryNotice?.invoke(),
                 onStats = { dialog = OpenDialog.Stats },
             )
             is OpenDialog.Keypad -> {
@@ -431,7 +443,7 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                     KeypadDialog(
                         playerName = player.name,
                         playerColor = player.colorHex,
-                        targetLabel = counterName ?: "Score",
+                        targetLabel = counterName ?: stringResource(Res.string.score),
                         current = current,
                         rotated = d.rotated,
                         seatCount = session.players.size,
@@ -473,7 +485,7 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                     KeypadDialog(
                         playerName = player.name,
                         playerColor = player.colorHex,
-                        targetLabel = "Round ${d.round}",
+                        targetLabel = stringResource(Res.string.round_n, d.round),
                         current = current,
                         rotated = false,
                         seatCount = 1,
@@ -620,7 +632,7 @@ private fun CenterStrip(
             )
         }
         CenterHub(
-            gameName = session.gameName,
+            gameName = session.gameName?.let { builtInName(it) },
             canUndo = session.canUndo,
             canRedo = session.canRedo,
             // Darts, points and rolls decide the scores, so they can't be edited by hand.
@@ -659,7 +671,7 @@ private fun CenterHub(
                     gameName!!.uppercase(),
                     style = ChronoTheme.type.label.copy(fontSize = 11.sp, letterSpacing = 1.sp),
                     color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 240.dp).padding(bottom = 2.dp).clickable(onClickLabel = "Open menu", onClick = onMenu),
+                    modifier = Modifier.widthIn(max = 240.dp).padding(bottom = 2.dp).clickable(onClickLabel = stringResource(Res.string.open_menu), onClick = onMenu),
                 )
             }
             Row(
@@ -671,13 +683,13 @@ private fun CenterHub(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconTap(ChronoIcons.Undo, "Undo", enabled = canUndo, onClick = onUndo)
+                IconTap(ChronoIcons.Undo, stringResource(Res.string.undo), enabled = canUndo, onClick = onUndo)
                 // Only after an Undo, so the hub stays narrow the rest of the time.
-                if (canRedo) IconTap(ChronoIcons.Redo, "Redo", onClick = onRedo)
-                IconTap(ChronoIcons.Dice, "Dice & utilities", onClick = onDice)
-                if (canEditAll) IconTap(ChronoIcons.Grid, "Edit all seats", onClick = onEditAll)
-                IconTap(ChronoIcons.Log, "Match log", onClick = onLog)
-                IconTap(ChronoIcons.Menu, "Menu", onClick = onMenu)
+                if (canRedo) IconTap(ChronoIcons.Redo, stringResource(Res.string.redo), onClick = onRedo)
+                IconTap(ChronoIcons.Dice, stringResource(Res.string.dice_utilities), onClick = onDice)
+                if (canEditAll) IconTap(ChronoIcons.Grid, stringResource(Res.string.edit_all_seats), onClick = onEditAll)
+                IconTap(ChronoIcons.Log, stringResource(Res.string.match_log), onClick = onLog)
+                IconTap(ChronoIcons.Menu, stringResource(Res.string.menu), onClick = onMenu)
             }
         }
     }

@@ -20,6 +20,9 @@ import io.chronoscore.model.GameSession
 import io.chronoscore.model.Limits
 import io.chronoscore.model.SubCounterPresets
 import io.chronoscore.ui.theme.ChronoTheme
+import io.chronoscore.resources.*
+import io.chronoscore.ui.builtInName
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Counters on every seat (UI kit · Menu & all seats). Turning a counter on adds it to every
@@ -33,7 +36,7 @@ fun CountersAllSeatsDialog(
 ) {
     val c = ChronoTheme.colors
     var custom by remember { mutableStateOf("") }
-    var skippedNote by remember { mutableStateOf<String?>(null) }
+    var skippedNote by remember { mutableStateOf<(@Composable () -> String)?>(null) }
     val seats = session.players.size
 
     val names = (SubCounterPresets + session.players.flatMap { p -> p.subCounters.map { it.name } })
@@ -46,12 +49,12 @@ fun CountersAllSeatsDialog(
             p.subCounters.none { it.name.equals(name, ignoreCase = true) } && p.subCounters.size >= Limits.MAX_SUB_COUNTERS
         }
         skippedNote = if (skipped.isEmpty()) null
-        else "$name skipped on ${skipped.joinToString { it.name }} — already holding ${Limits.MAX_SUB_COUNTERS} counters."
+        else ({ stringResource(Res.string.counters_skipped, builtInName(name), skipped.joinToString { it.name }, Limits.MAX_SUB_COUNTERS) })
         dispatch(GameAction.SetCounterOnAllSeats(name, enabled = true))
     }
 
-    DialogFrame("Counters on every seat", onDismiss, maxWidth = 420.dp) {
-        Note("Turn a counter on to add it to every seat at its starting value. Per-seat counters stay editable from each seat.")
+    DialogFrame(stringResource(Res.string.counters_every_seat), onDismiss, maxWidth = 420.dp) {
+        Note(stringResource(Res.string.counters_all_note))
 
         Column {
             names.forEachIndexed { i, name ->
@@ -64,13 +67,13 @@ fun CountersAllSeatsDialog(
                 }
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(name, style = ChronoTheme.type.body, color = c.text)
+                        Text(builtInName(name), style = ChronoTheme.type.body, color = c.text)
                         Text(
-                            if (on == 0) "Off" else "On $on of $seats seats",
+                            if (on == 0) stringResource(Res.string.off) else stringResource(Res.string.on_n_of_seats, on, seats),
                             style = ChronoTheme.type.body.copy(fontSize = 12.sp), color = c.muted,
                         )
                     }
-                    ChronoSwitch(state, description = "Toggle $name on every seat", onToggle = {
+                    ChronoSwitch(state, description = stringResource(Res.string.toggle_every_seat, builtInName(name)), onToggle = {
                         if (state == SwitchState.ON) {
                             skippedNote = null
                             dispatch(GameAction.SetCounterOnAllSeats(name, enabled = false))
@@ -84,18 +87,18 @@ fun CountersAllSeatsDialog(
             ChronoTextField(
                 value = custom,
                 onValueChange = { custom = it },
-                label = "Custom counter for all",
-                placeholder = "e.g. Rads",
+                label = stringResource(Res.string.custom_counter_all),
+                placeholder = stringResource(Res.string.counter_example_hint),
                 maxLength = Limits.MAX_NAME_LENGTH,
                 showCounter = false,
                 modifier = Modifier.weight(1f),
             )
-            Pill("Add", enabled = custom.isNotBlank()) {
+            Pill(stringResource(Res.string.add), enabled = custom.isNotBlank()) {
                 enable(custom.trim())
                 custom = ""
             }
         }
-        skippedNote?.let { Text(it, style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.negative) }
-        Note("Each seat holds up to ${Limits.MAX_SUB_COUNTERS} counters; seats already full are skipped and named. Turning a counter off removes it, and its log entries, from every seat.")
+        skippedNote?.let { Text(it(), style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.negative) }
+        Note(stringResource(Res.string.counters_limit_note, Limits.MAX_SUB_COUNTERS))
     }
 }

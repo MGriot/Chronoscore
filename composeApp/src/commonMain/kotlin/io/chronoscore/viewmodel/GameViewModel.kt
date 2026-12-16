@@ -211,24 +211,26 @@ class GameViewModel(
         }
     }
 
-    /** Imports a backup; [onDone] gets a short message for the user. */
-    fun importBackup(text: String, onDone: (String) -> Unit) {
+    /** What a backup brought in: matches, presets and saved players. */
+    data class BackupImport(val matches: Int, val presets: Int, val players: Int)
+
+    /** Imports a backup; [onDone] gets what came in, or null when the file isn't a backup. */
+    fun importBackup(text: String, onDone: (BackupImport?) -> Unit) {
         val repo = repository ?: return
         viewModelScope.launch {
-            val message = withContext(ioDispatcher) {
+            val result = withContext(ioDispatcher) {
                 try {
                     val backup = BackupCodec.decode(text)
                     val count = repo.importBackup(backup, keepSessionId = _session.value.id)
-                    "Imported $count ${if (count == 1) "match" else "matches"}, " +
-                        "${backup.presets.size} presets and ${backup.profiles.size} players."
+                    BackupImport(count, backup.presets.size, backup.profiles.size)
                 } catch (e: IllegalArgumentException) {
-                    "That file isn't a Chronoscore backup."
+                    null
                 }
             }
             _presets.value = BuiltInPresets.all + repo.presets()
             _profiles.value = repo.profiles()
             refreshLibrary()
-            onDone(message)
+            onDone(result)
         }
     }
 

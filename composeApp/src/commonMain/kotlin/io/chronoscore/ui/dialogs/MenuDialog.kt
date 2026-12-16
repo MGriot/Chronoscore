@@ -37,6 +37,8 @@ import io.chronoscore.ui.theme.parseHex
 import io.chronoscore.ui.theme.seatFill
 import io.chronoscore.viewmodel.SeatStyle
 import io.chronoscore.viewmodel.ThemeMode
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Menu (UI kit · Menu & all seats), short enough for one phone screen: this match's game and
@@ -62,8 +64,8 @@ fun MenuDialog(
     var confirmReset by remember { mutableStateOf(false) }
     var seatsAdded by remember { mutableIntStateOf(0) }
 
-    DialogFrame("Menu", onDismiss, maxWidth = 420.dp) {
-        SectionLabel("This match", topGap = 0.dp)
+    DialogFrame(stringResource(Res.string.menu), onDismiss, maxWidth = 420.dp) {
+        SectionLabel(stringResource(Res.string.this_match), topGap = 0.dp)
         GamePicker(
             value = currentGame,
             onValueChange = {
@@ -72,22 +74,22 @@ fun MenuDialog(
                 dispatch(GameAction.SetGameName(it.ifBlank { null }))
             },
             knownGames = knownGames,
-            label = "This match's game",
+            label = stringResource(Res.string.this_match_game),
         )
         if (currentGameChanged) {
             val name = currentGame.trim()
             Note(
-                if (name.isEmpty()) "Saved. This match is now filed under \"No game\"."
-                else "Saved. This match is now filed under \"$name\" in Saved matches.",
+                if (name.isEmpty()) stringResource(Res.string.filed_no_game)
+                else stringResource(Res.string.filed_under, name),
             )
         }
-        NavRow("Match options · ${session.options.shortSummary()}", ChronoIcons.Options, onClick = onMatchOptions)
-        NavRow("Counters on every seat", ChronoIcons.Plus, onClick = onCountersAllSeats)
-        NavRow("Share standings", ChronoIcons.Share, onClick = onShare)
+        NavRow(stringResource(Res.string.match_options_row, session.options.shortSummary()), ChronoIcons.Options, onClick = onMatchOptions)
+        NavRow(stringResource(Res.string.counters_every_seat), ChronoIcons.Plus, onClick = onCountersAllSeats)
+        NavRow(stringResource(Res.string.share_standings), ChronoIcons.Share, onClick = onShare)
         val seats = session.players.size
         val full = seats >= Limits.MAX_PLAYERS
         Pill(
-            if (full) "Table full · $seats of ${Limits.MAX_PLAYERS}" else "Add seat · $seats of ${Limits.MAX_PLAYERS}",
+            if (full) stringResource(Res.string.table_full, seats, Limits.MAX_PLAYERS) else stringResource(Res.string.add_seat_count, seats, Limits.MAX_PLAYERS),
             Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Person, enabled = !full,
         ) {
             dispatch(GameAction.AddPlayer)
@@ -96,20 +98,20 @@ fun MenuDialog(
         // The Menu covers the board, so say what the tap did.
         if (seatsAdded > 0) {
             Note(
-                (if (seatsAdded == 1) "Added \"${session.players.last().name}\"." else "Added $seatsAdded seats.") +
-                    " Close the menu to see it on the board; tap a seat there to rename it.",
+                if (seatsAdded == 1) stringResource(Res.string.added_seat_named, session.players.last().name)
+                else stringResource(Res.string.added_seats_count, seatsAdded),
             )
         }
 
         SectionLabel("Chronoscore")
-        NavRow("New game", ChronoIcons.Play, onClick = onNewGame)
-        NavRow("Saved matches", ChronoIcons.Library, onClick = onOpenLibrary)
-        NavRow("Players & stats", ChronoIcons.Person, onClick = onStats)
-        NavRow("Appearance", ChronoIcons.Palette, onClick = onAppearance)
+        NavRow(stringResource(Res.string.new_game), ChronoIcons.Play, onClick = onNewGame)
+        NavRow(stringResource(Res.string.saved_matches), ChronoIcons.Library, onClick = onOpenLibrary)
+        NavRow(stringResource(Res.string.players_stats), ChronoIcons.Person, onClick = onStats)
+        NavRow(stringResource(Res.string.appearance), ChronoIcons.Palette, onClick = onAppearance)
 
         Spacer(Modifier.height(12.dp))
         Pill(
-            if (confirmReset) "Tap to confirm" else "Reset scores", Modifier.fillMaxWidth(),
+            if (confirmReset) stringResource(Res.string.tap_to_confirm) else stringResource(Res.string.reset_scores), Modifier.fillMaxWidth(),
             style = if (confirmReset) PillStyle.DESTRUCTIVE else PillStyle.SECONDARY,
         ) {
             if (confirmReset) {
@@ -133,28 +135,28 @@ fun AppearanceDialog(
     haptics: Boolean = true,
     onHaptics: (Boolean) -> Unit = {},
 ) {
-    DialogFrame("Appearance", onDismiss, maxWidth = 420.dp) {
-        SectionLabel("Seat style", topGap = 0.dp)
+    DialogFrame(stringResource(Res.string.appearance), onDismiss, maxWidth = 420.dp) {
+        SectionLabel(stringResource(Res.string.seat_style), topGap = 0.dp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SeatStylePreview(SeatStyle.NEUTRAL, seatStyle == SeatStyle.NEUTRAL, Modifier.weight(1f)) { onSeatStyle(SeatStyle.NEUTRAL) }
             SeatStylePreview(SeatStyle.COLORED, seatStyle == SeatStyle.COLORED, Modifier.weight(1f)) { onSeatStyle(SeatStyle.COLORED) }
         }
-        SectionLabel("Theme")
+        SectionLabel(stringResource(Res.string.theme))
         Segmented(
-            options = listOf("System", "Dark", "Light"),
+            options = listOf(stringResource(Res.string.theme_system), stringResource(Res.string.theme_dark), stringResource(Res.string.theme_light)),
             selectedIndex = themeMode.ordinal,
             onSelect = { onThemeMode(ThemeMode.entries[it]) },
         )
-        SectionLabel("Screen")
+        SectionLabel(stringResource(Res.string.screen))
         SwitchRow(
-            "Keep the screen on",
-            "While a match is being played. Menus, setup and a finished match let the screen sleep as usual.",
+            stringResource(Res.string.keep_screen_on),
+            stringResource(Res.string.keep_screen_on_note),
             keepScreenOn,
             onChange = onKeepScreenOn,
         )
         SwitchRow(
-            "Vibrate on taps",
-            "A short tick for each score change, dart and turn, so you can count without looking. Follows the phone's own touch vibration setting.",
+            stringResource(Res.string.vibrate_on_taps),
+            stringResource(Res.string.vibrate_note),
             haptics,
             onChange = onHaptics,
         )
@@ -189,7 +191,7 @@ private fun SeatStylePreview(style: SeatStyle, selected: Boolean, modifier: Modi
         }
         Spacer(Modifier.size(2.dp))
         Text(
-            if (style == SeatStyle.NEUTRAL) "Neutral" else "Colored",
+            if (style == SeatStyle.NEUTRAL) stringResource(Res.string.style_neutral) else stringResource(Res.string.style_colored),
             style = ChronoTheme.type.body.copy(fontSize = 14.sp), color = c.text,
         )
     }

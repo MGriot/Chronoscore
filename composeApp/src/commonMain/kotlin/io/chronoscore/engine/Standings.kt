@@ -34,32 +34,51 @@ fun GameSession.standings(outcome: Outcome = outcome()): List<Standing> {
     }
 }
 
+/** The words a result text is written in; the UI passes them in the app's language. */
+data class ResultWords(
+    val standingsSoFar: String = "Standings so far",
+    val draw: String = "Draw",
+    val tie: (names: String) -> String = { "$it tie" },
+    val wins: (name: String) -> String = { "$it wins" },
+    val winner: String = "winner",
+    val out: String = "out",
+    val round: (Int) -> String = { "Round $it" },
+    val footer: String = "Kept with Chronoscore",
+)
+
 /**
  * The result as plain text for messages: the game and date, one line per seat, and the
- * round and time played. [date] is the match's date as the platform formats it.
+ * round and time played. [date] is the match's date as the platform formats it, and
+ * [gameTitle] the game's name as shown.
  */
-fun GameSession.resultText(date: String, durationLabel: String?, outcome: Outcome = outcome()): String = buildString {
-    appendLine("$title · $date")
+fun GameSession.resultText(
+    date: String,
+    durationLabel: String?,
+    outcome: Outcome = outcome(),
+    words: ResultWords = ResultWords(),
+    gameTitle: String = title,
+): String = buildString {
+    appendLine("$gameTitle · $date")
     appendLine(
         when {
-            !outcome.finished -> "Standings so far"
-            outcome.winners.isEmpty() -> "Draw"
-            else -> outcome.winners.mapNotNull(::player).joinToString(" & ") { it.name } +
-                if (outcome.winners.size > 1) " tie" else " wins"
+            !outcome.finished -> words.standingsSoFar
+            outcome.winners.isEmpty() -> words.draw
+            else -> outcome.winners.mapNotNull(::player).joinToString(" & ") { it.name }
+                .let { if (outcome.winners.size > 1) words.tie(it) else words.wins(it) }
         },
     )
     appendLine()
     standings(outcome).forEach { s ->
         val team = if (s.player.isTeam) " (" + s.player.members.joinToString(", ") { it.name } + ")" else ""
         val tag = when {
-            s.winner -> " · winner"
-            s.out -> " · out"
+            s.winner -> " · " + words.winner
+            s.out -> " · " + words.out
             else -> ""
         }
         appendLine("${s.place}. ${s.player.name}$team: ${s.player.primaryScore}$tag")
     }
     appendLine()
-    val played = if (options.darts == null) "Round $round" else null
+    val played = if (options.darts == null) words.round(round) else null
     listOfNotNull(played, durationLabel).takeIf { it.isNotEmpty() }?.let { appendLine(it.joinToString(" · ")) }
-    append("Kept with Chronoscore")
+    append(words.footer)
 }

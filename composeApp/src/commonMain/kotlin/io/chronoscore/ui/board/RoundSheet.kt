@@ -41,6 +41,8 @@ import io.chronoscore.ui.dialogs.PillStyle
 import io.chronoscore.ui.formatScore
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Scorepad layout (Round sheet option): one column per seat, one row per round, totals at
@@ -78,12 +80,12 @@ fun RoundSheet(
         ) {
             // Header: seat names with their accent; the active seat and winners are marked.
             SheetRow(Modifier.heightIn(min = 52.dp)) {
-                RoundCell(rule.roundLimit?.let { "OF $it" } ?: "RND")
+                RoundCell(rule.roundLimit?.let { stringResource(Res.string.of_n_caps, it) } ?: stringResource(Res.string.rnd_caps))
                 players.forEach { p ->
                     val active = p.id == session.activePlayerId
                     Column(
                         Modifier.weight(1f).alpha(if (p.id in outcome.eliminated) 0.45f else 1f)
-                            .clickable(onClickLabel = "Edit ${p.name}") { onEditSeat(p.id) }
+                            .clickable(onClickLabel = stringResource(Res.string.edit_named, p.name)) { onEditSeat(p.id) }
                             .padding(horizontal = 4.dp, vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -102,10 +104,10 @@ fun RoundSheet(
                             )
                         }
                         val tag = when (p.id) {
-                            in outcome.winners -> "WINNER"
-                            in outcome.eliminated -> "OUT"
-                            session.dealerId -> if (active) "TURN · DEALS" else "DEALS"
-                            else -> if (active) "TURN" else null
+                            in outcome.winners -> stringResource(Res.string.tag_winner)
+                            in outcome.eliminated -> stringResource(Res.string.tag_out)
+                            session.dealerId -> if (active) stringResource(Res.string.turn_deals_caps) else stringResource(Res.string.deals_caps)
+                            else -> if (active) stringResource(Res.string.tag_turn) else null
                         }
                         if (tag != null) Text(tag, style = ChronoTheme.type.label.copy(fontSize = 9.sp), color = c.muted)
                     }
@@ -128,7 +130,7 @@ fun RoundSheet(
                                 val value = points[round to p.id]
                                 Box(
                                     Modifier.weight(1f).heightIn(min = 44.dp)
-                                        .clickable(onClickLabel = "Points for ${p.name}, round $round") { onCell(p.id, round) },
+                                        .clickable(onClickLabel = stringResource(Res.string.points_for_round, p.name, round)) { onCell(p.id, round) },
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     // A 0 isn't logged, so an empty past cell scored nothing.
@@ -147,7 +149,7 @@ fun RoundSheet(
 
                 Divider()
                 SheetRow(Modifier.heightIn(min = 56.dp)) {
-                    RoundCell("TOTAL")
+                    RoundCell(stringResource(Res.string.total_caps))
                     players.forEach { p ->
                         Column(Modifier.weight(1f).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
@@ -182,7 +184,7 @@ fun RoundSheet(
             }
             if (!session.roundLimitReached) {
                 Box(Modifier.fillMaxWidth().padding(8.dp)) {
-                    Pill("Next round →", Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, onClick = onNextRound)
+                    Pill(stringResource(Res.string.next_round_arrow), Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, onClick = onNextRound)
                 }
             }
         }

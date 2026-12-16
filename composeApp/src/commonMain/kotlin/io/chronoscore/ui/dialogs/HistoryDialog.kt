@@ -40,6 +40,9 @@ import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import io.chronoscore.ui.builtInName
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Match log (UI kit · Dialogs): round-by-round transactions with undo and redo. Outside darts,
@@ -58,35 +61,35 @@ fun HistoryDialog(
     val o = session.options
     // Darts scores come from the darts thrown, so their entries can't be changed by hand.
     val editable = onEditEntry != null && o.darts == null
-    DialogFrame("${session.gameName ?: "Match log"} · Round ${session.round}", onDismiss, maxWidth = 440.dp) {
-        Note((if (session.gameName == null) "No game set" else "Match log") + " · started ${formatDateTime(session.timestamp)}")
+    DialogFrame((session.gameName?.let { builtInName(it) } ?: stringResource(Res.string.match_log)) + " · " + stringResource(Res.string.round_n, session.round), onDismiss, maxWidth = 440.dp) {
+        Note((if (session.gameName == null) stringResource(Res.string.no_game_set) else stringResource(Res.string.match_log)) + (" " + stringResource(Res.string.started_at, formatDateTime(session.timestamp))))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Undo", Modifier.weight(1f), enabled = session.canUndo, leadingIcon = ChronoIcons.Undo, onClick = onUndo)
-            Pill("Redo", Modifier.weight(1f), enabled = session.canRedo, leadingIcon = ChronoIcons.Redo, onClick = onRedo)
+            Pill(stringResource(Res.string.undo), Modifier.weight(1f), enabled = session.canUndo, leadingIcon = ChronoIcons.Undo, onClick = onUndo)
+            Pill(stringResource(Res.string.redo), Modifier.weight(1f), enabled = session.canRedo, leadingIcon = ChronoIcons.Redo, onClick = onRedo)
         }
         // With the turn tracker, passing the last seat's turn advances the round.
         if (!o.turnTracking && !session.roundLimitReached) {
-            Pill("Next round →", Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, onClick = onNextRound)
+            Pill(stringResource(Res.string.next_round_arrow), Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, onClick = onNextRound)
         }
-        if (editable && session.historyLog.isNotEmpty()) Note("Tap an entry to correct or delete it.")
+        if (editable && session.historyLog.isNotEmpty()) Note(stringResource(Res.string.tap_entry_note))
 
         if (session.historyLog.isEmpty()) {
             Note(
                 when {
-                    o.darts != null -> "No score changes yet. Enter each dart on the board keypad."
-                    o.sheetMode -> "No score changes yet. Tap a cell of the round sheet to enter points."
-                    else -> "No score changes yet. Tap a seat's left or right half to count."
+                    o.darts != null -> stringResource(Res.string.no_changes_darts)
+                    o.sheetMode -> stringResource(Res.string.no_changes_sheet)
+                    else -> stringResource(Res.string.no_changes_seats)
                 },
             )
         }
 
         if (o.darts != null && session.darts.isNotEmpty()) {
-            SectionLabel("Darts")
+            SectionLabel(stringResource(Res.string.darts))
             DartsStatsTable(session)
         }
         // From round 2 on, how the scores moved; the log below is its table.
         if (o.darts == null && o.rally == null && session.historyLog.isNotEmpty() && session.round >= 2) {
-            SectionLabel("Score by round")
+            SectionLabel(stringResource(Res.string.score_by_round))
             ScoreChart(session, Modifier.fillMaxWidth())
         }
 
@@ -100,7 +103,7 @@ fun HistoryDialog(
             .sortedWith(compareByDescending<Map.Entry<Pair<Int, Int>, *>> { it.key.first }.thenByDescending { it.key.second })
             .forEach { (key, entries) ->
                 val (leg, round) = key
-                SectionLabel(if (legs) "Leg $leg · Round $round" else "Round $round")
+                SectionLabel(if (legs) stringResource(Res.string.leg_round, leg, round) else stringResource(Res.string.round_n, round))
                 Column {
                     entries.asReversed().forEachIndexed { i, e ->
                         if (i > 0) Hairline()
@@ -109,7 +112,7 @@ fun HistoryDialog(
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 44.dp)
                                 .then(
-                                    if (editable) Modifier.clickable(onClickLabel = "Correct ${player?.name ?: "entry"} · $counter") {
+                                    if (editable) Modifier.clickable(onClickLabel = stringResource(Res.string.correct_entry, player?.name ?: stringResource(Res.string.entry_word), counter)) {
                                         onEditEntry?.invoke(e.id)
                                     } else Modifier,
                                 ),
@@ -144,12 +147,13 @@ fun HistoryDialog(
 }
 
 /** What a log entry changed, e.g. "Score", "Poison" or "Cmdr · Mara". */
+@Composable
 internal fun GameSession.entryLabel(entry: ScoreHistoryEntry): String {
     val player = player(entry.playerId)
     return when (val t = entry.target) {
-        CounterTarget.Primary -> "Score"
-        is CounterTarget.Sub -> player?.subCounters?.firstOrNull { it.id == t.subCounterId }?.name ?: "Counter"
-        is CounterTarget.Commander -> "Cmdr · " + (player(t.fromPlayerId)?.name ?: "?")
+        CounterTarget.Primary -> stringResource(Res.string.score)
+        is CounterTarget.Sub -> player?.subCounters?.firstOrNull { it.id == t.subCounterId }?.name?.let { builtInName(it) } ?: stringResource(Res.string.counter)
+        is CounterTarget.Commander -> (stringResource(Res.string.cmdr_prefix) + " ") + (player(t.fromPlayerId)?.name ?: "?")
     }
 }
 
@@ -171,11 +175,11 @@ fun EntryDialog(
     // Here a leading sign is part of the change itself, not a change to it.
     val preview = typed?.value
     val player = session.player(entry.playerId)
-    val title = "${player?.name ?: "?"} · ${session.entryLabel(entry)} · Round ${entry.round}"
+    val title = stringResource(Res.string.entry_title, player?.name ?: "?", session.entryLabel(entry), entry.round)
 
     DialogFrame(title, onDismiss, maxWidth = 400.dp) {
-        Note("Logged at ${formatDateTime(entry.timestamp)}. Later changes to this counter move with it.")
-        EquationLine(text, hint = "The new change, e.g. +5 or −3")
+        Note(stringResource(Res.string.logged_at_note, formatDateTime(entry.timestamp)))
+        EquationLine(text, hint = stringResource(Res.string.new_change_hint))
         Row(
             Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(ChronoShapes.control).background(c.surface)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -184,7 +188,7 @@ fun EntryDialog(
             Text(formatScore(entry.delta, plus = true), style = ChronoTheme.type.counter.copy(fontSize = 22.sp), color = c.muted)
             Icon(ChronoIcons.ArrowRight, null, Modifier.padding(horizontal = 10.dp).size(18.dp), tint = c.muted)
             Text(
-                preview?.let { if (it == 0) "deleted" else formatScore(it, plus = true) } ?: "no result yet",
+                preview?.let { if (it == 0) stringResource(Res.string.entry_deleted) else formatScore(it, plus = true) } ?: stringResource(Res.string.no_result_yet),
                 style = if (preview != null && preview != 0) ChronoTheme.type.score.copy(fontSize = 48.sp, lineHeight = 52.sp)
                 else ChronoTheme.type.body,
                 color = if (preview == null) c.muted.copy(alpha = 0.7f) else c.text,
@@ -194,7 +198,7 @@ fun EntryDialog(
         EquationKeys(text, typed) { text = it }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill(
-                if (confirmDelete) "Tap to confirm" else "Delete entry", Modifier.weight(1f),
+                if (confirmDelete) stringResource(Res.string.tap_to_confirm) else stringResource(Res.string.delete_entry), Modifier.weight(1f),
                 style = if (confirmDelete) PillStyle.DESTRUCTIVE else PillStyle.SECONDARY,
                 leadingIcon = ChronoIcons.Trash,
             ) {
@@ -203,7 +207,7 @@ fun EntryDialog(
                     onDismiss()
                 } else confirmDelete = true
             }
-            Pill("Apply", Modifier.weight(1f), style = PillStyle.PRIMARY, enabled = preview != null) {
+            Pill(stringResource(Res.string.apply), Modifier.weight(1f), style = PillStyle.PRIMARY, enabled = preview != null) {
                 onApply(preview ?: return@Pill)
                 onDismiss()
             }

@@ -38,6 +38,8 @@ import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.MinTouch
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** True when the session shows anything in the turn bar. */
 fun GameSession.showsTurnBar(): Boolean =
@@ -70,7 +72,7 @@ fun TurnBar(
         ) {
             // In darts, Undo on the keypad takes the turn back with the last dart; the arrow stays,
             // disabled, so the bar keeps the same shape in every game.
-            if (o.turnTracking) IconTap(ChronoIcons.ChevronLeft, "Previous turn", enabled = o.darts == null, onClick = onPrevious)
+            if (o.turnTracking) IconTap(ChronoIcons.ChevronLeft, stringResource(Res.string.previous_turn), enabled = o.darts == null, onClick = onPrevious)
             Row(Modifier.weight(1f).heightIn(min = MinTouch), verticalAlignment = Alignment.CenterVertically) {
                 if (o.turnTracking && active != null) {
                     Box(Modifier.size(width = 4.dp, height = 22.dp).background(parseHex(active.colorHex)))
@@ -102,7 +104,7 @@ fun TurnBar(
                 }
                 if (o.usesClock) ClockButton(o.matchClock, timing.liveMatchMillis(now), timing.isRunning, onToggleClock)
             }
-            if (o.turnTracking) IconTap(ChronoIcons.ChevronRight, "Next turn", onClick = onNext)
+            if (o.turnTracking) IconTap(ChronoIcons.ChevronRight, stringResource(Res.string.next_turn), onClick = onNext)
         }
     }
 }
@@ -116,7 +118,7 @@ private fun ClockButton(showTime: Boolean, matchMillis: Long, running: Boolean, 
     val c = ChronoTheme.colors
     Row(
         Modifier.heightIn(min = MinTouch).clip(ChronoShapes.control)
-            .clickable(onClickLabel = if (running) "Pause clock" else "Start clock", onClick = onClick)
+            .clickable(onClickLabel = if (running) stringResource(Res.string.pause_clock) else stringResource(Res.string.start_clock), onClick = onClick)
             .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -130,8 +132,8 @@ private fun ClockButton(showTime: Boolean, matchMillis: Long, running: Boolean, 
             Icon(
                 if (running) ChronoIcons.Pause else ChronoIcons.Play,
                 when {
-                    running && showTime -> "Match clock running"
-                    running -> "Pause clock"
+                    running && showTime -> stringResource(Res.string.match_clock_running)
+                    running -> stringResource(Res.string.pause_clock)
                     else -> null
                 },
                 Modifier.size(18.dp), tint = if (running) c.muted else fg,
@@ -141,7 +143,7 @@ private fun ClockButton(showTime: Boolean, matchMillis: Long, running: Boolean, 
                 Text(formatDuration(matchMillis), style = ChronoTheme.type.counter.copy(fontSize = 15.sp), color = fg)
             } else if (!running) {
                 Spacer(Modifier.width(6.dp))
-                Text("Start", style = ChronoTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = fg)
+                Text(stringResource(Res.string.start), style = ChronoTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = fg)
             }
         }
     }
@@ -156,11 +158,11 @@ private fun DayNightChip(day: Boolean, showText: Boolean) {
             .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (day) ChronoIcons.Sun else ChronoIcons.Moon, if (day) "Day" else "Night", Modifier.size(14.dp), tint = c.text)
+        Icon(if (day) ChronoIcons.Sun else ChronoIcons.Moon, if (day) stringResource(Res.string.day) else stringResource(Res.string.night), Modifier.size(14.dp), tint = c.text)
         if (showText) {
             Spacer(Modifier.width(4.dp))
             Text(
-                if (day) "DAY" else "NIGHT", style = ChronoTheme.type.label.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                if (day) stringResource(Res.string.day_caps) else stringResource(Res.string.night_caps), style = ChronoTheme.type.label.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                 color = c.text, maxLines = 1,
             )
         }
@@ -177,9 +179,9 @@ fun ResultBanner(session: GameSession, outcome: Outcome, onRematch: () -> Unit, 
     val c = ChronoTheme.colors
     val winners = outcome.winners.mapNotNull(session::player)
     val text = when (winners.size) {
-        0 -> "Draw · nobody left standing"
-        1 -> "${winners[0].name} wins"
-        else -> winners.joinToString(" & ") { it.name } + " tie"
+        0 -> stringResource(Res.string.draw_nobody)
+        1 -> stringResource(Res.string.named_wins, winners[0].name)
+        else -> winners.joinToString(" & ") { it.name } + (" " + stringResource(Res.string.tie_suffix))
     }
     val accent = winners.singleOrNull()?.colorHex?.let(::parseHex)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
@@ -196,12 +198,12 @@ fun ResultBanner(session: GameSession, outcome: Outcome, onRematch: () -> Unit, 
                 text, style = ChronoTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
-            onShare?.let { IconTap(ChronoIcons.Share, "Share result", onClick = it) }
+            onShare?.let { IconTap(ChronoIcons.Share, stringResource(Res.string.share_result), onClick = it) }
             // On phones New game shrinks to an icon, so the winner's name keeps the room.
-            if (narrow) IconTap(ChronoIcons.Plus, "New game", onClick = onNewGame)
-            else Pill("New game", onClick = onNewGame)
+            if (narrow) IconTap(ChronoIcons.Plus, stringResource(Res.string.new_game), onClick = onNewGame)
+            else Pill(stringResource(Res.string.new_game), onClick = onNewGame)
             Spacer(Modifier.width(4.dp))
-            Pill("Rematch", style = PillStyle.PRIMARY, onClick = onRematch)
+            Pill(stringResource(Res.string.rematch), style = PillStyle.PRIMARY, onClick = onRematch)
         }
     }
 }

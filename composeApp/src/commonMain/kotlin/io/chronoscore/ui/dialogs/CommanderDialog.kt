@@ -21,6 +21,8 @@ import io.chronoscore.model.GameSession
 import io.chronoscore.model.Limits
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Commander damage a seat has taken, one row per opposing commander (MTG extras).
@@ -36,10 +38,10 @@ fun CommanderDialog(
 ) {
     val player = session.player(playerId) ?: return
     val c = ChronoTheme.colors
-    DialogFrame("${player.name} · Commander damage", onDismiss, rotated = rotated, maxWidth = 420.dp) {
-        Note("Damage taken from each commander. It also comes off ${player.name}'s life; ${Limits.COMMANDER_LETHAL} from one commander is lethal.")
+    DialogFrame(stringResource(Res.string.commander_damage_title, player.name), onDismiss, rotated = rotated, maxWidth = 420.dp) {
+        Note(stringResource(Res.string.commander_damage_note, player.name, Limits.COMMANDER_LETHAL))
         val opponents = session.players.filter { it.id != playerId }
-        if (opponents.isEmpty()) Note("Add another seat to track commander damage.")
+        if (opponents.isEmpty()) Note(stringResource(Res.string.commander_add_seat))
         opponents.forEach { opponent ->
             val target = CounterTarget.Commander(opponent.id)
             val damage = player.commanderDamage[opponent.id] ?: 0
@@ -57,10 +59,10 @@ fun CommanderDialog(
                     onIncrement = { dispatch(GameAction.Adjust(playerId, target, 1)) },
                     decrementEnabled = damage > 0,
                     incrementEnabled = damage < GameEngine.MAX_COMMANDER_DAMAGE,
-                    label = "damage from ${opponent.name}",
+                    label = stringResource(Res.string.damage_from, opponent.name),
                 )
             }
         }
-        Pill("Done", Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, onClick = onDismiss)
+        Pill(stringResource(Res.string.done), Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, onClick = onDismiss)
     }
 }

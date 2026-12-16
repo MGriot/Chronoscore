@@ -58,6 +58,8 @@ import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.MinTouch
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * One frame for all dialogs: 10 px radius, 1 px outline, uppercase title, 44 px close.
@@ -94,7 +96,7 @@ fun DialogFrame(
                     title.uppercase(), style = ChronoTheme.type.label, color = c.text,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                IconTap(ChronoIcons.Close, "Close", tint = c.muted, onClick = onDismiss)
+                IconTap(ChronoIcons.Close, stringResource(Res.string.close), tint = c.muted, onClick = onDismiss)
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.outline))
             Column(
@@ -287,12 +289,13 @@ fun Stepper(
     label: String = "",
 ) {
     val c = ChronoTheme.colors
-    val what = label.takeIf { it.isNotEmpty() }?.let { " $it" } ?: ""
+    val decrease = if (label.isEmpty()) stringResource(Res.string.decrease) else stringResource(Res.string.decrease_named, label)
+    val increase = if (label.isEmpty()) stringResource(Res.string.increase) else stringResource(Res.string.increase_named, label)
     Row(
         Modifier.clip(ChronoShapes.control).background(c.surface).border(1.dp, c.outline, ChronoShapes.control),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconTap(ChronoIcons.Minus, "Decrease$what", enabled = decrementEnabled, iconSize = 18.dp, onClick = onDecrement)
+        IconTap(ChronoIcons.Minus, decrease, enabled = decrementEnabled, iconSize = 18.dp, onClick = onDecrement)
         Text(
             value, style = ChronoTheme.type.counter, color = c.text,
             textAlign = TextAlign.Center,
@@ -300,7 +303,7 @@ fun Stepper(
                 if (label.isEmpty()) Modifier else Modifier.semantics { contentDescription = "$label $value" },
             ),
         )
-        IconTap(ChronoIcons.Plus, "Increase$what", enabled = incrementEnabled, iconSize = 18.dp, onClick = onIncrement)
+        IconTap(ChronoIcons.Plus, increase, enabled = incrementEnabled, iconSize = 18.dp, onClick = onIncrement)
     }
 }
 
@@ -358,6 +361,7 @@ enum class SwitchState { OFF, PARTIAL, ON }
 @Composable
 fun ChronoSwitch(state: SwitchState, onToggle: () -> Unit, description: String, interactive: Boolean = true) {
     val c = ChronoTheme.colors
+    val partial = stringResource(Res.string.on_for_some_seats)
     val knobX by animateDpAsState(
         when (state) {
             SwitchState.OFF -> 4.dp
@@ -380,7 +384,7 @@ fun ChronoSwitch(state: SwitchState, onToggle: () -> Unit, description: String, 
                 )
                 .semantics {
                     contentDescription = description
-                    if (state == SwitchState.PARTIAL) stateDescription = "On for some seats"
+                    if (state == SwitchState.PARTIAL) stateDescription = partial
                 },
         ),
         contentAlignment = Alignment.Center,

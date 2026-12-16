@@ -1,5 +1,7 @@
 package io.chronoscore.ui.dialogs
 
+import io.chronoscore.ui.builtInName
+import io.chronoscore.engine.ResultWords
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +48,8 @@ import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.parseHex
 import io.chronoscore.ui.toPng
 import kotlinx.coroutines.launch
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Share the result (or the standings so far) as a picture or as text. Nothing leaves the
@@ -56,12 +60,15 @@ import kotlinx.coroutines.launch
 fun ShareDialog(session: GameSession, outcome: Outcome, now: Long, files: FileBridge, onDismiss: () -> Unit) {
     val layer = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
-    var notice by remember { mutableStateOf<String?>(null) }
+    // Worded in composition, so it follows the app's language.
+    var notice by remember { mutableStateOf<(@Composable () -> String)?>(null) }
     val duration = session.timing.liveMatchMillis(now).takeIf { session.options.usesClock && it > 0 }?.let(::formatDuration)
     val date = formatDateTime(session.timestamp)
     val mode = files.shareMode
+    val words = resultWords()
+    val gameTitle = builtInName(session.title)
 
-    DialogFrame(if (outcome.finished) "Share result" else "Share standings", onDismiss, maxWidth = 440.dp) {
+    DialogFrame(if (outcome.finished) stringResource(Res.string.share_result) else stringResource(Res.string.share_standings), onDismiss, maxWidth = 440.dp) {
         // The card is drawn into a layer too, so "Share image" sends exactly what is on screen.
         Box(
             Modifier.fillMaxWidth().drawWithContent {
@@ -73,23 +80,23 @@ fun ShareDialog(session: GameSession, outcome: Outcome, now: Long, files: FileBr
         val desktop = mode == ShareMode.DESKTOP
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill(
-                if (desktop) "Save image" else "Share image", Modifier.weight(1f), style = PillStyle.PRIMARY,
+                if (desktop) stringResource(Res.string.save_image) else stringResource(Res.string.share_image), Modifier.weight(1f), style = PillStyle.PRIMARY,
                 leadingIcon = ChronoIcons.Share, enabled = mode != null,
             ) {
                 scope.launch {
                     val png = layer.toImageBitmap().toPng()
                     val name = "chronoscore-${isoDate(session.timestamp)}.png"
-                    files.shareImage(name, png) { ok -> notice = if (desktop) if (ok) "Image saved." else "Image not saved." else null }
+                    files.shareImage(name, png) { ok -> notice = if (desktop) ({ stringResource(if (ok) Res.string.image_saved else Res.string.image_not_saved) }) else null }
                 }
             }
-            Pill(if (desktop) "Copy text" else "Share text", Modifier.weight(1f), enabled = mode != null) {
-                files.shareText(session.resultText(date, duration, outcome)) { ok ->
-                    notice = if (desktop) if (ok) "Copied. Paste it into any message." else "Couldn't copy." else null
+            Pill(if (desktop) stringResource(Res.string.copy_text) else stringResource(Res.string.share_text), Modifier.weight(1f), enabled = mode != null) {
+                files.shareText(session.resultText(date, duration, outcome, words, gameTitle)) { ok ->
+                    notice = if (desktop) ({ stringResource(if (ok) Res.string.text_copied else Res.string.text_not_copied) }) else null
                 }
             }
         }
-        notice?.let { Note(it) }
-        if (mode == null) Note("Sharing isn't available here.")
+        notice?.let { Note(it()) }
+        if (mode == null) Note(stringResource(Res.string.sharing_unavailable))
     }
 }
 
@@ -106,14 +113,14 @@ internal fun ResultCard(session: GameSession, outcome: Outcome, date: String, du
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                session.title.uppercase(), style = ChronoTheme.type.label.copy(fontSize = 12.sp, letterSpacing = 1.sp),
+                builtInName(session.title).uppercase(), style = ChronoTheme.type.label.copy(fontSize = 12.sp, letterSpacing = 1.sp),
                 color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             val headline = when {
-                !outcome.finished -> "Standings so far"
-                outcome.winners.isEmpty() -> "Draw"
+                !outcome.finished -> stringResource(Res.string.standings_so_far)
+                outcome.winners.isEmpty() -> stringResource(Res.string.draw)
                 else -> outcome.winners.mapNotNull(session::player).joinToString(" & ") { it.name } +
-                    if (outcome.winners.size > 1) " tie" else " wins"
+                    if (outcome.winners.size > 1) (" " + stringResource(Res.string.tie_suffix)) else (" " + stringResource(Res.string.wins_suffix))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (outcome.finished && outcome.winners.isNotEmpty()) {
@@ -143,15 +150,37 @@ internal fun ResultCard(session: GameSession, outcome: Outcome, date: String, du
                         )
                     }
                 }
-                if (s.out) Text("OUT", style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted)
+                if (s.out) Text(stringResource(Res.string.tag_out), style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted)
                 Text(formatScore(s.player.primaryScore), style = ChronoTheme.type.counter.copy(fontSize = 22.sp), color = c.text)
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            val played = listOfNotNull(if (session.options.darts == null) "Round ${session.round}" else null, duration)
+            val played = listOfNotNull(if (session.options.darts == null) stringResource(Res.string.round_n, session.round) else null, duration)
             Text(played.joinToString(" · "), style = ChronoTheme.type.body.copy(fontSize = 12.sp), color = c.muted, modifier = Modifier.weight(1f))
             Text("CHRONOSCORE", style = ChronoTheme.type.label.copy(fontSize = 10.sp, letterSpacing = 1.5.sp), color = c.muted)
         }
         Spacer(Modifier.height(0.dp))
     }
+}
+
+/**
+ * The share text's words in the app's language. Phrases with a name are worded with a marker
+ * in its place, then filled in when the text is written.
+ */
+@Composable
+private fun resultWords(): ResultWords {
+    val mark = "\u0000"
+    val tie = stringResource(Res.string.names_tie, mark)
+    val wins = stringResource(Res.string.named_wins, mark)
+    val round = stringResource(Res.string.round_n, mark)
+    return ResultWords(
+        standingsSoFar = stringResource(Res.string.standings_so_far),
+        draw = stringResource(Res.string.draw),
+        tie = { tie.replace(mark, it) },
+        wins = { wins.replace(mark, it) },
+        winner = stringResource(Res.string.speech_winner),
+        out = stringResource(Res.string.speech_out),
+        round = { round.replace(mark, it.toString()) },
+        footer = stringResource(Res.string.kept_with_chronoscore),
+    )
 }

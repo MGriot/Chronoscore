@@ -21,6 +21,8 @@ import io.chronoscore.ui.formatDuration
 import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.viewmodel.SeatStyle
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** Below this a running clock turns red. */
 private const val LOW_TIME_MS = 10_000L
@@ -58,7 +60,7 @@ fun ClockTile(
     RotatedSeat(
         angle,
         modifier.then(
-            if (tappable) Modifier.clickable(onClickLabel = if (tiles.paused) "Start clock" else "End turn", onClick = tiles.onTap)
+            if (tappable) Modifier.clickable(onClickLabel = if (tiles.paused) stringResource(Res.string.start_clock) else stringResource(Res.string.end_turn), onClick = tiles.onTap)
             else Modifier,
         ),
         fill = p.fill,
@@ -71,8 +73,8 @@ fun ClockTile(
         // Room for "m:ss" under the name line and above the hint.
         quality = { w, h -> min((w - 16.dp) / (4 * 0.68f), (h - NAME_LINE - 30.dp) * 0.78f).value },
         corners = { (first, second) ->
-            CornerIcon(first) { HeaderIcon(ChronoIcons.Edit, "Edit seat", p.muted, callbacks.onEdit) }
-            CornerIcon(second) { HeaderIcon(ChronoIcons.Rotate, "Rotate ${Limits.ROTATION_STEP}°", p.muted, callbacks.onRotate) }
+            CornerIcon(first) { HeaderIcon(ChronoIcons.Edit, stringResource(Res.string.edit_seat), p.muted, callbacks.onEdit) }
+            CornerIcon(second) { HeaderIcon(ChronoIcons.Rotate, stringResource(Res.string.rotate_by, Limits.ROTATION_STEP), p.muted, callbacks.onRotate) }
         },
     ) { corners ->
         val compact = maxWidth < COMPACT_WIDTH
@@ -98,9 +100,9 @@ fun ClockTile(
                 )
             }
             val hint = when {
-                status.out -> "OUT OF TIME"
-                tappable && tiles.paused -> "TAP TO START"
-                tappable -> "TAP TO END TURN"
+                status.out -> stringResource(Res.string.out_of_time_caps)
+                tappable && tiles.paused -> stringResource(Res.string.tap_to_start_caps)
+                tappable -> stringResource(Res.string.tap_to_end_turn_caps)
                 else -> null
             }
             Text(
@@ -117,8 +119,9 @@ fun ClockTile(
 }
 
 /** "+5s" for an increment, "5s delay" for a delay; null without a bonus. */
+@Composable
 fun TimeControl.bonusLabel(): String? = when (bonus) {
     TimeBonus.NONE -> null
     TimeBonus.INCREMENT -> "+${bonusSeconds}s"
-    TimeBonus.DELAY -> "${bonusSeconds}s delay"
+    TimeBonus.DELAY -> stringResource(Res.string.delay_seconds, bonusSeconds)
 }

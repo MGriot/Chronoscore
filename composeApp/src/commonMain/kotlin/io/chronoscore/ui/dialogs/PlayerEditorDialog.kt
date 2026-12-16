@@ -36,11 +36,14 @@ import io.chronoscore.model.Player
 import io.chronoscore.model.Profile
 import io.chronoscore.model.SubCounterPresets
 import io.chronoscore.model.TeamMember
+import io.chronoscore.ui.builtInName
 import io.chronoscore.ui.formatDuration
 import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 private const val CLOCK_STEP_MS = 60_000L
 
@@ -76,20 +79,20 @@ fun PlayerEditorDialog(
         onDismiss()
     }
 
-    DialogFrame("Edit seat", close, rotated = rotated, maxWidth = 420.dp) {
-        ChronoTextField(value = name, onValueChange = { name = it }, label = "Name", maxLength = Limits.MAX_NAME_LENGTH)
+    DialogFrame(stringResource(Res.string.edit_seat), close, rotated = rotated, maxWidth = 420.dp) {
+        ChronoTextField(value = name, onValueChange = { name = it }, label = stringResource(Res.string.name), maxLength = Limits.MAX_NAME_LENGTH)
 
         // In darts the score comes from the darts thrown; a typed score would be overwritten by the next dart.
         val darts = options.darts != null
-        SectionLabel("Seat")
+        SectionLabel(stringResource(Res.string.seat))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!darts) {
-                Pill("Set score", Modifier.weight(1f), leadingIcon = ChronoIcons.Keypad) {
+                Pill(stringResource(Res.string.set_score), Modifier.weight(1f), leadingIcon = ChronoIcons.Keypad) {
                     commitName()
                     onSetScore()
                 }
             }
-            Pill("Flip 180°", Modifier.weight(1f), leadingIcon = ChronoIcons.Rotate) {
+            Pill(stringResource(Res.string.flip_180), Modifier.weight(1f), leadingIcon = ChronoIcons.Rotate) {
                 dispatch(GameAction.RotateSeat(player.id, 180))
                 close()
             }
@@ -98,15 +101,15 @@ fun PlayerEditorDialog(
             Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Angle ${player.rotation}°", style = ChronoTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
+            Text(stringResource(Res.string.angle, player.rotation), style = ChronoTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
             Pill("−${Limits.ROTATION_STEP}°", Modifier.weight(1f)) { dispatch(GameAction.RotateSeat(player.id, -Limits.ROTATION_STEP)) }
             Pill("+${Limits.ROTATION_STEP}°", Modifier.weight(1f)) { dispatch(GameAction.RotateSeat(player.id, Limits.ROTATION_STEP)) }
         }
 
-        SectionLabel("In this match")
+        SectionLabel(stringResource(Res.string.in_this_match))
         // Darts pass the turn after each visit; Undo on the keypad gives it back.
         if (options.turnTracking && !darts) {
-            Pill(if (isActive) "Their turn" else "Give turn", Modifier.fillMaxWidth(), enabled = !isActive) {
+            Pill(if (isActive) stringResource(Res.string.their_turn) else stringResource(Res.string.give_turn), Modifier.fillMaxWidth(), enabled = !isActive) {
                 dispatch(GameAction.SetActivePlayer(player.id))
                 close()
             }
@@ -114,7 +117,7 @@ fun PlayerEditorDialog(
         // One control for the seat's result: Out (conceded, or marked Loser) and Winner exclude each other.
         val out = player.conceded || player.mark == Mark.LOSER
         Segmented(
-            options = listOf("Auto", "Winner", "Out"),
+            options = listOf(stringResource(Res.string.result_auto), stringResource(Res.string.winner), stringResource(Res.string.result_out)),
             selectedIndex = when {
                 out -> 2
                 player.mark == Mark.WINNER -> 1
@@ -129,7 +132,7 @@ fun PlayerEditorDialog(
                 }
             },
         )
-        Note("Auto follows the win and result rules. Out takes the seat out of the match as a loss; pick Auto or Undo to bring it back.")
+        Note(stringResource(Res.string.result_note))
         player.clockMillis?.let { bank ->
             // Timer mode: penalties, handicaps, or reviving a seat that ran out by mistake.
             Row(
@@ -137,24 +140,24 @@ fun PlayerEditorDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Clock " + formatDuration(bank), style = ChronoTheme.type.counter.copy(fontSize = 15.sp),
+                    (stringResource(Res.string.summary_chess_clock) + " ") + formatDuration(bank), style = ChronoTheme.type.counter.copy(fontSize = 15.sp),
                     color = if (bank <= 0) c.negative else c.text, modifier = Modifier.weight(1f),
                 )
-                Pill("−1 min", Modifier.weight(1f)) { dispatch(GameAction.AdjustClock(player.id, -CLOCK_STEP_MS)) }
-                Pill("+1 min", Modifier.weight(1f)) { dispatch(GameAction.AdjustClock(player.id, CLOCK_STEP_MS)) }
+                Pill(stringResource(Res.string.minus_one_min), Modifier.weight(1f)) { dispatch(GameAction.AdjustClock(player.id, -CLOCK_STEP_MS)) }
+                Pill(stringResource(Res.string.plus_one_min), Modifier.weight(1f)) { dispatch(GameAction.AdjustClock(player.id, CLOCK_STEP_MS)) }
             }
         }
         if (options.rotateDealer && !darts) {
-            Pill(if (isDealer) "Deals this round" else "Deal this round", Modifier.fillMaxWidth(), enabled = !isDealer) {
+            Pill(if (isDealer) stringResource(Res.string.deals_this_round) else stringResource(Res.string.deal_this_round), Modifier.fillMaxWidth(), enabled = !isDealer) {
                 dispatch(GameAction.SetDealer(player.id))
             }
         }
         if (options.mtgExtras) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Monarch", Modifier.weight(1f), selected = isMonarch, leadingIcon = ChronoIcons.Crown) {
+                Pill(stringResource(Res.string.monarch), Modifier.weight(1f), selected = isMonarch, leadingIcon = ChronoIcons.Crown) {
                     dispatch(GameAction.SetMonarch(if (isMonarch) null else player.id))
                 }
-                Pill("Initiative", Modifier.weight(1f), selected = isInitiative) {
+                Pill(stringResource(Res.string.initiative), Modifier.weight(1f), selected = isInitiative) {
                     dispatch(GameAction.SetInitiative(if (isInitiative) null else player.id))
                 }
             }
@@ -163,7 +166,7 @@ fun PlayerEditorDialog(
         if (player.isTeam) TeamEditor(player, profiles, dispatch)
         else SavedPlayer(player, name, profiles, dispatch, commitName, onSaveProfile) { name = it }
 
-        SectionLabel("Seat color")
+        SectionLabel(stringResource(Res.string.seat_color))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Accents.all.chunked(4).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -171,28 +174,28 @@ fun PlayerEditorDialog(
                 }
             }
         }
-        SectionLabel("Pattern")
+        SectionLabel(stringResource(Res.string.pattern))
         Segmented(
             options = SeatPattern.entries.map { it.label },
             selectedIndex = player.pattern.ordinal,
             onSelect = { dispatch(GameAction.SetPattern(player.id, SeatPattern.entries[it])) },
         )
 
-        SectionLabel("Counters · ${player.subCounters.size} / ${Limits.MAX_SUB_COUNTERS}")
+        SectionLabel(stringResource(Res.string.counters_count, player.subCounters.size, Limits.MAX_SUB_COUNTERS))
         player.subCounters.forEach { counter ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    counter.name, style = ChronoTheme.type.body, color = if (counter.hidden) c.muted else c.text,
+                    builtInName(counter.name), style = ChronoTheme.type.body, color = if (counter.hidden) c.muted else c.text,
                     modifier = Modifier.weight(1f),
                 )
                 Text("${counter.value}", style = ChronoTheme.type.counter.copy(fontSize = 17.sp), color = c.text)
                 // Hidden counters keep counting but leave the table, e.g. Energy until it matters.
                 IconTap(
                     if (counter.hidden) ChronoIcons.EyeOff else ChronoIcons.Eye,
-                    if (counter.hidden) "Show ${counter.name} on the table" else "Hide ${counter.name} from the table",
+                    if (counter.hidden) stringResource(Res.string.show_counter, builtInName(counter.name)) else stringResource(Res.string.hide_counter, builtInName(counter.name)),
                     tint = c.muted,
                 ) { dispatch(GameAction.SetCounterHidden(player.id, counter.id, !counter.hidden)) }
-                IconTap(ChronoIcons.Trash, "Remove ${counter.name}", tint = c.muted) {
+                IconTap(ChronoIcons.Trash, stringResource(Res.string.remove_named, builtInName(counter.name)), tint = c.muted) {
                     dispatch(GameAction.RemoveSubCounter(player.id, counter.id))
                 }
             }
@@ -208,12 +211,12 @@ fun PlayerEditorDialog(
                 ChronoTextField(
                     value = customCounter,
                     onValueChange = { customCounter = it },
-                    placeholder = "Custom counter",
+                    placeholder = stringResource(Res.string.custom_counter),
                     maxLength = Limits.MAX_NAME_LENGTH,
                     showCounter = false,
                     modifier = Modifier.weight(1f),
                 )
-                Pill("Add", enabled = customCounter.isNotBlank()) {
+                Pill(stringResource(Res.string.add), enabled = customCounter.isNotBlank()) {
                     dispatch(GameAction.AddSubCounter(player.id, customCounter))
                     customCounter = ""
                 }
@@ -226,7 +229,7 @@ fun PlayerEditorDialog(
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (canRemove) {
                 Pill(
-                    if (confirmRemove) "Tap to confirm" else "Remove seat", Modifier.weight(1f),
+                    if (confirmRemove) stringResource(Res.string.tap_to_confirm) else stringResource(Res.string.remove_seat), Modifier.weight(1f),
                     style = if (confirmRemove) PillStyle.DESTRUCTIVE else PillStyle.SECONDARY,
                 ) {
                     if (confirmRemove) {
@@ -235,7 +238,7 @@ fun PlayerEditorDialog(
                     } else confirmRemove = true
                 }
             }
-            Pill("Done", Modifier.weight(1f), style = PillStyle.PRIMARY, onClick = close)
+            Pill(stringResource(Res.string.done), Modifier.weight(1f), style = PillStyle.PRIMARY, onClick = close)
         }
     }
 }
@@ -252,13 +255,13 @@ private fun SavedPlayer(
     onSaveProfile: () -> Unit,
     onName: (String) -> Unit,
 ) {
-    SectionLabel("Saved player")
+    SectionLabel(stringResource(Res.string.saved_player))
     val linked = profiles.firstOrNull { it.id == player.profileId }
     if (linked != null) {
-        Note("Stats for this seat count toward ${linked.name}.")
-        Pill("Unlink from ${linked.name}", Modifier.fillMaxWidth()) { dispatch(GameAction.SetProfile(player.id, null)) }
+        Note(stringResource(Res.string.stats_count_toward, linked.name))
+        Pill(stringResource(Res.string.unlink_from, linked.name), Modifier.fillMaxWidth()) { dispatch(GameAction.SetProfile(player.id, null)) }
     } else {
-        Pill("Save ${name.trim().ifEmpty { player.name }} as a player", Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Person) {
+        Pill(stringResource(Res.string.save_as_player, name.trim().ifEmpty { player.name }), Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Person) {
             commitName()
             onSaveProfile()
         }
@@ -275,7 +278,7 @@ private fun SavedPlayer(
         }
     }
 
-    Pill("Make this seat a team", Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Plus) {
+    Pill(stringResource(Res.string.make_team), Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Plus) {
         commitName()
         // The current player becomes the first member; the seat name becomes the team name.
         dispatch(GameAction.SetTeamMembers(player.id, listOf(TeamMember(name.trim().ifEmpty { player.name }, player.profileId))))
@@ -291,28 +294,28 @@ private fun TeamEditor(player: Player, profiles: List<Profile>, dispatch: (GameA
     var newMember by remember(player.id) { mutableStateOf("") }
     val set = { members: List<TeamMember> -> dispatch(GameAction.SetTeamMembers(player.id, members)) }
 
-    SectionLabel("Team · ${player.members.size} / ${Limits.MAX_TEAM_MEMBERS}")
+    SectionLabel(stringResource(Res.string.team_count, player.members.size, Limits.MAX_TEAM_MEMBERS))
     player.members.forEachIndexed { index, member ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(member.name, style = ChronoTheme.type.body, color = c.text, modifier = Modifier.weight(1f))
-            if (member.profileId != null) Text("saved", style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.muted)
-            IconTap(ChronoIcons.Trash, "Remove ${member.name}", tint = c.muted) {
+            if (member.profileId != null) Text(stringResource(Res.string.saved), style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.muted)
+            IconTap(ChronoIcons.Trash, stringResource(Res.string.remove_named, member.name), tint = c.muted) {
                 set(player.members.filterIndexed { i, _ -> i != index })
             }
         }
-        MarkPicker(member.mark, neutral = "Seat") { dispatch(GameAction.SetMark(player.id, index, it)) }
+        MarkPicker(member.mark, neutral = stringResource(Res.string.seat)) { dispatch(GameAction.SetMark(player.id, index, it)) }
     }
     if (player.members.size < Limits.MAX_TEAM_MEMBERS) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ChronoTextField(
                 value = newMember,
                 onValueChange = { newMember = it },
-                placeholder = "Add a member",
+                placeholder = stringResource(Res.string.add_member),
                 maxLength = Limits.MAX_NAME_LENGTH,
                 showCounter = false,
                 modifier = Modifier.weight(1f),
             )
-            Pill("Add", enabled = newMember.isNotBlank()) {
+            Pill(stringResource(Res.string.add), enabled = newMember.isNotBlank()) {
                 set(player.members + TeamMember(newMember))
                 newMember = ""
             }
@@ -327,7 +330,7 @@ private fun TeamEditor(player: Player, profiles: List<Profile>, dispatch: (GameA
             }
         }
     }
-    Note("Members share this seat's score. Mark a member Winner or Loser to give them a result of their own; \"Seat\" follows the seat. Remove every member to make it a single seat again.")
+    Note(stringResource(Res.string.team_note))
 }
 
 /** Steps a counter can take: every one up to 10, then the round numbers games count in. */
@@ -336,18 +339,18 @@ private val StepLadder = listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 50, 1
 /** How much one tap adds or takes away, for the score and each counter of this seat. */
 @Composable
 private fun StepEditor(player: Player, seatIds: List<String>, dispatch: (GameAction) -> Unit) {
-    SectionLabel("Tap step")
-    StepRow("Score", player.scoreStep) { dispatch(GameAction.SetStep(listOf(player.id), null, it)) }
+    SectionLabel(stringResource(Res.string.tap_step))
+    StepRow(stringResource(Res.string.score), player.scoreStep) { dispatch(GameAction.SetStep(listOf(player.id), null, it)) }
     player.subCounters.forEach { counter ->
-        StepRow(counter.name, counter.step) { dispatch(GameAction.SetStep(listOf(player.id), counter.name, it)) }
+        StepRow(builtInName(counter.name), counter.step) { dispatch(GameAction.SetStep(listOf(player.id), counter.name, it)) }
     }
     if (seatIds.size > 1) {
-        Pill("Use these steps on every seat", Modifier.fillMaxWidth()) {
+        Pill(stringResource(Res.string.steps_every_seat), Modifier.fillMaxWidth()) {
             dispatch(GameAction.SetStep(seatIds, null, player.scoreStep))
             player.subCounters.forEach { dispatch(GameAction.SetStep(seatIds, it.name, it.step)) }
         }
     }
-    Note("How much one tap adds or takes away, e.g. 5 for Burraco or 10 for Uno. Holding repeats it, then goes five steps at a time.")
+    Note(stringResource(Res.string.tap_step_note))
 }
 
 @Composable
@@ -365,19 +368,19 @@ private fun StepRow(label: String, step: Int, onStep: (Int) -> Unit) {
             onIncrement = { higher?.let(onStep) },
             decrementEnabled = lower != null,
             incrementEnabled = higher != null,
-            label = "$label step",
+            label = stringResource(Res.string.step_of, label),
         )
     }
 }
 
 /** Short name of a seat pattern, for the picker. */
 internal val SeatPattern.label: String
-    get() = when (this) {
-        SeatPattern.NONE -> "None"
-        SeatPattern.STRIPES -> "Stripes"
-        SeatPattern.DOTS -> "Dots"
-        SeatPattern.GRID -> "Grid"
-        SeatPattern.WAVES -> "Waves"
+    @Composable get() = when (this) {
+        SeatPattern.NONE -> stringResource(Res.string.none_pattern)
+        SeatPattern.STRIPES -> stringResource(Res.string.stripes)
+        SeatPattern.DOTS -> stringResource(Res.string.dots)
+        SeatPattern.GRID -> stringResource(Res.string.grid)
+        SeatPattern.WAVES -> stringResource(Res.string.waves)
     }
 
 /** Auto/Seat · Winner · Loser, for a seat or one team member. */
@@ -385,7 +388,7 @@ internal val SeatPattern.label: String
 private fun MarkPicker(mark: Mark, neutral: String, onSelect: (Mark) -> Unit) {
     val marks = listOf(Mark.NONE, Mark.WINNER, Mark.LOSER)
     Segmented(
-        options = listOf(neutral, "Winner", "Loser"),
+        options = listOf(neutral, stringResource(Res.string.winner), stringResource(Res.string.loser)),
         selectedIndex = marks.indexOf(mark),
         onSelect = { onSelect(marks[it]) },
     )
@@ -401,7 +404,7 @@ private fun Swatch(hex: String, selected: Boolean, modifier: Modifier, onClick: 
             .clip(ChronoShapes.control)
             .border(2.dp, if (selected) c.text else androidx.compose.ui.graphics.Color.Transparent, ChronoShapes.control)
             .padding(4.dp)
-            .clickable(onClickLabel = "Color $hex", onClick = onClick),
+            .clickable(onClickLabel = stringResource(Res.string.color_hex, hex), onClick = onClick),
     ) {
         Box(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(4.dp)).background(parseHex(hex)))
     }

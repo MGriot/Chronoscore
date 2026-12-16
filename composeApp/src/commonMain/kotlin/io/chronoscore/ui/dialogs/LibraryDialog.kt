@@ -30,6 +30,10 @@ import io.chronoscore.ui.formatDateTime
 import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.pluralStringResource
+import io.chronoscore.ui.builtInName
+import org.jetbrains.compose.resources.stringResource
 
 /** Distinct game names, most recently played first. */
 fun knownGames(summaries: List<SessionSummary>): List<String> =
@@ -64,22 +68,22 @@ fun LibraryDialog(
     var confirmGame by remember { mutableStateOf<String?>(null) }
     val games = knownGames(summaries)
 
-    DialogFrame("Saved matches", onDismiss, maxWidth = 460.dp) {
+    DialogFrame(stringResource(Res.string.saved_matches), onDismiss, maxWidth = 460.dp) {
         GamePicker(
             value = game,
             onValueChange = { game = it; onSetGame(it.ifBlank { null }) },
             knownGames = games,
-            label = "This match belongs to",
+            label = stringResource(Res.string.match_belongs_to),
         )
-        NavRow("Players & stats", ChronoIcons.Person, onClick = onStats)
+        NavRow(stringResource(Res.string.players_stats), ChronoIcons.Person, onClick = onStats)
         if (filesAvailable) {
-            SectionLabel("Backup")
+            SectionLabel(stringResource(Res.string.backup))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pill("Export all", Modifier.weight(1f), leadingIcon = ChronoIcons.Export, onClick = onExportBackup)
-                Pill("Import", Modifier.weight(1f), leadingIcon = ChronoIcons.Import, onClick = onImportBackup)
+                Pill(stringResource(Res.string.export_all), Modifier.weight(1f), leadingIcon = ChronoIcons.Export, onClick = onExportBackup)
+                Pill(stringResource(Res.string.import), Modifier.weight(1f), leadingIcon = ChronoIcons.Import, onClick = onImportBackup)
             }
-            Pill("This match as CSV", Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Sheet, onClick = onExportCsv)
-            Note(notice ?: "Backups are a file you keep: every match, preset and saved player. Nothing is uploaded.")
+            Pill(stringResource(Res.string.match_as_csv), Modifier.fillMaxWidth(), leadingIcon = ChronoIcons.Sheet, onClick = onExportCsv)
+            Note(notice ?: stringResource(Res.string.backup_note))
         }
 
         // Show the current match under its (possibly just edited) game.
@@ -87,7 +91,7 @@ fun LibraryDialog(
         val groups = rows.groupBy { it.gameName?.lowercase() }.values
             .sortedByDescending { group -> group.maxOf { it.updatedAt } }
 
-        if (rows.isEmpty()) Note("No saved matches yet.")
+        if (rows.isEmpty()) Note(stringResource(Res.string.no_saved_matches))
 
         groups.forEach { group ->
             val name = group.first().gameName
@@ -99,22 +103,22 @@ fun LibraryDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SectionLabel(
-                    (name ?: "No game") + "  ·  ${group.size} " + if (group.size == 1) "match" else "matches",
+                    (name?.let { builtInName(it) } ?: stringResource(Res.string.no_game)) + "  ·  " + pluralStringResource(Res.plurals.matches_count, group.size, group.size),
                     Modifier.weight(1f),
                     topGap = 0.dp,
                 )
                 if (name != null) {
                     // Deleting the whole game sits behind a ⋯ menu, apart from each match's own trash icon.
-                    IconTap(ChronoIcons.More, "More for $name", tint = c.muted) {
+                    IconTap(ChronoIcons.More, stringResource(Res.string.more_for, name), tint = c.muted) {
                         confirmGame = if (confirmingGame) null else key
                         confirmDelete = null
                     }
                 }
             }
             if (name != null && confirmingGame) {
-                val matches = if (group.size == 1) "1 match" else "${group.size} matches"
-                Note("Deletes $matches for good" + if (group.any { it.id == current.id }) ", including the one on the table." else ".")
-                Pill("Delete all $name matches", Modifier.fillMaxWidth(), style = PillStyle.DESTRUCTIVE) {
+                val matches = pluralStringResource(Res.plurals.matches_count, group.size, group.size)
+                Note(stringResource(if (group.any { it.id == current.id }) Res.string.delete_game_note_current else Res.string.delete_game_note, matches))
+                Pill(stringResource(Res.string.delete_all_named, name), Modifier.fillMaxWidth(), style = PillStyle.DESTRUCTIVE) {
                     onDeleteGame(name)
                     confirmGame = null
                 }
@@ -156,7 +160,7 @@ private fun MatchRow(
             .clip(ChronoShapes.control)
             .background(c.surface)
             .border(if (isCurrent) 1.5.dp else 1.dp, if (isCurrent) c.text else c.outline, ChronoShapes.control)
-            .clickable(enabled = !isCurrent, onClickLabel = "Continue this match", onClick = onOpen)
+            .clickable(enabled = !isCurrent, onClickLabel = stringResource(Res.string.continue_match), onClick = onOpen)
             .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -168,23 +172,27 @@ private fun MatchRow(
             )
             val players = summary.playerNames.size
             Text(
-                "$players ${if (players == 1) "player" else "players"} · Round ${summary.round} · ${summary.entryCount} changes",
+                listOf(
+                    pluralStringResource(Res.plurals.players_count, players, players),
+                    stringResource(Res.string.round_n, summary.round),
+                    pluralStringResource(Res.plurals.changes_count, summary.entryCount, summary.entryCount),
+                ).joinToString(" · "),
                 style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.muted,
             )
             Text(
-                summary.playerNames.joinToString(" · "),
+                summary.playerNames.map { builtInName(it) }.joinToString(" · "),
                 style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.muted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         if (isCurrent) {
             Text(
-                "CURRENT", style = ChronoTheme.type.label.copy(fontSize = 11.sp), color = c.onPrimary,
+                stringResource(Res.string.current_caps), style = ChronoTheme.type.label.copy(fontSize = 11.sp), color = c.onPrimary,
                 modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(c.primary).padding(horizontal = 8.dp, vertical = 4.dp),
             )
         } else {
-            if (confirming) Pill("Delete", style = PillStyle.DESTRUCTIVE, onClick = onDelete)
-            else IconTap(ChronoIcons.Trash, "Delete match", tint = c.muted, onClick = onDelete)
+            if (confirming) Pill(stringResource(Res.string.delete), style = PillStyle.DESTRUCTIVE, onClick = onDelete)
+            else IconTap(ChronoIcons.Trash, stringResource(Res.string.delete_match), tint = c.muted, onClick = onDelete)
             Icon(ChronoIcons.ChevronRight, null, Modifier.size(20.dp), tint = c.muted)
         }
     }

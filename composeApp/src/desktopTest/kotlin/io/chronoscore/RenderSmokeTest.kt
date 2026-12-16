@@ -355,6 +355,45 @@ class RenderSmokeTest {
         }
     }
 
+    /**
+     * The main screens with the system language set to Italian: default seat names, built-in
+     * names and every label come out in Italian, and the longer text still has to fit.
+     */
+    @Test
+    fun rendersItalian() {
+        val english = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.ITALIAN)
+        try {
+            val table = viewModel(4)
+            ImageComposeScene(420, 860, Density(1.5f)) { App(table) }.use { it.snapshot("it_phone_4") }
+            ImageComposeScene(1280, 800, Density(1.5f)) { App(table) }.use { it.snapshot("it_desktop_4") }
+            ImageComposeScene(420, 880, Density(1.5f)) { App(presetTable("Yahtzee")) }.use { it.snapshot("it_yahtzee_phone") }
+            ImageComposeScene(420, 880, Density(1.5f)) { App(presetTable("Tennis")) }.use { it.snapshot("it_tennis_phone") }
+            ImageComposeScene(420, 880, Density(1.5f)) { App(presetTable("Darts 501")) }.use { it.snapshot("it_darts_phone") }
+
+            val session = table.session.value
+            val noop: (GameAction) -> Unit = {}
+            val dialogs: Map<String, @Composable () -> Unit> = mapOf(
+                "options" to { OptionsDialog(MatchOptions(turnTracking = true, rotateDealer = true, winRule = WinRule(WinMode.TARGET_SCORE, 100)), {}, {}) },
+                "new_game" to { NewGameDialog(session, listOf("Commander"), BuiltInPresets.all, {}, {}) },
+                "new_game_players" to { NewGameDialog(session, listOf("Commander"), BuiltInPresets.all, {}, {}, initialStep = 1) },
+                "editor" to { PlayerEditorDialog(session.players[0], true, false, noop, {}, {}) },
+                "menu" to { MenuDialog(session, listOf("Commander"), noop, {}, {}, {}) },
+                "log" to { HistoryDialog(session, {}, {}, {}, onEditEntry = {}) },
+            )
+            for ((name, dialog) in dialogs) {
+                ImageComposeScene(720, 1500, Density(1.5f)) {
+                    ChronoscoreTheme(ThemeMode.DARK) { dialog() }
+                }.use { scene ->
+                    scene.render(0)
+                    scene.snapshot("it_dialog_$name")
+                }
+            }
+        } finally {
+            java.util.Locale.setDefault(english)
+        }
+    }
+
     /** A Commander pod using the 1.1 options: turns, seat timers, elimination and MTG extras. */
     private fun commanderTable() = offlineVm().also { vm ->
         val preset = BuiltInPresets.all.first { it.name == "Commander" }

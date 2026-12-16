@@ -228,14 +228,17 @@ fun RallyState.pointLabel(side: Int, rules: RallyRules): String {
     }
 }
 
-/** A word for the moment: "Deuce", "Golden point", "Tie-break"; null when there's nothing to call. */
-fun RallyState.callout(rules: RallyRules): String? = when {
+/** What the umpire would call at this moment; the UI words it in the app's language. */
+enum class Callout { MATCH_TIE_BREAK, TIE_BREAK, GOLDEN_POINT, DEUCE, ADVANTAGE }
+
+/** The call for the moment (deuce, golden point, tie-break…); null when there's nothing to call. */
+fun RallyState.callout(rules: RallyRules): Callout? = when {
     winner != null -> null
-    superTieBreak -> "Match tie-break"
-    tieBreak -> "Tie-break"
+    superTieBreak -> Callout.MATCH_TIE_BREAK
+    tieBreak -> Callout.TIE_BREAK
     !rules.sport.countsGames -> null
-    points[0] >= 3 && points[0] == points[1] -> if (rules.goldenPoint) "Golden point" else "Deuce"
-    points[0] >= 3 && points[1] >= 3 -> "Advantage"
+    points[0] >= 3 && points[0] == points[1] -> if (rules.goldenPoint) Callout.GOLDEN_POINT else Callout.DEUCE
+    points[0] >= 3 && points[1] >= 3 -> Callout.ADVANTAGE
     else -> null
 }
 

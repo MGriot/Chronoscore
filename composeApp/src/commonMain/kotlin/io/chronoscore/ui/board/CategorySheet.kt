@@ -42,6 +42,9 @@ import io.chronoscore.model.Player
 import io.chronoscore.ui.formatScore
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import io.chronoscore.ui.builtInName
+import org.jetbrains.compose.resources.stringResource
 
 private val CATEGORY_COLUMN = 128.dp
 private val MIN_SEAT_COLUMN = 52.dp
@@ -78,7 +81,7 @@ fun CategorySheetBoard(
         ) {
             Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    sheet.name.ifBlank { "Score sheet" }.uppercase(), style = ChronoTheme.type.label, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    builtInName(sheet.name).ifBlank { stringResource(Res.string.score_sheet) }.uppercase(), style = ChronoTheme.type.label, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(nameWidth).padding(start = 6.dp).semantics { heading() },
                 )
                 players.forEach { p -> SeatHead(p, seatWidth, winner = p.id in outcome.winners) { onEditSeat(p.id) } }
@@ -88,15 +91,15 @@ fun CategorySheetBoard(
             sheet.categories.forEachIndexed { i, category ->
                 Row(Modifier.height(ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        category.name.ifBlank { "Category" }, style = ChronoTheme.type.body.copy(fontSize = 14.sp, lineHeight = 16.sp), color = c.text,
+                        builtInName(category.name).ifBlank { stringResource(Res.string.category) }, style = ChronoTheme.type.body.copy(fontSize = 14.sp, lineHeight = 16.sp), color = c.text,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(nameWidth).padding(start = 6.dp),
                     )
                     players.forEach { p ->
                         val value = state.lines[p.id]?.values?.get(category.id)
                         SheetBox(
                             text = value?.let(::formatScore) ?: "",
-                            spoken = "${p.name}, ${category.name}, " + (value?.toString() ?: "empty"),
-                            action = "Score ${category.name} for ${p.name}",
+                            spoken = "${p.name}, ${builtInName(category.name)}, " + (value?.toString() ?: stringResource(Res.string.empty_box)),
+                            action = stringResource(Res.string.score_category_for, builtInName(category.name), p.name),
                             width = seatWidth,
                         ) { onCell(p.id, category.id) }
                     }
@@ -104,14 +107,14 @@ fun CategorySheetBoard(
                 // Yahtzee's upper section ends with its sum and bonus.
                 if (i == lastUpper && sheet.bonusAt != null) {
                     Hairline(tableWidth)
-                    SumRow("Upper sum", nameWidth, players, seatWidth) { state.lines[it]?.upperSum ?: 0 }
+                    SumRow(stringResource(Res.string.upper_sum), nameWidth, players, seatWidth) { state.lines[it]?.upperSum ?: 0 }
                     SumRow("${sheet.bonusName} (${sheet.bonusAt}+)", nameWidth, players, seatWidth) { state.lines[it]?.bonus ?: 0 }
                 }
                 Hairline(tableWidth)
             }
-            SumRow("Total", nameWidth, players, seatWidth, bold = true) { state.lines[it]?.total ?: 0 }
+            SumRow(stringResource(Res.string.total), nameWidth, players, seatWidth, bold = true) { state.lines[it]?.total ?: 0 }
             if (sheet.lowestWins) {
-                Text("Lowest total wins.", style = ChronoTheme.type.body.copy(fontSize = 12.sp), color = c.muted, modifier = Modifier.padding(6.dp))
+                Text(stringResource(Res.string.lowest_total_wins_dot), style = ChronoTheme.type.body.copy(fontSize = 12.sp), color = c.muted, modifier = Modifier.padding(6.dp))
             }
         }
     }
@@ -121,7 +124,7 @@ fun CategorySheetBoard(
 private fun SeatHead(player: Player, width: Dp, winner: Boolean, onEdit: () -> Unit) {
     val c = ChronoTheme.colors
     Column(
-        Modifier.width(width).clickable(onClickLabel = "Edit ${player.name}", onClick = onEdit).padding(horizontal = 4.dp, vertical = 4.dp),
+        Modifier.width(width).clickable(onClickLabel = stringResource(Res.string.edit_named, player.name), onClick = onEdit).padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().height(3.dp).background(parseHex(player.colorHex)))

@@ -26,6 +26,7 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 - Commander preset counts commander casts for the tax.
 - Release workflow, changelog, contributing guide, issue templates and store listing text.
 - Chronoscore is now licensed under GPL-3.0-or-later.
+- **Italian:** the whole app follows the system language, English or Italian (on Android 13+ also per app in the system settings). Built-in names such as presets, counters and score sheet boxes are shown translated, while saved data stays the same in both languages.
 
 ### Changed
 

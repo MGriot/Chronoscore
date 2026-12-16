@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import io.chronoscore.model.Limits
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_SUGGESTIONS = 6
 
@@ -29,7 +31,7 @@ fun GamePicker(
     onValueChange: (String) -> Unit,
     knownGames: List<String>,
     modifier: Modifier = Modifier,
-    label: String = "Game (optional)",
+    label: String = stringResource(Res.string.game_optional),
 ) {
     // Stays on after focus leaves, so a tap on a suggestion still lands.
     var engaged by remember { mutableStateOf(false) }
@@ -46,7 +48,7 @@ fun GamePicker(
             value = value,
             onValueChange = onValueChange,
             label = label,
-            placeholder = "e.g. Catan, Commander",
+            placeholder = stringResource(Res.string.game_examples_hint),
             maxLength = Limits.MAX_GAME_NAME_LENGTH,
             showCounter = false,
         )

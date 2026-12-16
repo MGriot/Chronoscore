@@ -31,6 +31,8 @@ import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_LENGTH = 40
 
@@ -59,7 +61,7 @@ fun KeypadDialog(
     DialogFrame("$playerName · $targetLabel", onDismiss, rotated = rotated, scrollable = true, maxWidth = 400.dp) {
         if (seatCount > 1) {
             Segmented(
-                options = listOf("Only $playerName", "All seats"),
+                options = listOf(stringResource(Res.string.only_named, playerName), stringResource(Res.string.all_seats)),
                 selectedIndex = if (allSeats) 1 else 0,
                 onSelect = { allSeats = it == 1 },
                 // Only the seat gets its colour dot; "All seats" needs none.
@@ -74,13 +76,13 @@ fun KeypadDialog(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                if (allSeats && entry?.relative != true) "All seats" else formatScore(current),
+                if (allSeats && entry?.relative != true) stringResource(Res.string.all_seats) else formatScore(current),
                 style = ChronoTheme.type.counter.copy(fontSize = 22.sp), color = c.muted,
             )
             Icon(ChronoIcons.ArrowRight, null, Modifier.padding(horizontal = 10.dp).size(18.dp), tint = c.muted)
             if (preview == null) {
                 Text(
-                    "no result yet", style = ChronoTheme.type.body, color = c.muted.copy(alpha = 0.7f),
+                    stringResource(Res.string.no_result_yet), style = ChronoTheme.type.body, color = c.muted.copy(alpha = 0.7f),
                     textAlign = TextAlign.End, modifier = Modifier.weight(1f),
                 )
             } else {
@@ -94,7 +96,7 @@ fun KeypadDialog(
 
         EquationKeys(text, entry) { text = it }
 
-        Pill("Apply", Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, enabled = entry != null) {
+        Pill(stringResource(Res.string.apply), Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, enabled = entry != null) {
             val e = entry ?: return@Pill
             onApply(allSeats, if (e.relative) BulkMode.ADD else BulkMode.SET, e.value)
             onDismiss()
@@ -104,7 +106,7 @@ fun KeypadDialog(
 
 /** The equation as typed, e.g. "12+5×3"; [hint] while empty. */
 @Composable
-internal fun EquationLine(text: String, hint: String = "12+5×3 · or +5 / −3 to change") {
+internal fun EquationLine(text: String, hint: String = stringResource(Res.string.keypad_hint)) {
     val c = ChronoTheme.colors
     Text(
         text.ifEmpty { hint },
@@ -158,7 +160,7 @@ private fun Key(key: String, enabled: Boolean, modifier: Modifier, onClick: () -
     ) {
         val color = if (enabled) c.text else c.muted.copy(alpha = 0.4f)
         if (key == "⌫") {
-            Icon(ChronoIcons.Backspace, "Backspace", Modifier.size(22.dp), tint = color)
+            Icon(ChronoIcons.Backspace, stringResource(Res.string.backspace), Modifier.size(22.dp), tint = color)
         } else {
             Text(key, style = ChronoTheme.type.counter.copy(fontSize = 22.sp), color = color)
         }

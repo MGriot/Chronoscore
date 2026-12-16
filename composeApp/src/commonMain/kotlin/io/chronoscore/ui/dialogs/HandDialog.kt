@@ -37,6 +37,8 @@ import io.chronoscore.model.Player
 import io.chronoscore.ui.formatScore
 import io.chronoscore.ui.theme.ChronoTheme
 import io.chronoscore.ui.theme.parseHex
+import io.chronoscore.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 private val BoccePoints = (1..6).toList()
 
@@ -54,7 +56,7 @@ fun HandDialog(
     onDismiss: () -> Unit,
 ) {
     val seats = players.sortedBy { it.seatIndex }
-    DialogFrame("${calc.title} · hand $round", onDismiss, maxWidth = 460.dp) {
+    DialogFrame(stringResource(Res.string.hand_title, calc.title, round), onDismiss, maxWidth = 460.dp) {
         val points: List<Int>? = when (calc) {
             HandCalc.SCOPA -> scopaInputs(seats)
             HandCalc.BURRACO -> burracoInputs(seats)
@@ -64,7 +66,7 @@ fun HandDialog(
         }
 
         if (points != null) {
-            SectionLabel("Points this hand")
+            SectionLabel(stringResource(Res.string.points_this_hand))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 seats.forEachIndexed { i, p ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -82,8 +84,8 @@ fun HandDialog(
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Type points", Modifier.weight(1f), onClick = onManual)
-            Pill("Apply", Modifier.weight(1f), style = PillStyle.PRIMARY, enabled = points != null) {
+            Pill(stringResource(Res.string.type_points), Modifier.weight(1f), onClick = onManual)
+            Pill(stringResource(Res.string.apply), Modifier.weight(1f), style = PillStyle.PRIMARY, enabled = points != null) {
                 if (points != null) onApply(seats.mapIndexed { i, p -> p.id to points[i] }.toMap())
             }
         }
@@ -91,11 +93,11 @@ fun HandDialog(
 }
 
 val HandCalc.title: String
-    get() = when (this) {
+    @Composable get() = when (this) {
         HandCalc.SCOPA -> "Scopa"
         HandCalc.BURRACO -> "Burraco"
         HandCalc.BRISCOLA -> "Briscola"
-        HandCalc.BOCCE -> "Bocce"
+        HandCalc.BOCCE -> stringResource(Res.string.bocce)
         HandCalc.SCALA40 -> "Scala 40"
     }
 
@@ -109,16 +111,16 @@ private fun scopaInputs(seats: List<Player>): List<Int> {
         val set = { s: ScopaSide -> sides.value = sides.value.toMutableList().also { it[i] = s } }
         SeatHeading(p)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IntField("Cards", side.cards, Modifier.weight(1f)) { set(side.copy(cards = it)) }
+            IntField(stringResource(Res.string.cards), side.cards, Modifier.weight(1f)) { set(side.copy(cards = it)) }
             IntField("Denari", side.denari, Modifier.weight(1f)) { set(side.copy(denari = it)) }
             IntField("Scope", side.scope, Modifier.weight(1f)) { set(side.copy(scope = it)) }
         }
     }
     Text("Settebello", style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
-    SeatChoice(seats, settebello, noneLabel = "None") { settebello = it }
+    SeatChoice(seats, settebello, noneLabel = stringResource(Res.string.none)) { settebello = it }
     Text("Primiera", style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
-    SeatChoice(seats, primiera, noneLabel = "Tie") { primiera = it }
-    HowScoringWorks("Most cards (over 20 of 40) and most denari (over 5) score a point each; a tie scores nobody. Primiera: best card per suit, 7 = 21, 6 = 18, ace = 16, 5 = 15, 4 = 14, 3 = 13, 2 = 12, face cards 10.")
+    SeatChoice(seats, primiera, noneLabel = stringResource(Res.string.tie)) { primiera = it }
+    HowScoringWorks(stringResource(Res.string.scopa_note))
     return scopaPoints(sides.value.mapIndexed { i, s -> s.copy(settebello = i == settebello, primiera = i == primiera) })
 }
 
@@ -131,30 +133,30 @@ private fun burracoInputs(seats: List<Player>): List<Int> {
         val set = { s: BurracoSide -> sides.value = sides.value.toMutableList().also { it[i] = s } }
         SeatHeading(p)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IntField("Clean ×200", side.clean, Modifier.weight(1f)) { set(side.copy(clean = it)) }
-            IntField("Dirty ×100", side.dirty, Modifier.weight(1f)) { set(side.copy(dirty = it)) }
+            IntField(stringResource(Res.string.clean_200), side.clean, Modifier.weight(1f)) { set(side.copy(clean = it)) }
+            IntField(stringResource(Res.string.dirty_100), side.dirty, Modifier.weight(1f)) { set(side.copy(dirty = it)) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IntField("Cards on table", side.table, Modifier.weight(1f)) { set(side.copy(table = it)) }
-            IntField("Cards in hand", side.hand, Modifier.weight(1f)) { set(side.copy(hand = it)) }
+            IntField(stringResource(Res.string.cards_on_table), side.table, Modifier.weight(1f)) { set(side.copy(table = it)) }
+            IntField(stringResource(Res.string.cards_in_hand), side.hand, Modifier.weight(1f)) { set(side.copy(hand = it)) }
         }
-        SwitchRow("Took the pozzetto", "−100 if not.", side.pozzetto) { set(side.copy(pozzetto = it)) }
+        SwitchRow(stringResource(Res.string.took_pozzetto), stringResource(Res.string.pozzetto_note), side.pozzetto) { set(side.copy(pozzetto = it)) }
     }
-    Text("Closed the hand (+100)", style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
-    SeatChoice(seats, closer, noneLabel = "Nobody") { closer = it }
-    HowScoringWorks("Card values: jolly 30, pinella 20, ace 15, 8 to king 10, 3 to 7 five.")
+    Text(stringResource(Res.string.closed_hand_100), style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
+    SeatChoice(seats, closer, noneLabel = stringResource(Res.string.nobody)) { closer = it }
+    HowScoringWorks(stringResource(Res.string.burraco_values_note))
     return sides.value.mapIndexed { i, s -> burracoPoints(s.copy(closed = i == closer)) }
 }
 
 @Composable
 private fun briscolaInputs(seats: List<Player>): List<Int>? {
     if (seats.size != 2) {
-        Note("The Briscola calculator is for two sides (one per player or per team). Type the points instead.")
+        Note(stringResource(Res.string.briscola_two_sides))
         return null
     }
     var first by remember { mutableIntStateOf(60) }
-    IntField("${seats[0].name}: card points", first, Modifier.fillMaxWidth(), max = BRISCOLA_TOTAL) { first = it }
-    Note("${seats[1].name}: ${BRISCOLA_TOTAL - first.coerceIn(0, BRISCOLA_TOTAL)}. 61 of the 120 wins the hand; 60–60 is a draw.")
+    IntField(stringResource(Res.string.card_points_of, seats[0].name), first, Modifier.fillMaxWidth(), max = BRISCOLA_TOTAL) { first = it }
+    Note(stringResource(Res.string.briscola_other, seats[1].name, BRISCOLA_TOTAL - first.coerceIn(0, BRISCOLA_TOTAL)))
     return briscolaHands(first)
 }
 
@@ -162,9 +164,9 @@ private fun briscolaInputs(seats: List<Player>): List<Int>? {
 private fun bocceInputs(seats: List<Player>): List<Int> {
     var scorer by remember { mutableIntStateOf(0) }
     var points by remember { mutableIntStateOf(1) }
-    Text("Closest to the jack", style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
+    Text(stringResource(Res.string.closest_to_jack), style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
     SeatChoice(seats, scorer) { scorer = it }
-    Text("Bocce closer than the other side's best", style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
+    Text(stringResource(Res.string.bocce_closer), style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
     Segmented(BoccePoints.map { "$it" }, BoccePoints.indexOf(points), onSelect = { points = BoccePoints[it] })
     return boccePoints(seats.size, scorer, points)
 }
@@ -174,21 +176,21 @@ private fun scala40Inputs(seats: List<Player>): List<Int> {
     var closer by remember { mutableIntStateOf(0) }
     val opened = remember { mutableStateOf(List(seats.size) { true }) }
     val cards = remember { mutableStateOf(List(seats.size) { 0 }) }
-    Text("Closed the hand", style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
+    Text(stringResource(Res.string.closed_the_hand), style = ChronoTheme.type.body, color = ChronoTheme.colors.text)
     SeatChoice(seats, closer) { closer = it }
     seats.forEachIndexed { i, p ->
         if (i == closer) return@forEachIndexed
         SeatHeading(p)
-        SwitchRow("Opened", "Not opened costs a flat 100.", opened.value[i]) { on ->
+        SwitchRow(stringResource(Res.string.opened), stringResource(Res.string.not_opened_note), opened.value[i]) { on ->
             opened.value = opened.value.toMutableList().also { it[i] = on }
         }
         if (opened.value[i]) {
-            IntField("Cards in hand", cards.value[i], Modifier.fillMaxWidth()) { v ->
+            IntField(stringResource(Res.string.cards_in_hand), cards.value[i], Modifier.fillMaxWidth()) { v ->
                 cards.value = cards.value.toMutableList().also { it[i] = v }
             }
         }
     }
-    HowScoringWorks("Penalties: ace 11, face cards 10, number cards face value, jolly 25.")
+    HowScoringWorks(stringResource(Res.string.scala40_note))
     return seats.indices.map { i -> scala40Penalty(closed = i == closer, opened = opened.value[i], cardsInHand = cards.value[i]) }
 }
 
@@ -209,7 +211,7 @@ private fun SeatHeading(player: Player) {
 @Composable
 private fun HowScoringWorks(text: String) {
     var open by remember { mutableStateOf(false) }
-    TextAction(if (open) "Hide scoring rules" else "How scoring works") { open = !open }
+    TextAction(if (open) stringResource(Res.string.hide_scoring_rules) else stringResource(Res.string.how_scoring_works)) { open = !open }
     if (open) Note(text)
 }
 

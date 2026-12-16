@@ -89,6 +89,9 @@ import io.chronoscore.ui.theme.parseHex
 import io.chronoscore.ui.theme.seatFill
 import io.chronoscore.viewmodel.SeatStyle
 import kotlinx.coroutines.delay
+import io.chronoscore.resources.*
+import io.chronoscore.ui.builtInName
+import org.jetbrains.compose.resources.stringResource
 
 class SeatCallbacks(
     val onAdjust: (CounterTarget, Int) -> Unit,
@@ -217,9 +220,10 @@ fun SeatViewport(
             // This layer covers the whole cell, so a slanted seat is tappable to its corners.
             if (status.out) {
                 // Out seats only open the editor.
+                val editLabel = stringResource(Res.string.edit_named, player.name)
                 Box(
                     Modifier.fillMaxSize()
-                        .semantics { onLongClick("Edit ${player.name}") { callbacks.onEdit(); true } }
+                        .semantics { onLongClick(editLabel) { callbacks.onEdit(); true } }
                         .pointerInput(callbacks) { detectTapGestures(onLongPress = { callbacks.onEdit() }) },
                 )
             } else {
@@ -231,18 +235,18 @@ fun SeatViewport(
                         Modifier.weight(1f).fillMaxHeight()
                             // Wide seats tint the minus half faintly, so the split reads at a glance.
                             .then(if (wide) Modifier.background(p.text.copy(alpha = 0.03f)) else Modifier)
-                            .repeatingPress(tint, "Subtract $step from ${player.name}") { callbacks.onAdjust(CounterTarget.Primary, -it * step) },
+                            .repeatingPress(tint, stringResource(Res.string.subtract_from, step, player.name)) { callbacks.onAdjust(CounterTarget.Primary, -it * step) },
                     )
                     Box(
                         Modifier.weight(1f).fillMaxHeight()
-                            .repeatingPress(tint, "Add $step to ${player.name}") { callbacks.onAdjust(CounterTarget.Primary, it * step) },
+                            .repeatingPress(tint, stringResource(Res.string.add_to, step, player.name)) { callbacks.onAdjust(CounterTarget.Primary, it * step) },
                     )
                 }
             }
         },
         corners = { (first, second) ->
-            CornerIcon(first) { HeaderIcon(ChronoIcons.Edit, "Edit seat", p.muted, callbacks.onEdit) }
-            CornerIcon(second) { HeaderIcon(ChronoIcons.Rotate, "Rotate ${Limits.ROTATION_STEP}°", p.muted, callbacks.onRotate) }
+            CornerIcon(first) { HeaderIcon(ChronoIcons.Edit, stringResource(Res.string.edit_seat), p.muted, callbacks.onEdit) }
+            CornerIcon(second) { HeaderIcon(ChronoIcons.Rotate, stringResource(Res.string.rotate_by, Limits.ROTATION_STEP), p.muted, callbacks.onRotate) }
         },
     ) { corners ->
         val compact = maxWidth < COMPACT_WIDTH
@@ -258,7 +262,8 @@ fun SeatViewport(
 
             // The score and its − / + marks only draw: taps fall through to the halves underneath.
             // A screen reader reads the seat here in one line, with its changes as actions.
-            Box(Modifier.weight(1f).fillMaxWidth().clearAndSetSemantics { seatSemantics(player, status, callbacks) }) {
+            val speech = seatSpeech(player, status)
+            Box(Modifier.weight(1f).fillMaxWidth().clearAndSetSemantics { seatSemantics(speech, player.scoreStep, status, callbacks) }) {
                 if (!status.out) {
                     // A step other than 1 shows on the halves ("−5" / "+5"), so a tap holds no surprise.
                     val step = player.scoreStep.takeIf { it > 1 }
@@ -391,29 +396,22 @@ internal fun SeatHeader(
         Spacer(Modifier.width(8.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             val nameStyle = ChronoTheme.type.label.copy(fontWeight = FontWeight.SemiBold, letterSpacing = if (compact) 0.5.sp else 1.sp)
-            if (buttons) {
-                Text(
-                    player.name.uppercase(), style = nameStyle, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                        .clickable(onClickLabel = "Edit ${player.name}", role = Role.Button, onClick = callbacks.onEdit),
-                )
-            } else {
-                // A slanted seat's name line is short: shrink the name (down to 9 sp) before cutting it.
-                BoxWithConstraints(Modifier.weight(1f, fill = false)) {
-                    val measurer = rememberTextMeasurer()
-                    val label = player.name.uppercase()
-                    val room = constraints.maxWidth
-                    val fitted = remember(label, room, nameStyle) {
-                        NAME_SIZES.map { nameStyle.copy(fontSize = it.sp, letterSpacing = if (it < 11f) 0.sp else 0.5.sp) }
-                            .firstOrNull { measurer.measure(label, it, maxLines = 1).size.width <= room }
-                            ?: nameStyle.copy(fontSize = NAME_SIZES.last().sp, letterSpacing = 0.sp)
-                    }
-                    Text(
-                        label, style = fitted,
-                        color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable(onClickLabel = "Edit ${player.name}", role = Role.Button, onClick = callbacks.onEdit),
-                    )
+            // A long name ("Giocatore 1", "Alessandro" on a phone, any name on a slanted seat)
+            // shrinks down to 9 sp before it is cut.
+            BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                val measurer = rememberTextMeasurer()
+                val label = player.name.uppercase()
+                val room = constraints.maxWidth
+                val fitted = remember(label, room, nameStyle) {
+                    listOf(nameStyle).plus(NAME_SIZES.map { nameStyle.copy(fontSize = it.sp, letterSpacing = if (it < 11f) 0.sp else 0.5.sp) })
+                        .firstOrNull { measurer.measure(label, it, maxLines = 1).size.width <= room }
+                        ?: nameStyle.copy(fontSize = NAME_SIZES.last().sp, letterSpacing = 0.sp)
                 }
+                Text(
+                    label, style = fitted,
+                    color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clickable(onClickLabel = stringResource(Res.string.edit_named, player.name), role = Role.Button, onClick = callbacks.onEdit),
+                )
             }
             if (player.isTeam && !compact) {
                 Spacer(Modifier.width(6.dp))
@@ -427,21 +425,21 @@ internal fun SeatHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
-                        .clickable(onClickLabel = "Edit ${player.name}", role = Role.Button, onClick = callbacks.onEdit),
+                        .clickable(onClickLabel = stringResource(Res.string.edit_named, player.name), role = Role.Button, onClick = callbacks.onEdit),
                 )
             }
             RunningDelta(lastEntry, p)
             if (!compact) {
-                if (highlighted) SeatTag("FIRST", p)
+                if (highlighted) SeatTag(stringResource(Res.string.tag_first), p)
                 StatusTags(status, p, compact = false)
             }
         }
         if (buttons) {
             if (!compact) {
-                if (showKeypad) HeaderIcon(ChronoIcons.Keypad, "Enter value", p.muted) { callbacks.onOpenKeypad(CounterTarget.Primary) }
-                HeaderIcon(ChronoIcons.Rotate, "Rotate ${Limits.ROTATION_STEP}°", p.muted, callbacks.onRotate)
+                if (showKeypad) HeaderIcon(ChronoIcons.Keypad, stringResource(Res.string.enter_value), p.muted) { callbacks.onOpenKeypad(CounterTarget.Primary) }
+                HeaderIcon(ChronoIcons.Rotate, stringResource(Res.string.rotate_by, Limits.ROTATION_STEP), p.muted, callbacks.onRotate)
             }
-            HeaderIcon(ChronoIcons.Edit, "Edit seat", p.muted, callbacks.onEdit)
+            HeaderIcon(ChronoIcons.Edit, stringResource(Res.string.edit_seat), p.muted, callbacks.onEdit)
         }
     }
     // Narrow seats keep the whole header for the name: badges and the timer get their own
@@ -452,7 +450,7 @@ internal fun SeatHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                if (highlighted) SeatTag("1ST", p, leading = false)
+                if (highlighted) SeatTag(stringResource(Res.string.tag_first_short), p, leading = false)
                 StatusTags(status.copy(timeLabel = null), p, compact = true, leading = !highlighted)
             }
             status.timeLabel?.let { SeatTimer(it, status.overtime, p) }
@@ -472,13 +470,13 @@ internal fun StatusTags(status: SeatStatus, p: SeatPalette, compact: Boolean, le
         SeatTag(text, p, filled, leading = gap)
         gap = true
     }
-    if (status.winner) tag(if (compact) "WIN" else "WINNER")
-    if (status.out) tag("OUT", filled = false)
-    if (status.active && !status.winner) tag("TURN")
-    if (status.dealer && !status.out) tag(if (compact) "DLR" else "DEALER", filled = false)
+    if (status.winner) tag(if (compact) stringResource(Res.string.tag_win) else stringResource(Res.string.tag_winner))
+    if (status.out) tag(stringResource(Res.string.tag_out), filled = false)
+    if (status.active && !status.winner) tag(stringResource(Res.string.tag_turn))
+    if (status.dealer && !status.out) tag(if (compact) stringResource(Res.string.tag_dealer_short) else stringResource(Res.string.tag_dealer), filled = false)
     // An out seat's Monarch or Initiative no longer matters, and only crowds the line.
-    if (status.monarch && !status.out) tag(if (compact) "MON" else "MONARCH", filled = false)
-    if (status.initiative && !status.out) tag(if (compact) "INI" else "INITIATIVE", filled = false)
+    if (status.monarch && !status.out) tag(if (compact) stringResource(Res.string.tag_monarch_short) else stringResource(Res.string.tag_monarch), filled = false)
+    if (status.initiative && !status.out) tag(if (compact) stringResource(Res.string.tag_initiative_short) else stringResource(Res.string.tag_initiative), filled = false)
     status.timeLabel?.let { SeatTimer(it, status.overtime, p) }
 }
 
@@ -591,7 +589,7 @@ private fun MiniCounterStrip(player: Player, p: SeatPalette, status: SeatStatus,
         Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
-        status.commanderDamage?.let { MiniChip("CMDR", it, p, callbacks.onOpenCommander) }
+        status.commanderDamage?.let { MiniChip(stringResource(Res.string.tag_commander_short), it, p, callbacks.onOpenCommander) }
         player.shownCounters.forEach { counter ->
             MiniChip(counter.shortLabel(), counter.value, p) { callbacks.onOpenKeypad(CounterTarget.Sub(counter.id)) }
         }
@@ -620,39 +618,56 @@ private fun RowScope.MiniChip(label: String, value: Int, p: SeatPalette, onClick
  * How a screen reader hears a seat: "Mara, 40, their turn, dealer. Commander 7, Poison 2", with
  * add, subtract, enter a value and edit as actions, so the score changes without finding the halves.
  */
-private fun SemanticsPropertyReceiver.seatSemantics(player: Player, status: SeatStatus, callbacks: SeatCallbacks) {
+/** What a screen reader says for a seat, resolved in composition so it follows the app's language. */
+private class SeatSpeech(val description: String, val add: String, val subtract: String, val enter: String, val edit: String)
+
+@Composable
+private fun seatSpeech(player: Player, status: SeatStatus): SeatSpeech {
     val flags = listOfNotNull(
-        "their turn".takeIf { status.active },
-        "deals this round".takeIf { status.dealer },
-        "winner".takeIf { status.winner },
-        "out".takeIf { status.out },
-        status.timeLabel?.let { "time $it" },
+        stringResource(Res.string.speech_their_turn).takeIf { status.active },
+        stringResource(Res.string.speech_deals).takeIf { status.dealer },
+        stringResource(Res.string.speech_winner).takeIf { status.winner },
+        stringResource(Res.string.speech_out).takeIf { status.out },
+        status.timeLabel?.let { stringResource(Res.string.speech_time, it) },
     )
-    val counters = player.shownCounters.map { "${it.name} ${it.value}" } +
-        listOfNotNull(status.commanderDamage?.let { "commander damage $it" })
-    contentDescription = buildString {
+    val counters = player.shownCounters.map { "${builtInName(it.name)} ${it.value}" } +
+        listOfNotNull(status.commanderDamage?.let { stringResource(Res.string.speech_commander_damage, it) })
+    val description = buildString {
         append(player.name).append(", ").append(formatScore(player.primaryScore))
         flags.forEach { append(", ").append(it) }
         if (counters.isNotEmpty()) append(". ").append(counters.joinToString(", "))
     }
     val step = player.scoreStep
+    return SeatSpeech(
+        description,
+        add = stringResource(Res.string.speech_add, step),
+        subtract = stringResource(Res.string.speech_subtract, step),
+        enter = stringResource(Res.string.enter_a_value),
+        edit = stringResource(Res.string.edit_named, player.name),
+    )
+}
+
+private fun SemanticsPropertyReceiver.seatSemantics(speech: SeatSpeech, step: Int, status: SeatStatus, callbacks: SeatCallbacks) {
+    contentDescription = speech.description
     customActions = buildList {
         if (!status.out) {
-            add(CustomAccessibilityAction("Add $step") { callbacks.onAdjust(CounterTarget.Primary, step); true })
-            add(CustomAccessibilityAction("Subtract $step") { callbacks.onAdjust(CounterTarget.Primary, -step); true })
-            add(CustomAccessibilityAction("Enter a value") { callbacks.onOpenKeypad(CounterTarget.Primary); true })
+            add(CustomAccessibilityAction(speech.add) { callbacks.onAdjust(CounterTarget.Primary, step); true })
+            add(CustomAccessibilityAction(speech.subtract) { callbacks.onAdjust(CounterTarget.Primary, -step); true })
+            add(CustomAccessibilityAction(speech.enter) { callbacks.onOpenKeypad(CounterTarget.Primary); true })
         }
-        add(CustomAccessibilityAction("Edit ${player.name}") { callbacks.onEdit(); true })
+        add(CustomAccessibilityAction(speech.edit) { callbacks.onEdit(); true })
     }
 }
 
+/** Short counter label for narrow chips: CMDR, PSN, or the first four letters of the name as shown. */
+@Composable
 internal fun SubCounter.shortLabel(): String = when (name.trim().lowercase()) {
-    "commander", "commander damage" -> "CMDR"
-    "poison" -> "PSN"
-    "energy" -> "NRG"
-    "experience" -> "EXP"
-    "treasure" -> "TRSR"
-    else -> name.trim().uppercase().take(4)
+    "commander", "commander damage" -> stringResource(Res.string.tag_commander_short)
+    "poison" -> stringResource(Res.string.short_poison)
+    "energy" -> stringResource(Res.string.short_energy)
+    "experience" -> stringResource(Res.string.short_experience)
+    "treasure" -> stringResource(Res.string.short_treasure)
+    else -> builtInName(name.trim()).uppercase().take(4)
 }
 
 /**
@@ -742,30 +757,30 @@ private fun SubCounterChip(counter: SubCounter, p: SeatPalette, compact: Boolean
     val target = CounterTarget.Sub(counter.id)
     val tint = p.text.copy(alpha = 0.08f)
     val step = counter.step
-    val by = if (step > 1) " by $step" else ""
+    val by = if (step > 1) (" " + stringResource(Res.string.by_step, step)) else ""
     Row(
         modifier.height(MinTouch + 4.dp).clip(ChronoShapes.control).background(p.chipFill)
             .border(1.dp, p.outline, ChronoShapes.control),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.width(side).fillMaxHeight().repeatingPress(tint, "Decrease ${counter.name}$by") { callbacks.onAdjust(target, -it * step) },
+            Modifier.width(side).fillMaxHeight().repeatingPress(tint, stringResource(Res.string.decrease_counter, builtInName(counter.name), by)) { callbacks.onAdjust(target, -it * step) },
             contentAlignment = Alignment.Center,
         ) { Icon(ChronoIcons.Minus, null, Modifier.size(16.dp), tint = p.muted) }
         Column(
             Modifier.then(if (compact) Modifier.weight(1f) else Modifier.widthIn(min = 36.dp, max = 96.dp))
-                .clickable(onClickLabel = "Enter ${counter.name}") { callbacks.onOpenKeypad(target) }.padding(horizontal = 2.dp),
+                .clickable(onClickLabel = stringResource(Res.string.enter_counter, builtInName(counter.name))) { callbacks.onOpenKeypad(target) }.padding(horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                (if (compact) counter.shortLabel() else counter.name.uppercase()) + if (step > 1) " ±$step" else "",
+                (if (compact) counter.shortLabel() else builtInName(counter.name).uppercase()) + if (step > 1) " ±$step" else "",
                 style = ChronoTheme.type.label.copy(fontSize = 9.sp, letterSpacing = 0.5.sp),
                 color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(counter.value.toString(), style = ChronoTheme.type.counter.copy(fontSize = 17.sp, lineHeight = 18.sp), color = p.text)
         }
         Box(
-            Modifier.width(side).fillMaxHeight().repeatingPress(tint, "Increase ${counter.name}$by") { callbacks.onAdjust(target, it * step) },
+            Modifier.width(side).fillMaxHeight().repeatingPress(tint, stringResource(Res.string.increase_counter, builtInName(counter.name), by)) { callbacks.onAdjust(target, it * step) },
             contentAlignment = Alignment.Center,
         ) { Icon(ChronoIcons.Plus, null, Modifier.size(16.dp), tint = p.muted) }
     }
@@ -777,7 +792,7 @@ private fun CommanderChip(damage: Int, p: SeatPalette, compact: Boolean, onClick
     Row(
         modifier.height(MinTouch + 4.dp).clip(ChronoShapes.control).background(p.chipFill)
             .border(1.dp, p.outline, ChronoShapes.control)
-            .clickable(onClickLabel = "Commander damage", onClick = onClick)
+            .clickable(onClickLabel = stringResource(Res.string.commander_damage), onClick = onClick)
             .padding(start = if (compact) 8.dp else 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -785,7 +800,7 @@ private fun CommanderChip(damage: Int, p: SeatPalette, compact: Boolean, onClick
             Modifier.then(if (compact) Modifier.weight(1f) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("CMDR", style = ChronoTheme.type.label.copy(fontSize = 9.sp, letterSpacing = 0.5.sp), color = p.muted, maxLines = 1)
+            Text(stringResource(Res.string.tag_commander_short), style = ChronoTheme.type.label.copy(fontSize = 9.sp, letterSpacing = 0.5.sp), color = p.muted, maxLines = 1)
             Text("$damage", style = ChronoTheme.type.counter.copy(fontSize = 17.sp, lineHeight = 18.sp), color = p.text)
         }
         Icon(ChronoIcons.ChevronRight, null, Modifier.size(16.dp), tint = p.muted)
@@ -807,12 +822,12 @@ private fun AddCounterChip(p: SeatPalette, onClick: () -> Unit) {
                     style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))),
                 )
             }
-            .clickable(onClickLabel = "Add counter", onClick = onClick)
+            .clickable(onClickLabel = stringResource(Res.string.add_counter), onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(ChronoIcons.Plus, null, Modifier.size(14.dp), tint = p.muted)
         Spacer(Modifier.width(8.dp))
-        Text("COUNTER", style = ChronoTheme.type.label, color = p.muted)
+        Text(stringResource(Res.string.tag_counter), style = ChronoTheme.type.label, color = p.muted)
     }
 }

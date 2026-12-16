@@ -174,20 +174,7 @@ object BuiltInPresets {
 }
 
 /** Groups for the preset list, in display order. Saved presets come first. */
-enum class PresetCategory(val title: String) {
-    SAVED("Your presets"),
-    CARDS("Card games"),
-    BOARD("Board games"),
-    DARTS("Darts"),
-    SPORTS("Sports"),
-    TIMERS("Timers"),
-    BOULES("Bocce & boules"),
-}
-
-/** "4 players", or "2 teams of 2" for team games. */
-fun GamePreset.seatsLabel(): String =
-    teamSize?.takeIf { it > 1 }?.let { "$playerCount teams of $it" }
-        ?: "$playerCount " + if (playerCount == 1) "player" else "players"
+enum class PresetCategory { SAVED, CARDS, BOARD, DARTS, SPORTS, TIMERS, BOULES }
 
 /** True when [other] sets up the same match: everything but the id and preset name matches. */
 fun GamePreset.sameSetupAs(other: GamePreset): Boolean {
