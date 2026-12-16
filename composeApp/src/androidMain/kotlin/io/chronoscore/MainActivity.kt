@@ -6,14 +6,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import io.chronoscore.data.SessionRepository
 import io.chronoscore.db.ChronoscoreDatabase
+import io.chronoscore.party.BluetoothPartyHost
+import io.chronoscore.party.partyHost
+import io.chronoscore.ui.AndroidBluetoothAccess
 import io.chronoscore.ui.AndroidFileBridge
 import io.chronoscore.ui.App
+import io.chronoscore.ui.dialogs.LocalBluetoothAccess
 import io.chronoscore.viewmodel.GameViewModel
 import kotlinx.coroutines.Dispatchers
 
@@ -33,22 +38,31 @@ class MainActivity : ComponentActivity() {
                     },
                 )
                 // One writer at a time: autosave and library refreshes share the connection.
-                GameViewModel(SessionRepository(driver), Dispatchers.IO.limitedParallelism(1))
+                GameViewModel(
+                    SessionRepository(driver),
+                    Dispatchers.IO.limitedParallelism(1),
+                    partyHosts = { session, dispatch ->
+                        listOf(partyHost(session, dispatch), BluetoothPartyHost(applicationContext, session, dispatch))
+                    },
+                )
             }
         }
     }
 
     // File pickers must be registered before the activity starts.
     private val files = AndroidFileBridge(this)
+    private val bluetooth = AndroidBluetoothAccess(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // The device sits on the table during a match: the app asks for the screen to stay on while one is played.
         setContent {
-            App(viewModel, files) { on ->
-                if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            CompositionLocalProvider(LocalBluetoothAccess provides bluetooth) {
+                App(viewModel, files) { on ->
+                    if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
             }
         }
     }

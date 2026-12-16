@@ -1,0 +1,6 @@
+• Tavolo condiviso: Invita giocatori mostra un codice QR; gli amici lo inquadrano e seguono o segnano il proprio posto dal browser del telefono, senza installare nulla. Via Wi-Fi o Bluetooth
+• Ripeti, e tocca una voce del registro per correggerla
+• Freccette a leg e set, tennis, padel, pallavolo, bowling e schede punteggio
+• Italiano
+• Condividi il risultato, scontri diretti, record e grafico dei punti
+• Supporto agli screen reader, nomi delle icone con pressione lunga

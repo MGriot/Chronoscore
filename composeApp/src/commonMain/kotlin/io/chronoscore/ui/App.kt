@@ -179,8 +179,9 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
     }
 
     // While hosting, the hub shows how many guests are in; null when not hosting.
-    val partyState by viewModel.party.state.collectAsState()
-    val partyRoom by viewModel.party.room.collectAsState()
+    val partyHost by viewModel.party.current.collectAsState()
+    val partyState by partyHost.state.collectAsState()
+    val partyRoom by partyHost.room.collectAsState()
     val guestCount = partyRoom?.let { room -> room.guests.collectAsState().value.size }
     val hostingGuests = guestCount?.takeIf { partyState is PartyState.On }
 

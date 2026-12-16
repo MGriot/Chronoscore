@@ -1,6 +1,6 @@
 # Chronoscore user guide
 
-Chronoscore keeps score on one shared screen. Put the device in the middle of the table, or pass it around. Everything stays on the device: there's no account, no sync and no network.
+Chronoscore keeps score on one shared screen. Put the device in the middle of the table, or pass it around. Everything stays on the device: there's no account, no sync and no server. Other phones can follow along on a [party table](#party-tables), and only then does Chronoscore use Wi-Fi or Bluetooth.
 
 For the full illustrated guide, open **[docs/guide/index.html](guide/index.html)** in a browser.
 
@@ -332,6 +332,60 @@ When a match is decided, the result bar has a **share** button; **Menu → Share
 - **Android:** *Share image* and *Share text* open the share sheet, so you pick the app (a chat, email, …). Nothing leaves the phone otherwise.
 - **Desktop:** *Save image* saves the card as a PNG file; *Copy text* puts the result on the clipboard, ready to paste.
 
+## Party tables
+
+<p>
+  <img src="images/dialog-invite.png" width="280" alt="Invite players: the QR code, who is in and the lock">
+  <img src="images/guest-seat.png" width="240" alt="A guest's phone: their seat with − and +, Poison and End turn, the whole table below">
+</p>
+
+Other people at the table can follow the match on their own phone, or keep their own seat's score, without installing anything.
+
+1. Open **Menu → Invite players**. It shows a QR code.
+2. Guests scan it with the phone camera, and the table opens in their browser.
+3. Each guest picks a seat, or **Just watch**. A name typed on the guest's phone becomes their seat's name.
+
+A guest on a seat gets a big card with − and +, their counters, and **End turn** while it's their turn. Tapping the score lets them type a value. The whole table updates live below it. Watchers see the table only.
+
+The host stays in charge:
+
+- Undo, the match log, saving and stats stay on the host. A guest's change is logged like a tap on the host's screen.
+- One guest per seat, and a guest can't change anyone else's seat.
+- **Lock the table** stops new guests from joining; guests already in stay. The × next to a guest removes them.
+- **Done** closes the screen and keeps hosting: the hub shows a QR icon with the number of guests, which reopens it. **Stop hosting** ends it and tells every guest.
+- Darts, set sports, bowling and score sheets are scored on the host only; guests watch those.
+
+### Wi-Fi or Bluetooth
+
+<p>
+  <img src="images/dialog-invite-bluetooth.png" width="280" alt="Invite players over Bluetooth, with the name guests pick">
+  <img src="images/guest-pick.png" width="240" alt="A guest picks a seat or just watches">
+</p>
+
+Wi-Fi is the default. An Android host can switch to Bluetooth at the top of the Invite screen.
+
+| | Wi-Fi | Bluetooth (Android host) |
+| --- | --- | --- |
+| Guests need | The same Wi-Fi as the host, or the host's hotspot | Chrome, Edge or Samsung Internet, on Android or a computer |
+| iPhone | Yes | No: use Wi-Fi |
+| Range | The whole network | About 10 metres |
+| Internet | Not needed | Only for the guest's phone to open the page from the Chronoscore website; the scores then go over Bluetooth only |
+
+With Bluetooth, guests tap **Connect** and pick the host's phone in the list; the Invite screen shows the name to look for. The first time, Android asks to allow **Nearby devices**. If a guest walks out of range, their page reconnects by itself and puts them back on the same seat.
+
+### When a guest can't join
+
+- **Hotel, office or school Wi-Fi** often keeps devices apart. Turn on the host's hotspot and have guests join it, or use Bluetooth.
+- **No Wi-Fi at all:** the Invite screen offers Bluetooth.
+- **On a computer,** Windows asks once whether Chronoscore may accept connections. Allow it.
+- **"This code is no longer valid":** every hosting gets a new code. Scan the one on screen now.
+- **"The table is locked"** or **"The table is full"** (24 guests).
+- Keep Chronoscore open on the host. Android may pause it in the background, and guests wait until it's back.
+
+### Privacy
+
+Nothing goes through a server. While you host, the table (seat names, scores, counters and whose turn it is) goes only to the guests' phones on your network or in Bluetooth range, and nothing listens when you don't host. The QR code holds a one-time key that lets guests join only this hosting. The connection isn't encrypted, so keep private things out of seat names.
+
 ## Players and stats
 
 <img src="images/dialog-stats.png" width="320" alt="Players and stats">
@@ -356,6 +410,7 @@ The menu fits on one phone screen:
   - **This match's game:** names the game on the table (for example Catan). It's saved right away, shown on the hub and in the match log, and used to group the match in Saved matches. A note confirms where the match is filed. Games you played before show as suggestions while you type.
   - **Match options** (with how many are on) and **Counters on every seat**.
   - **Share standings**: the ranking so far, as a picture or as text (see [Sharing a result](#sharing-a-result)).
+  - **Invite players**: a QR code that opens the table on other phones (see [Party tables](#party-tables)).
   - **Add seat** shows how many seats the table has out of 8, for example *Add seat · 4 of 8*. After a tap, a note names the new seat. Close the menu to see it on the board. At 8 seats the button reads *Table full*.
 - **New game**, **Saved matches**, **Players & stats** and **Appearance**.
 - **Reset scores**, set apart at the bottom. Tap it twice to confirm.
@@ -421,3 +476,5 @@ Data stays only on your device:
 | Linux | `~/.local/share/chronoscore/chronoscore.db` |
 
 Uninstalling the Android app deletes its data, so export a backup first. On desktop, delete the file to start fresh.
+
+Guests at a [party table](#party-tables) get the table while you host and nothing else; their browser keeps only the name they typed.

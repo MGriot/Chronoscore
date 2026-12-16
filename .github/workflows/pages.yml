@@ -1,0 +1,48 @@
+name: Guest page
+
+# Publishes the party table's guest page to GitHub Pages at /join/. Guests who join over
+# Bluetooth open it there, because browsers allow Web Bluetooth only on HTTPS pages (over Wi-Fi
+# the host serves the same page itself). The page sends nothing to this site: the room key sits
+# after '#' in the link, which browsers never send.
+#
+# Needs Pages turned on once: Settings > Pages > Build and deployment > Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths:
+      - composeApp/src/commonMain/composeResources/files/party.html
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}join/
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Site
+        run: |
+          mkdir -p _site/join
+          cp composeApp/src/commonMain/composeResources/files/party.html _site/join/index.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

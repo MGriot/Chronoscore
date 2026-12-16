@@ -24,7 +24,7 @@ body:
     attributes:
       label: Version
       description: In Android's app info, or the installer's name on desktop.
-      placeholder: "1.4.2"
+      placeholder: "1.5.0"
     validations:
       required: true
   - type: dropdown

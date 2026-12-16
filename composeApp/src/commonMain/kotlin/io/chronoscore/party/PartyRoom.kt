@@ -44,6 +44,8 @@ class PartyRoom(
     private val dispatch: (GameAction) -> Unit,
     /** The secret in the QR code; joining needs it. */
     val key: String = newSecret(),
+    /** Short public id of this hosting (8 hex digits): picks the table out of a Bluetooth scan. */
+    val roomId: String = newSecret().take(8),
 ) {
     data class Guest(
         val id: String,
@@ -83,8 +85,11 @@ class PartyRoom(
     /** The seat [guest] plays, if it is still at the table. */
     fun seatOf(guest: Guest, at: GameSession = session()): Player? = guest.seatId?.let(at::player)
 
-    /** Takes [seatId] for the guest, or with null goes back to watching. */
-    fun claim(token: String, seatId: String?): Refusal? {
+    /**
+     * Takes [seatId] for the guest, or with null goes back to watching. A [name] typed on the
+     * guest's phone also renames the seat and the guest.
+     */
+    fun claim(token: String, seatId: String?, name: String = ""): Refusal? {
         val table = session()
         if (seatId != null && table.player(seatId) == null) return Refusal.NO_SUCH_SEAT
         var refusal: Refusal? = null
@@ -95,6 +100,10 @@ class PartyRoom(
                 else -> null
             }
             if (refusal != null) list else list.map { if (it.token == token) it.copy(seatId = seatId) else it }
+        }
+        val typed = cleanName(name)
+        if (refusal == null && seatId != null && typed.isNotEmpty() && session().player(seatId)?.name != typed) {
+            act(token, GuestCommand.Rename(typed))
         }
         return refusal
     }

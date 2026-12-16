@@ -14,6 +14,7 @@
     <string name="all">All</string>
     <string name="all_games">All games</string>
     <string name="all_seats">All seats</string>
+    <string name="allow_bluetooth">Allow</string>
     <string name="angle">Angle %1$s°</string>
     <string name="appearance">Appearance</string>
     <string name="apply">Apply</string>
@@ -200,12 +201,18 @@
     <string name="increment">Increment</string>
     <string name="increment_note">Each seat gains the bonus after every turn it finishes in time.</string>
     <string name="initiative">Initiative</string>
+    <string name="invite_advertise_failed">Bluetooth didn't start. Turn it off and on again, then try again.</string>
+    <string name="invite_bluetooth_off">Bluetooth is off.</string>
     <string name="invite_help">Only devices on this network can reach the table, and only while you host. Page won't open? Hotel and office Wi-Fi often keeps devices apart: turn on this device's hotspot instead. On a computer, let Chronoscore through the firewall.</string>
+    <string name="invite_help_bluetooth">The page opens from the Chronoscore website, so guests' phones need mobile data or Wi-Fi just for that; the scores then go over Bluetooth only. Stay within about 10 metres. The Bluetooth link isn't encrypted.</string>
+    <string name="invite_needs_permission">To host over Bluetooth, Chronoscore needs the Nearby devices permission. If no request appears, allow it in Settings › Apps › Chronoscore › Permissions.</string>
+    <string name="invite_no_bluetooth">This device can't host over Bluetooth. Use Wi-Fi instead.</string>
     <string name="invite_no_network">No Wi-Fi or hotspot found. Connect this device to Wi-Fi or turn on its hotspot, then try again.</string>
     <string name="invite_no_port">Couldn't open the table: another app is using the connection. Try again.</string>
     <string name="invite_players">Invite players</string>
     <string name="invite_qr_description">QR code to join this table</string>
     <string name="invite_scan">Guests scan this with their phone camera and the table opens in the browser, no app needed. They need to be on the same Wi-Fi as this device, or on its hotspot.</string>
+    <string name="invite_scan_bluetooth">Guests scan this with their phone camera, tap Connect and pick this device in the list. Works in Chrome, Edge or Samsung Internet on Android and on computers. Not on iPhone: for iPhones, use Wi-Fi.</string>
     <string name="invite_starting">Opening the table…</string>
     <string name="keep_screen_on">Keep the screen on</string>
     <string name="keep_screen_on_note">While a match is being played. Menus, setup and a finished match let the screen sleep as usual.</string>
@@ -470,6 +477,7 @@
     <string name="short_poison">PSN</string>
     <string name="short_treasure">TRSR</string>
     <string name="show_counter">Show %1$s on the table</string>
+    <string name="shown_as">Shows up as: %1$s</string>
     <string name="side_wins">%1$s wins</string>
     <string name="spare_pins">Spare, %1$s</string>
     <string name="speech_add">Add %1$s</string>
@@ -580,10 +588,13 @@
     <string name="total">Total</string>
     <string name="total_caps">TOTAL</string>
     <string name="total_speech">total %1$s</string>
+    <string name="transport_bluetooth">Bluetooth</string>
+    <string name="transport_wifi">Wi-Fi</string>
     <string name="try_again">Try again</string>
     <string name="turn_deals_caps">TURN · DEALS</string>
     <string name="turn_limit">Turn limit</string>
     <string name="turn_limit_note">Seat timers and the turn limit need the turn tracker.</string>
+    <string name="turn_on_bluetooth">Turn on Bluetooth</string>
     <string name="turn_order">Turn order</string>
     <string name="turn_order_result">Turn order → %1$s</string>
     <string name="turn_tracker">Turn tracker</string>
@@ -599,6 +610,8 @@
     <string name="update_preset">Update "%1$s"</string>
     <string name="updated_preset">Updated preset "%1$s"</string>
     <string name="upper_sum">Upper sum</string>
+    <string name="use_bluetooth">Use Bluetooth</string>
+    <string name="use_wifi">Use Wi-Fi</string>
     <string name="vibrate_note">A short tick for each score change, dart and turn, so you can count without looking. Follows the phone's own touch vibration setting.</string>
     <string name="vibrate_on_taps">Vibrate on taps</string>
     <string name="visit_caps">VISIT</string>

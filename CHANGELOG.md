@@ -6,6 +6,8 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-16
+
 ### Added
 
 - **Redo** after Undo, from the hub or the match log; in darts it throws the undone dart again.
@@ -26,8 +28,9 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 - Commander preset counts commander casts for the tax.
 - Release workflow, changelog, contributing guide, issue templates and store listing text.
 - Chronoscore is now licensed under GPL-3.0-or-later.
-- **Party table:** Invite players (in the menu) shows a QR code. Guests scan it with the phone camera and the table opens in their browser, with no app to install, on any phone. They can watch every seat live, or take a seat and keep its score, counters, name and turn; the host keeps undo, the log and the stats. Works on the same Wi-Fi or the host's hotspot. Bluetooth is planned next (see docs/multi-device.md).
-- The Android app now holds the `INTERNET` permission, used only while a party table is hosted, to reach phones on the same network. Chronoscore still contacts no server.
+- **Party table:** Invite players (in the menu) shows a QR code. Guests scan it with the phone camera and the table opens in their browser, with no app to install, on any phone. They can watch every seat live, or take a seat and keep its score, counters, name and turn; the host keeps undo, the log and the stats. Works on the same Wi-Fi or the host's hotspot, or over Bluetooth with no network at all.
+- **Party table over Bluetooth (Android host):** pick Bluetooth on the Invite screen and guests join from Chrome, Edge or Samsung Internet on Android or a computer (Web Bluetooth; not iPhone). Out of range for a moment, they come back to the same seat. The guest page is published on the project's GitHub Pages, since Web Bluetooth needs HTTPS.
+- The Android app now holds the `INTERNET` permission, used only while a party table is hosted, to reach phones on the same network, and asks for Nearby devices (Bluetooth) only when you host over Bluetooth. Chronoscore still contacts no server.
 - Every icon button shows its name on long-press (or mouse hover), so the center hub's icons no longer have to be guessed.
 - New game, Edit all seats and the hand calculators stay open on a stray tap beside them, so typed names and points aren't lost. Back and × still close them.
 - **Italian:** the whole app follows the system language, English or Italian (on Android 13+ also per app in the system settings). Built-in names such as presets, counters and score sheet boxes are shown translated, while saved data stays the same in both languages.
@@ -118,7 +121,8 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 
 - First release: 1–8 seats on one screen, tap to count, counters, keypad, dice and coin, match log with undo, saved matches.
 
-[Unreleased]: https://github.com/MGriot/Chronoscore/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/MGriot/Chronoscore/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/MGriot/Chronoscore/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/MGriot/Chronoscore/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/MGriot/Chronoscore/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/MGriot/Chronoscore/compare/v1.3.2...v1.4.0

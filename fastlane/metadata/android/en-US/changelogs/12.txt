@@ -1,0 +1,6 @@
+• Party tables: Invite players shows a QR code; friends scan it and follow or score their own seat in the phone's browser, with nothing to install. Over Wi-Fi or Bluetooth
+• Redo, and tap any log entry to fix it
+• Darts legs and sets, tennis, padel, volleyball, bowling and score sheets
+• Italian
+• Share the result, head to head, records and a score chart
+• Screen reader support, icon names on long-press
