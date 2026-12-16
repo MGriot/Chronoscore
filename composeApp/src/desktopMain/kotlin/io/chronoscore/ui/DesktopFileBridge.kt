@@ -2,6 +2,8 @@ package io.chronoscore.ui
 
 import java.awt.FileDialog
 import java.awt.Frame
+import java.awt.Toolkit
+import java.awt.datatransfer.StringSelection
 import java.io.File
 
 /** Native save / open dialogs; files are read and written as UTF-8. */
@@ -15,6 +17,21 @@ class DesktopFileBridge(private val parent: Frame?) : FileBridge {
         }
         val name = dialog.file ?: return onResult(false)
         onResult(runCatching { File(dialog.directory, name).writeText(text, Charsets.UTF_8) }.isSuccess)
+    }
+
+    override val shareMode = ShareMode.DESKTOP
+
+    override fun shareText(text: String, onResult: (Boolean) -> Unit) {
+        onResult(runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }.isSuccess)
+    }
+
+    override fun shareImage(suggestedName: String, png: ByteArray, onResult: (Boolean) -> Unit) {
+        val dialog = FileDialog(parent, "Save image", FileDialog.SAVE).apply {
+            file = suggestedName
+            isVisible = true
+        }
+        val name = dialog.file ?: return onResult(false)
+        onResult(runCatching { File(dialog.directory, name).writeBytes(png) }.isSuccess)
     }
 
     override fun openText(mimeTypes: List<String>, onResult: (String?) -> Unit) {

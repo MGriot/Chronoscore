@@ -57,6 +57,7 @@ fun CommanderDialog(
                     onIncrement = { dispatch(GameAction.Adjust(playerId, target, 1)) },
                     decrementEnabled = damage > 0,
                     incrementEnabled = damage < GameEngine.MAX_COMMANDER_DAMAGE,
+                    label = "damage from ${opponent.name}",
                 )
             }
         }

@@ -208,6 +208,27 @@ class SessionRepositoryTest {
     }
 
     @Test
+    fun stepsRoundLimitAndRedoRoundTrip() {
+        val options = MatchOptions(sheetMode = false, winRule = WinRule(WinMode.NONE, lowestWins = true, roundLimit = 7))
+        val s = engine.newSession(2, 0, "Uno", options).let { s ->
+            val ids = s.players.map { it.id }
+            val withVp = engine.reduce(s, GameAction.AddSubCounter(ids[0], "VP"))
+            listOf(
+                GameAction.SetStep(ids, null, 10),
+                GameAction.SetStep(ids, "VP", 3),
+                GameAction.Adjust(ids[0], CounterTarget.Primary, 10),
+                GameAction.Adjust(ids[1], CounterTarget.Primary, 20),
+                GameAction.Undo,
+            ).fold(withVp, engine::reduce)
+        }
+        assertTrue(s.canRedo)
+        repo.save(s)
+        val loaded = repo.load(s.id)
+        assertEquals(s, loaded)
+        assertEquals(20, engine.reduce(loaded!!, GameAction.Redo).players[1].primaryScore)
+    }
+
+    @Test
     fun teamsRoundTrip() {
         val options = MatchOptions(sheetMode = true, winRule = WinRule(WinMode.ELIMINATION_ABOVE, 101))
         val s = engine.reduce(engine.newSession(2, 0, "Scopone", options), GameAction.NewGame(2, 0, "Scopone", teamSize = 2)).let { s ->

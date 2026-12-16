@@ -254,6 +254,7 @@ fun NewGameDialog(
                 Stepper(
                     "$playerCount", onDecrement = { playerCount-- }, onIncrement = { playerCount++ },
                     decrementEnabled = playerCount > Limits.MIN_PLAYERS, incrementEnabled = playerCount < Limits.MAX_PLAYERS,
+                    label = "players",
                 )
             }
             // A team seat shares one score between its members (Scopone, Burraco in pairs, bocce teams).

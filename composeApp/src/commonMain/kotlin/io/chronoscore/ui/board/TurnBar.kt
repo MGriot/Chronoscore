@@ -41,7 +41,8 @@ import io.chronoscore.ui.theme.parseHex
 
 /** True when the session shows anything in the turn bar. */
 fun GameSession.showsTurnBar(): Boolean =
-    options.turnTracking || options.matchClock || (options.mtgExtras && dayNight != null)
+    // Bowling shows whose frame it is on its own sheet, and the frames move the turn.
+    (options.turnTracking && options.bowling == null) || options.matchClock || (options.mtgExtras && dayNight != null)
 
 /**
  * Turn controls on the center line: Previous · whose turn (with turn time or countdown) ·
@@ -83,6 +84,7 @@ fun TurnBar(
                         // A delay applies to the whole table, so it shows here once instead of on every tile.
                         val delay = o.timeControl?.takeIf { it.bonus == TimeBonus.DELAY }?.bonusLabel()
                         val detail = (if (narrow) "R" else "Round ") + session.round +
+                            (o.winRule.roundLimit?.takeIf { o.darts == null }?.let { " / $it" } ?: "") +
                             (if (o.usesClock && clock != null) " · " + formatDuration(clock.millis) else "") +
                             (delay?.let { " · $it" } ?: "")
                         Text(
@@ -124,7 +126,16 @@ private fun ClockButton(showTime: Boolean, matchMillis: Long, running: Boolean, 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val fg = if (running) c.text else c.onPrimary
-            Icon(if (running) ChronoIcons.Pause else ChronoIcons.Play, null, Modifier.size(18.dp), tint = if (running) c.muted else fg)
+            // Named only when no text beside it says what the button is.
+            Icon(
+                if (running) ChronoIcons.Pause else ChronoIcons.Play,
+                when {
+                    running && showTime -> "Match clock running"
+                    running -> "Pause clock"
+                    else -> null
+                },
+                Modifier.size(18.dp), tint = if (running) c.muted else fg,
+            )
             if (showTime) {
                 Spacer(Modifier.width(6.dp))
                 Text(formatDuration(matchMillis), style = ChronoTheme.type.counter.copy(fontSize = 15.sp), color = fg)
@@ -161,7 +172,7 @@ private fun DayNightChip(day: Boolean, showText: Boolean) {
  * with Rematch (same setup and players) and New game, so a finished match isn't a dead end.
  */
 @Composable
-fun ResultBanner(session: GameSession, outcome: Outcome, onRematch: () -> Unit, onNewGame: () -> Unit) {
+fun ResultBanner(session: GameSession, outcome: Outcome, onRematch: () -> Unit, onNewGame: () -> Unit, onShare: (() -> Unit)? = null) {
     if (!outcome.finished) return
     val c = ChronoTheme.colors
     val winners = outcome.winners.mapNotNull(session::player)
@@ -185,6 +196,7 @@ fun ResultBanner(session: GameSession, outcome: Outcome, onRematch: () -> Unit, 
                 text, style = ChronoTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
+            onShare?.let { IconTap(ChronoIcons.Share, "Share result", onClick = it) }
             // On phones New game shrinks to an icon, so the winner's name keeps the room.
             if (narrow) IconTap(ChronoIcons.Plus, "New game", onClick = onNewGame)
             else Pill("New game", onClick = onNewGame)

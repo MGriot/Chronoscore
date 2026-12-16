@@ -21,9 +21,9 @@ Get the latest build from [**Releases**](https://github.com/MGriot/Chronoscore/r
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| Android 7.0+ | `Chronoscore-1.3.2.apk` | Signed release build. Allow installs from your browser or file manager, then open the file. |
-| Windows x64 | `Chronoscore-1.3.2.exe` | Installer with its own Java runtime, so you don't need Java. Adds Chronoscore to the Start menu. |
-| Windows x64 (portable) | `Chronoscore-windows-x64-1.3.2.jar` | Needs Java 17+. Run it with `java -jar Chronoscore-windows-x64-1.3.2.jar`. |
+| Android 7.0+ | `Chronoscore-1.4.2.apk` | Signed release build. Allow installs from your browser or file manager, then open the file. |
+| Windows x64 | `Chronoscore-1.4.2.exe` | Installer with its own Java runtime, so you don't need Java. Adds Chronoscore to the Start menu. |
+| Windows x64 (portable) | `Chronoscore-windows-x64-1.4.2.jar` | Needs Java 17+. Run it with `java -jar Chronoscore-windows-x64-1.4.2.jar`. |
 
 To get a Linux build, build it from source (see below).
 
@@ -33,12 +33,13 @@ To get a Linux build, build it from source (see below).
 - **Counting by touch:**
   - Tap the left half of a seat for −1 or the right half for +1.
   - Hold to repeat. After about a second it speeds up to steps of ±5.
+  - Each seat's score and counters can count in steps of 5, 10 or any value up to 1000.
   - A running delta shows next to the name until you pause.
 - **Keypad** to set a value or add/subtract an amount, on one seat or on all seats.
 - **Up to 4 counters per seat**, such as Poison, Commander, Energy, VP, Fouls or Tax, plus custom ones.
 - **Edit all seats:** change a score or counter across the table in one step. One undo reverts the whole change.
 - **Table utilities:** d4–d20, custom dX up to d1000, several dice per roll, a coin flip, a first-player picker and a turn-order shuffle.
-- **Match log:** changes grouped by round, with single-step undo.
+- **Match log:** changes grouped by round, with undo and redo. Tap an entry to correct or delete it.
 - **Saved matches:** every match keeps its own history, grouped by game (for example Catan or Commander), and any match can be continued.
 - **Neutral or Colored seat style**, plus System, Dark or Light theme.
 
@@ -88,6 +89,38 @@ New in 1.3:
   - The round sheet marks the leader and shows progress toward the target.
   - Darts has bigger keys, the last three visits, a separate Undo key, and cricket marks lined up under each player.
   - Presets are grouped by category, and selected options carry a check mark.
+
+New in 1.4:
+
+- **Calculator keypad:** type a whole equation with **+ − × ÷** and **( )** (for example `12+5×3`), see the result and *old → new* preview as you type, then Apply. Start with **+** or **−** to change the current value (`+5`) instead of setting it. **Edit all seats** uses the same keys; the old Set / Add / Sub switch is gone.
+- **Winner and loser marks:** mark a seat **Winner** or **Loser** by hand from its editor, or mark single members of a team. A marked member shows ✓ or ✗, and Stats count that result for them.
+- **Result rules:** in Match options and New game, add rules like *0 points = loser* or *score ≥ 10 = winner*. A Loser is out and a Winner ends the match. Rules are saved with presets and backups.
+
+Since 1.4.2 (not yet released):
+
+- **Redo** after Undo, from the hub or the match log; in darts it throws the undone dart again.
+- **Correct any log entry:** tap it in the match log to change or delete it. Later entries on that counter move with it.
+- **Tap step per counter:** count the score or a counter in fives, tens or any step up to 1000, shown on the seat as **−5 / +5**.
+- **Round limit:** end a match after a set number of rounds, highest or lowest score wins; it combines with a target.
+- **Screen on only while playing:** menus, setup and a finished match let the screen sleep, and the desktop app now keeps the display awake too. It can be turned off in Appearance.
+- **Commander preset** counts commander casts (*Casts*) for the tax.
+- **Pass the deal:** a *DEALER* badge moves one seat each round; with the turn tracker each round opens with the seat after the dealer. On by default for the card presets.
+- **Share the result** as a picture or as text from the result bar or the menu (the share sheet on Android; the clipboard and a PNG file on desktop).
+- **Vibrate on taps:** a short tick for each score change, dart and turn (Appearance).
+- **Darts legs and sets:** play first to 1–7 legs, optionally in sets; each leg opens with the next seat. Cards show legs won and the 3-dart average, and the match log adds a table of averages, best visit, 100+ and 180 visits, checkout rate and best leg.
+- **Score by round chart** in the match log, with every seat's score at any round a tap away.
+- **Head to head and records** in Players & stats: tap two players to compare them; records show the best score, widest win, longest win streak and longest match.
+- **Set sports and bowling:** tennis and padel (deuce or golden point, tie-breaks, match tie-break), table tennis, badminton, volleyball and beach volleyball point by point with the serve shown; ten-pin bowling frame by frame with strikes, spares and the last frame's fill balls.
+- **Score sheets by category:** Yahtzee (with the upper bonus and fixed boxes), 7 Wonders, or a sheet of your own with any categories and lowest-wins.
+- **Screen readers:** every seat reads as one line (name, score, turn, counters) with Add, Subtract, Enter a value and Edit as TalkBack actions; darts keys say their ring; headings, switches and choices carry their roles.
+- **Hide a counter** from the table without losing its value, and give a seat a **pattern** (stripes, dots, grid, waves).
+
+In 1.4.2:
+
+- **Cricket keypad** has only the numbers that score (15–20, bull, Miss), so every mark row stays in view. X01 keys and recent visits fit the screen without cut-off rows.
+- **Slanted seats** shrink a long name to fit instead of cutting it, and every counter value stays visible.
+- **Better contrast:** deeper Colored seats and seat tags, and visible borders in the Light theme.
+- **One result picker** in the seat editor: *Auto / Winner / Out*.
 
 <p align="center">
   <img src="docs/images/dialog-start.png" width="260" alt="Home: continue, quick start, custom game or saved matches">
@@ -160,6 +193,14 @@ Other folders:
 | --- | --- |
 | `docs/ui-kit/` | The Chronoscore UI Kit the interface follows |
 | `tools/` | Icon and documentation image generators |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised, what a change needs and how releases are made, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version. Store listing text and screenshots live in `fastlane/metadata/android/` (English and Italian).
+
+## License
+
+Chronoscore is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License or (at your option) any later version (`GPL-3.0-or-later`). It comes without any warranty.
 
 ## Credits
 

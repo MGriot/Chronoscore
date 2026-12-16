@@ -255,6 +255,8 @@
   <a href="#sheet">Round sheet</a>
   <a href="#hand-calculators">Hand calculators</a>
   <a href="#darts">Darts</a>
+  <a href="#sports">Set sports and bowling</a>
+  <a href="#score-sheets">Score sheets</a>
   <a href="#teams">Teams</a>
   <a href="#mtg">Magic: The Gathering extras</a>
   <a href="#presets">Presets</a>
@@ -262,11 +264,13 @@
   <a href="#utilities">Table utilities</a>
   <a href="#log">Match log and undo</a>
   <a href="#library">Saved matches</a>
+  <a href="#share">Sharing a result</a>
   <a href="#stats">Players and stats</a>
   <a href="#backup">Backup, import and CSV</a>
   <div class="group">More</div>
   <a href="#appearance">Appearance</a>
   <a href="#desktop">Desktop</a>
+  <a href="#a11y">Screen readers</a>
   <a href="#data">Your data</a>
   <a href="#faq">Questions</a>
 </nav>
@@ -301,9 +305,9 @@
   <h2>Install</h2>
   <div class="table-wrap"><table>
     <tr><th>Platform</th><th>File</th><th>How</th></tr>
-    <tr><td>Android 7.0+</td><td><code>Chronoscore-1.3.2.apk</code></td><td>Allow installs from your browser or file manager, then open the file. Updating over 1.0 keeps all your matches.</td></tr>
-    <tr><td>Windows 10/11 (x64)</td><td><code>Chronoscore-1.3.2.exe</code></td><td>Run the installer. It includes its own Java runtime, so you don't need Java installed. Chronoscore appears in the Start menu.</td></tr>
-    <tr><td>Windows, portable</td><td><code>Chronoscore-windows-x64-1.3.2.jar</code></td><td>Needs Java 17+. Run <code>java -jar Chronoscore-windows-x64-1.3.2.jar</code>.</td></tr>
+    <tr><td>Android 7.0+</td><td><code>Chronoscore-1.4.2.apk</code></td><td>Allow installs from your browser or file manager, then open the file. Updating over 1.0 keeps all your matches.</td></tr>
+    <tr><td>Windows 10/11 (x64)</td><td><code>Chronoscore-1.4.2.exe</code></td><td>Run the installer. It includes its own Java runtime, so you don't need Java installed. Chronoscore appears in the Start menu.</td></tr>
+    <tr><td>Windows, portable</td><td><code>Chronoscore-windows-x64-1.4.2.jar</code></td><td>Needs Java 17+. Run <code>java -jar Chronoscore-windows-x64-1.4.2.jar</code>.</td></tr>
     <tr><td>Linux</td><td>build from source</td><td><code>./gradlew :composeApp:packageDeb</code> or <code>packageRpm</code> on the target machine.</td></tr>
   </table></div>
   <p>Your data is upgraded automatically the first time 1.1 starts. Nothing is lost, and 1.0 matches open with every new option off.</p>
@@ -359,6 +363,7 @@
   <ul>
     <li><strong>Tap</strong> the left half for −1 or the right half for +1.</li>
     <li><strong>Hold</strong> to repeat. After about a second it switches to steps of ±5.</li>
+    <li>A seat can count in bigger steps, such as 5 for Burraco or 10 for Uno (<kbd>✎</kbd> → <em>Tap step</em>). Its halves then read <strong>−5 / +5</strong>, and counter chips show their own step (<em>VP ±2</em>).</li>
     <li>While you count, the <strong>running delta</strong> (for example <strong>−7</strong>) shows next to the name. When you pause, it folds into the match log as one entry, so one Undo reverts the whole press.</li>
   </ul>
 </section>
@@ -369,6 +374,7 @@
   <div class="table-wrap"><table>
     <tr><th>Button</th><th>Action</th></tr>
     <tr><td>↶ Undo</td><td>Reverts the last change, or the last batch. Dimmed when the log is empty.</td></tr>
+    <tr><td>↷ Redo</td><td>Shows after an Undo and puts the undone change back. A new change clears it.</td></tr>
     <tr><td>⚄ Dice</td><td>Opens the <a href="#utilities">table utilities</a>.</td></tr>
     <tr><td>▦ Edit all seats</td><td>Changes a score or counter on many seats at once.</td></tr>
     <tr><td>☰ Log</td><td>Opens the <a href="#log">match log</a>, organized by round.</td></tr>
@@ -382,8 +388,8 @@
     <div>
       <p>Open it with <kbd>#</kbd> on a seat, or by tapping a counter's value.</p>
       <ul>
-        <li><strong>Set</strong> replaces the value. <strong>+ Add</strong> and <strong>− Sub</strong> change it by the amount you type. The preview reads <em>old → new</em>, for example <em>40 → 33</em>.</li>
-        <li><strong>±</strong> makes a Set value negative.</li>
+        <li>An equation <strong>sets</strong> the value; start it with <kbd>+</kbd> or <kbd>−</kbd> to <strong>change</strong> the current value instead (<em>+5</em>, <em>−3×2</em>). The preview reads <em>old → new</em>, for example <em>40 → 33</em>.</li>
+        <li><strong>Type an equation</strong> with <kbd>+</kbd> <kbd>−</kbd> <kbd>×</kbd> <kbd>÷</kbd> and <kbd>( )</kbd>, for example <em>12+5×3</em>. The result shows as you type; <kbd>=</kbd> folds the equation into its result, <kbd>C</kbd> clears it and <kbd>⌫</kbd> deletes the last key. <strong>Apply</strong> commits it, and Undo takes it back.</li>
         <li><strong>Only <em>name</em> / All seats</strong> chooses whether the change applies to this seat or every seat.</li>
       </ul>
       <p>A keypad opened from a flipped seat is turned to face that player.</p>
@@ -396,11 +402,12 @@
   <h2>Counters</h2>
   <div class="split">
     <div>
-      <p>Each seat holds up to <strong>4 counters</strong>: Poison, Commander, Energy, VP, Fouls, Tax, or one you name yourself.</p>
+      <p>Each seat holds up to <strong>4 counters</strong>: Poison, Commander, Casts, Energy, VP, Fouls, Tax, or one you name yourself.</p>
       <ul>
         <li>One seat: <em>✎ → Counters</em>, or on desktop <strong>+ COUNTER</strong>, which shows while the pointer is over a seat.</li>
         <li>Whole table: <em>Menu → Counters on every seat</em>. Turning a counter on adds it to every seat at 0. A half-filled switch means it's only on some seats. Seats that already hold 4 counters are skipped and named.</li>
         <li>Counters count like the score: tap − or +, hold to repeat, or tap the value for the keypad.</li>
+        <li>To keep a counter off the table without losing it, tap the <strong>eye</strong> next to it in <em>✎ → Counters</em>. It keeps its value and still counts for the rules; tap the eye again to show it.</li>
       </ul>
     </div>
     <figure class="dialog"><img src="../images/dialog-counters-all.png" alt="Counters on every seat"></figure>
@@ -414,7 +421,7 @@
       <ol class="steps">
         <li>Pick the seats, or <strong>All</strong>.</li>
         <li>Pick what to change: <strong>Score</strong> or a counter by name.</li>
-        <li>Choose <strong>Set to</strong>, <strong>+ Add</strong> or <strong>− Sub</strong> and enter the amount.</li>
+        <li>Type an equation on the calculator keys. A plain equation sets every seat to its result; starting with <kbd>+</kbd> or <kbd>−</kbd> changes each seat's own value.</li>
       </ol>
       <p>Each seat previews <em>old → new</em>; seats the change leaves as they are are dimmed. <strong>Apply</strong> writes one log entry per seat, and a single <strong>Undo</strong> reverts all of them.</p>
     </div>
@@ -431,10 +438,12 @@
         <li>Rename the seat, set its score, or turn it (30° steps, or flip 180°).</li>
         <li><strong>Clock −1 min / +1 min</strong> (timer mode): correct a clock, give a handicap, or bring back a seat that ran out by mistake.</li>
         <li><strong>Give turn</strong> makes it the active seat (turn tracker on).</li>
-        <li><strong>Mark as out</strong> or <strong>Back in</strong>: concede, or undo a concession.</li>
+        <li><strong>Auto / Winner / Out</strong>: the seat's result. Auto follows the rules, Winner ends the match, Out concedes; pick Auto to bring the seat back.</li>
         <li><strong>Monarch</strong> (with a crown) and <strong>Initiative</strong> (MTG extras on).</li>
         <li><strong>Saved player</strong>: save this seat as a player, or pick an existing one. It takes that player's name and color, and the seat's results count toward their <a href="#stats">stats</a>.</li>
-        <li>Choose a color, manage counters, or remove the seat (tap twice to confirm).</li>
+        <li>Choose a color and a <strong>pattern</strong> (<em>None, Stripes, Dots, Grid, Waves</em>, drawn faintly over the seat), manage counters (the eye hides one from the table), or remove the seat (tap twice to confirm).</li>
+        <li><strong>Deal this round</strong> (with <a href="#turns">Pass the deal</a> on) makes this seat the dealer.</li>
+        <li><strong>Tap step</strong>: how much one tap adds or takes away, for the score and each counter (1 to 10, then 15, 20, 25, 50, 100 and up to 1000). <em>Use these steps on every seat</em> copies them to the table, and they carry over into the same game's next match.</li>
       </ul>
     </div>
     <figure class="dialog"><img src="../images/dialog-editor.png" alt="Edit seat with 1.1 options"></figure>
@@ -477,6 +486,7 @@
     <li>Seats that are <strong>out</strong> are skipped. A seat that concedes on its own turn hands the turn to the next seat.</li>
     <li>To jump to any seat, open its editor and tap <strong>Give turn</strong>.</li>
   </ul>
+  <p><strong>Pass the deal</strong> (<em>Match options → Turns &amp; time</em>) adds a <span class="tag outline">DEALER</span> badge that moves one seat on each round. With the turn tracker on, each round starts with the seat after the dealer, so the first turn rotates too. <em>Edit seat → Deal this round</em> moves the deal. It is on by default for the card presets and off for boules and darts.</p>
   <p>Score changes are logged under the round shown in the turn bar, so the <a href="#log">match log</a> groups them correctly.</p>
 </section>
 
@@ -484,7 +494,7 @@
   <h2>Match clock and seat timers</h2>
   <div class="cards">
     <div class="card"><h4>Match clock</h4><p>Total time for the match, shown in the turn bar next to the pause button.</p></div>
-    <div class="card"><h4>Seat timers</h4><p>Each seat shows its own total time on turns, like a chess clock. Only the active seat's time runs.</p></div>
+    <div class="card"><h4>Seat timers</h4><p>Each seat shows its own total time on turns, counting up; nothing runs out. Only the active seat's time runs.</p></div>
     <div class="card"><h4>Turn limit</h4><p>A countdown for each turn. Past the limit, the time turns rose and counts into negative overtime.</p></div>
   </div>
   <ul>
@@ -523,16 +533,23 @@
   <p>Choose a rule under <em>Match options → Winning</em>:</p>
   <div class="table-wrap"><table>
     <tr><th>Rule</th><th>How it works</th><th>Good for</th></tr>
-    <tr><td><strong>None</strong></td><td>No automatic result. A seat can still <em>Mark as out</em>; when only one seat is left, it wins.</td><td>Most games</td></tr>
+    <tr><td><strong>None</strong></td><td>No automatic result. A seat can still be set to <em>Out</em> in its editor; when only one seat is left, it wins.</td><td>Most games</td></tr>
     <tr><td><strong>Target</strong></td><td>The match ends when a seat reaches the target score (counting up or down, depending on where you started). Then <em>Highest wins</em> or <em>Lowest wins</em> decides.</td><td>Race to 10 VP; Hearts (to 100, lowest wins)</td></tr>
     <tr><td><strong>Low out</strong> (elimination)</td><td>A seat at or below the threshold (0 by default) is <span class="tag outline">OUT</span>. The last seat standing wins.</td><td>Life-total games, Magic</td></tr>
     <tr><td><strong>High out</strong></td><td>For penalty points: a seat at or above the threshold (101 by default) is <span class="tag outline">OUT</span>. The last seat standing wins.</td><td>Scala 40</td></tr>
   </table></div>
+  <p><strong>Round limit</strong> combines with any rule: the match ends once that many rounds are played, and the best score left wins (highest, or lowest with <em>Lowest wins</em>). With a target too, whichever comes first ends it. The turn bar reads <em>Round 3 / 10</em>, and the round sheet heads its round column <em>OF 10</em>.</p>
   <ul>
     <li>Seats that are out are <strong>dimmed</strong> and lose their − / +, but stay editable: long-press one, or tap ✎, to fix a mistake.</li>
     <li>The winner gets a ring and a <span class="tag">WINNER</span> tag, and the <strong>result bar</strong> replaces the turn bar. A tie names everyone tied; if nobody is left standing, it's a draw.</li>
     <li><strong>Rematch</strong> in the result bar starts the same game, players and options again in one tap. <strong>New game</strong> (<strong>+</strong> on a phone) opens the <a href="#new-game">setup</a>.</li>
     <li>Results come from the scores, so <strong>Undo brings an eliminated seat back</strong>, and correcting a score can reopen a finished match.</li>
+  </ul>
+  <h3>Result rules and marks</h3>
+  <ul>
+    <li><strong>Result rules</strong> (<em>Match options</em> and <em>New game</em>) turn a score into a result: <em>if a seat's score is = / ≤ / ≥ / &lt; / &gt; a value → Winner or Loser</em>. <em>0 points = loser</em> is one tap. A Loser is out; a Winner ends the match. Rules are saved with presets.</li>
+    <li><strong>Edit seat → Auto / Winner / Loser</strong> marks a whole seat by hand and overrides the rules; <em>Auto</em> hands the call back.</li>
+    <li>On a team seat each member also has <strong>Seat / Winner / Loser</strong>. A marked member shows ✓ or ✗ beside their name, and Stats count that result for them instead of the team's. Hand-set marks are not part of Undo.</li>
   </ul>
 </section>
 
@@ -544,7 +561,7 @@
       <ul>
         <li>One column per seat and one row per round. <strong>TOTAL</strong> follows the last round (and stays at the bottom once the rounds fill the screen).</li>
         <li>The seat in the lead has a line in its colour under its total. With a target, each total shows it (<em>/ 100</em>) with a thin progress bar.</li>
-        <li>Tap a cell to enter that seat's points for the round. <em>Set</em> replaces the round's points and <em>+ Add</em> adds to them. Earlier rounds can be corrected the same way.</li>
+        <li>Tap a cell to enter that seat's points for the round. An equation replaces the round's points; starting with <kbd>+</kbd> or <kbd>−</kbd> adds to them. Earlier rounds can be corrected the same way.</li>
         <li><strong>Next round →</strong> adds a row. With the turn tracker on, Next after the last seat does the same.</li>
         <li>Tap a name in the header to edit that seat.</li>
       </ul>
@@ -584,7 +601,7 @@
     <div>
       <p>Choose a game under <em>Match options → Darts game</em>, or a darts <a href="#presets">preset</a>. The table becomes a darts board: seat scores on top, then the <strong>visit</strong> in progress (three darts and their total) and the last three visits, and a keypad at the bottom.</p>
       <ul>
-        <li>Pick <strong>Single / Double / Treble</strong>, then the number. The ring goes back to Single after each dart. <strong>25</strong> is the single bull; with Double it is the bull's eye (50).</li>
+        <li>Pick <strong>Single / Double / Treble</strong>, then the number. The ring goes back to Single after each dart. <strong>25</strong> is the single bull; with Double it is the bull's eye (50). In Cricket the keypad has only 15–20, bull and Miss, since other numbers don't score.</li>
         <li>After three darts, a bust or a win, the turn passes by itself. <strong>Next</strong> in the turn bar ends a visit early; the darts not thrown count as misses.</li>
         <li>The outlined <strong>↶</strong> key, set apart from Miss, takes back one dart, and a bust or a win with it.</li>
         <li>In Cricket the marks sit in a column under each player. When they run under the keypad, a fade at the bottom shows there's more to scroll.</li>
@@ -599,7 +616,30 @@
     <tr><td><strong>Around the Clock</strong></td><td>Hit 1 to 20 in order, then the bull. Any ring counts as one hit. The first to hit the bull wins.</td></tr>
     <tr><td><strong>Shanghai</strong></td><td>Round n aims at n; doubles and trebles multiply. Single, double and treble of n in one visit wins outright; otherwise the highest score after 7 (or 20) rounds wins.</td></tr>
   </table></div>
-  <div class="note warn">Changing the darts settings in the middle of a match starts the scores over.</div>
+  <p><strong>Legs and sets</strong> (X01 and Cricket): <em>Legs to win</em> sets how many legs win the match, and <em>Sets</em> turns it into sets of that many legs. Each leg starts over and opens with the next seat. Cards show <span class="tag outline">LEGS</span> won and, in X01, the 3-dart average.</p>
+  <p>The <a href="#log">match log</a> adds a darts table: 3-dart average (points per visit outside X01), best visit, 100+ and 180 visits, checkout rate with double out, legs won, darts thrown and the best leg.</p>
+  <div class="note warn">Changing the darts game or its start in the middle of a match starts the scores over. Legs and sets keep the darts thrown so far.</div>
+</section>
+
+<section id="sports">
+  <h2>Set sports and bowling</h2>
+  <p>Choose <em>Match options → Sport</em>, or a <em>Sports</em> <a href="#presets">preset</a>.</p>
+  <ul>
+    <li><strong>Tennis, padel, table tennis, badminton, volleyball, beach volleyball:</strong> two sides (teams for doubles). Tap the side that won the point. The score line shows each set, the games in the set in play (tennis, padel) and sets won; <em>SERVING</em> marks who serves next. Before the first point, tap <em>SERVE</em> to choose who serves first.</li>
+    <li>Tennis and padel: deuce and advantage or the <strong>golden point</strong>, tie-break to 7 at 6-6, and an optional <strong>match tie-break</strong> to 10 for the deciding set. Table tennis: games to 11, two serves each, one each from 10-10. Badminton: games to 21, capped at 30. Volleyball: sets to 25 (21 on the beach), the deciding set to 15.</li>
+    <li><strong>Bowling:</strong> enter each ball on the pin keypad. Each bowler's line shows the frame marks (X, /, -) and the running total once strikes and spares have their bonus balls. Bowlers take turns frame by frame; the last frame gets its fill balls.</li>
+  </ul>
+  <div class="note">Golden point, match tie-break and best of can change mid-match and the points are counted again. Picking another sport starts over.</div>
+</section>
+
+<section id="score-sheets">
+  <h2>Score sheets</h2>
+  <ul>
+    <li><em>Match options → Score sheet</em>: <strong>Yahtzee</strong>, <strong>7 Wonders</strong>, or a <strong>sheet of your own</strong>. Each category is a row, each seat a column.</li>
+    <li>Tap a box to score it. Fixed values (full house, straights, the upper section) are offered as buttons; other boxes open the keypad. Tap a filled box to change or clear it.</li>
+    <li>Yahtzee adds the 35-point bonus at 63 in the upper section. The match ends when every box is filled; boxes can still be corrected.</li>
+    <li>Your own sheet: name it, rename, add or remove categories, and choose <em>Lowest total wins</em> for golf-like games. Save the match as a <a href="#presets">preset</a> to keep it.</li>
+  </ul>
 </section>
 
 <section id="teams">
@@ -641,10 +681,10 @@
 
 <section id="presets">
   <h2>Presets</h2>
-  <p>A preset is a ready-made match setup: number of players, starting score, counters on every seat, game name, and match options. Start one in one tap from <a href="#quick-start">Home</a>, or pick one in step 1 of <a href="#new-game">New game</a>, where it fills in the setup and you can still adjust it. Presets are grouped: <em>Your presets</em>, <em>Card games</em>, <em>Board games</em>, <em>Darts</em>, <em>Timers</em> and <em>Bocce &amp; boules</em>.</p>
+  <p>A preset is a ready-made match setup: number of players, starting score, counters on every seat, game name, and match options. Start one in one tap from <a href="#quick-start">Home</a>, or pick one in step 1 of <a href="#new-game">New game</a>, where it fills in the setup and you can still adjust it. Presets are grouped: <em>Your presets</em>, <em>Card games</em>, <em>Board games</em>, <em>Darts</em>, <em>Sports</em>, <em>Timers</em> and <em>Bocce &amp; boules</em>.</p>
   <div class="table-wrap"><table>
     <tr><th>Built-in preset</th><th>Setup</th></tr>
-    <tr><td>Commander</td><td>4 players at 40, Poison counter, turn tracker, Elimination, MTG extras</td></tr>
+    <tr><td>Commander</td><td>4 players at 40, Poison and Casts counters (Casts: times the commander was cast, for the tax), turn tracker, Elimination, MTG extras</td></tr>
     <tr><td>Magic 1v1</td><td>2 players at 20, Poison counter, Elimination, MTG extras</td></tr>
     <tr><td>Hearts</td><td>4 players at 0, Round sheet, Target 100 with lowest wins</td></tr>
     <tr><td>Race to 10</td><td>4 players at 0, turn tracker, Target 10</td></tr>
@@ -688,8 +728,10 @@
     <div>
       <p>Every change is listed under its round: the player, what changed (Score, a counter, or <em>Cmdr · opponent</em>), the change (green up, red down) and the resulting value.</p>
       <ul>
-        <li><strong>Undo</strong> reverts the most recent entry, or a whole batch (Edit all seats, commander damage).</li>
+        <li><strong>Undo</strong> reverts the most recent entry, or a whole batch (Edit all seats, commander damage). <strong>Redo</strong> puts it back.</li>
+        <li><strong>Tap an entry to correct it:</strong> type its new change (<em>+5</em>, <em>−3</em> or an equation) and Apply. The counter moves by the difference and later entries on that counter move with it. <em>Delete entry</em> (tap twice) removes the change. Darts entries come from the darts, so use Undo there.</li>
         <li><strong>Next round →</strong> starts a new round by hand, which is useful without the turn tracker.</li>
+        <li><strong>Score by round</strong> (from round 2): a line per seat in its colour. The legend gives every seat's score; tap or drag across the chart to read any round.</li>
       </ul>
     </div>
     <figure class="dialog"><img src="../images/dialog-log.png" alt="Match log"></figure>
@@ -714,6 +756,15 @@
   </div>
 </section>
 
+<section id="share">
+  <h2>Sharing a result</h2>
+  <p>When a match is decided, the result bar has a <strong>share</strong> button; <em>Menu → Share standings</em> works at any time. You get a card with the game, the date, every seat in order (winners first, seats that are out last), the round and the match time.</p>
+  <ul>
+    <li><strong>Android:</strong> <em>Share image</em> and <em>Share text</em> open the share sheet, and you pick the app. Nothing leaves the phone otherwise.</li>
+    <li><strong>Desktop:</strong> <em>Save image</em> saves the card as a PNG; <em>Copy text</em> puts the result on the clipboard.</li>
+  </ul>
+</section>
+
 <section id="stats">
   <h2>Players and stats</h2>
   <div class="split">
@@ -723,6 +774,8 @@
         <li>Filter by game with the chips at the top.</li>
         <li><strong>Wins count only matches with a result</strong>: a win rule decided it, or everyone else was marked out.</li>
         <li>Seats linked to a <strong>saved player</strong> are counted together even if the seat name changed. Other seats are grouped by name and tagged <span class="tag outline">Unsaved</span>, so matches from 1.0 count too.</li>
+        <li><strong>Head to head:</strong> tap two players to see how many of the matches they both played each one won.</li>
+        <li><strong>Records:</strong> highest (or, in penalty games, lowest) score, widest win, longest win streak, longest match by time and by rounds.</li>
         <li>Remove a saved player from the list at the bottom. Their past matches stay and are counted by name.</li>
       </ul>
     </div>
@@ -758,8 +811,10 @@
       <ul>
         <li><strong>Seat style:</strong> <em>Neutral</em> (dark cards with a color bar) or <em>Colored</em> (each card filled with the seat's color).</li>
         <li><strong>Theme:</strong> System, Dark or Light.</li>
+        <li><strong>Vibrate on taps</strong> (on by default): a short tick for each score change, dart, turn change, Undo and Redo. It follows the phone's own touch vibration setting.</li>
+        <li><strong>Keep the screen on</strong> (on by default): the screen stays awake while a match is played, and sleeps as usual in menus, setup and once a match is decided.</li>
       </ul>
-      <p>Both are in <em>Menu → Appearance</em> and apply to every match.</p>
+      <p>All of them are in <em>Menu → Appearance</em> and apply to every match.</p>
     </div>
     <figure class="dialog"><img src="../images/dialog-appearance.png" alt="Appearance"></figure>
   </div>
@@ -773,7 +828,17 @@
     <li>On wide windows, seat headers show the keypad and rotate buttons and spell tags out in full (<em>MONARCH</em> instead of <em>MON</em>). The − half of each seat is faintly tinted, and <strong>+ COUNTER</strong> shows while the pointer is over a seat.</li>
     <li>The round sheet keeps a readable width, centred in the window.</li>
     <li>Closing the window saves the match and pauses its clock.</li>
+    <li>While a match is played, the app asks Windows or Linux to keep the display awake (see <a href="#appearance">Keep the screen on</a>).</li>
     <li>Export and import use the normal Windows or Linux file dialog.</li>
+  </ul>
+</section>
+
+<section id="a11y">
+  <h2>Screen readers</h2>
+  <ul>
+    <li>With TalkBack on, each seat reads as one line: name, score, turn, dealer, winner or out, and its counters.</li>
+    <li>On a seat, TalkBack's actions menu has <strong>Add</strong>, <strong>Subtract</strong>, <strong>Enter a value</strong> and <strong>Edit</strong>. The halves are buttons too (<em>Add 1 to Mara</em>), as are each counter's − and +.</li>
+    <li>Darts keys say their ring (<em>Treble 20</em>). Dialog titles and section labels are headings, and switches read with their title and state.</li>
   </ul>
 </section>
 

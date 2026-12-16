@@ -24,11 +24,16 @@ data class DartVisit(
     val darts: List<Dart>,
     /** X01: the visit went bust, so the score went back to where it started. */
     val bust: Boolean,
-    /** No more darts in this visit: three thrown, bust, or the game was won. */
+    /** No more darts in this visit: three thrown, bust, or the leg was won. */
     val closed: Boolean,
+    val leg: Int = 1,
+    /** Points the visit scored: taken off in X01 (0 on a bust), added in the other games. */
+    val scored: Int = 0,
+    /** The visit won its leg. */
+    val won: Boolean = false,
 )
 
-/** What a seat has reached, derived from its darts. */
+/** What a seat has reached in the current leg, derived from its darts. */
 data class DartsSeat(
     /** X01 score left, cricket or Shanghai points, or Around the Clock numbers done. */
     val score: Int,
@@ -38,25 +43,40 @@ data class DartsSeat(
     val marks: Map<Int, Int> = emptyMap(),
     /** Around the Clock: the number to hit next (1–20, then [BULL]); null once done. */
     val next: Int? = 1,
-    /** Visits this seat has started. */
+    /** Visits this seat has started in this leg. */
     val visits: Int = 0,
 ) {
     fun closed(number: Int) = (marks[number] ?: 0) >= CRICKET_CLOSED
 }
 
 data class DartsState(
+    /** Every seat in the leg being played (a fresh leg once the last one was won). */
     val seats: Map<String, DartsSeat>,
+    /** Every visit of the match, all legs. */
     val visits: List<DartVisit>,
+    /** The match's winners: whoever took the sets (or legs) needed. */
     val winners: List<String>,
     val finished: Boolean,
+    /** The leg being played, counted across sets from 1. */
+    val leg: Int = 1,
+    /** Legs won in the set being played. */
+    val legsWon: Map<String, Int> = emptyMap(),
+    val setsWon: Map<String, Int> = emptyMap(),
+    /** X01 with double out: darts thrown at a one-dart finish, per seat (for checkout %). */
+    val checkoutAttempts: Map<String, Int> = emptyMap(),
+    /** Every seat's score as the last finished leg ended (before the next one started over). */
+    val lastLegScores: Map<String, Int> = emptyMap(),
 ) {
     /** The visit still taking darts, if any. */
     val openVisit: DartVisit? get() = visits.lastOrNull()?.takeUnless { it.closed }
+
+    /** The visits of the leg being played. */
+    val legVisits: List<DartVisit> get() = visits.filter { it.leg == leg }
 }
 
 /**
- * Replays every dart of the match. Like [outcome] it is derived and never stored, so Undo
- * (which just drops the last dart) reverses busts, closed numbers and wins.
+ * Replays every dart of the match, leg by leg. Like [outcome] it is derived and never stored,
+ * so Undo (which just drops the last dart) reverses busts, closed numbers and won legs.
  */
 fun GameSession.dartsState(): DartsState {
     val rules = options.darts ?: DartsRules()
@@ -64,12 +84,22 @@ fun GameSession.dartsState(): DartsState {
     // Seats marked out stop throwing, so they neither hold up nor take part in the result.
     val conceded = players.filter { it.conceded }.map { it.id }.toSet()
     val playing = order.filterNot { it in conceded }
-    val seats = order.associateWith { initialSeat(rules) }.toMutableMap()
+    val fresh = { order.associateWith { initialSeat(rules) }.toMutableMap() }
+    var seats = fresh()
     val visits = mutableListOf<DartVisit>()
     var winners = emptyList<String>()
+    var leg = 1
+    val legsWon = mutableMapOf<String, Int>()
+    val setsWon = mutableMapOf<String, Int>()
+    val attempts = mutableMapOf<String, Int>()
+    var lastLegScores = emptyMap<String, Int>()
+    val legs = if (rules.playsLegs) rules.legs.coerceAtLeast(1) else 1
+    val sets = if (rules.playsLegs) rules.sets.coerceAtLeast(1) else 1
 
     darts.groupBy { it.visit }.toSortedMap().forEach { (number, thrown) ->
         if (winners.isNotEmpty()) return@forEach
+        // Darts belong to the leg they were thrown in; any left from a leg that is no longer won are dropped.
+        if (thrown.first().leg != leg) return@forEach
         val playerId = thrown.first().playerId
         val start = seats[playerId] ?: return@forEach
         var seat = start.copy(visits = start.visits + 1)
@@ -80,6 +110,7 @@ fun GameSession.dartsState(): DartsState {
             taken += dart
             when (rules.game) {
                 DartsGame.X01 -> {
+                    if (rules.doubleOut && seat.opened && isOneDartFinish(seat.score)) attempts[playerId] = (attempts[playerId] ?: 0) + 1
                     val result = x01(seat, dart, rules)
                     if (result == null) {
                         bust = true
@@ -109,8 +140,23 @@ fun GameSession.dartsState(): DartsState {
             if (bust || won) break
         }
         seats[playerId] = seat
-        if (won) winners = listOf(playerId)
-        visits += DartVisit(number, playerId, taken, bust, closed = bust || won || taken.size >= DARTS_PER_VISIT)
+        val scored = if (rules.game == DartsGame.X01) start.score - seat.score else seat.score - start.score
+        visits += DartVisit(number, playerId, taken, bust, closed = bust || won || taken.size >= DARTS_PER_VISIT, leg, scored, won)
+        if (won) {
+            // The leg goes to the thrower; enough legs win the set, enough sets the match.
+            val inSet = (legsWon[playerId] ?: 0) + 1
+            legsWon[playerId] = inSet
+            if (inSet >= legs) {
+                val setTotal = (setsWon[playerId] ?: 0) + 1
+                setsWon[playerId] = setTotal
+                if (setTotal >= sets) winners = listOf(playerId) else legsWon.clear()
+            }
+            if (winners.isEmpty()) {
+                lastLegScores = seats.mapValues { it.value.score }
+                leg++
+                seats = fresh()
+            }
+        }
     }
 
     // Shanghai without a knockout: highest score after the last round, ties shared.
@@ -119,9 +165,52 @@ fun GameSession.dartsState(): DartsState {
     ) {
         val best = playing.maxOf { seats.getValue(it).score }
         winners = playing.filter { seats.getValue(it).score == best }
-        return DartsState(seats, visits, winners, finished = true)
+        return DartsState(seats, visits, winners, finished = true, leg, legsWon, setsWon, attempts, lastLegScores)
     }
-    return DartsState(seats, visits, winners, finished = winners.isNotEmpty())
+    return DartsState(seats, visits, winners, finished = winners.isNotEmpty(), leg, legsWon, setsWon, attempts, lastLegScores)
+}
+
+/** X01: a score one double (or the bull's eye) can finish. */
+private fun isOneDartFinish(score: Int) = score == 50 || (score in 2..40 && score % 2 == 0)
+
+/** One seat's darts over the match. */
+data class DartsStats(
+    val darts: Int,
+    /** Points per three darts (X01), or per visit in the other games; null before the first dart. */
+    val average: Double?,
+    val bestVisit: Int,
+    /** Visits of 100 or more, and of 180. */
+    val tons: Int,
+    val maxes: Int,
+    /** X01 with double out: legs won over darts thrown at a finish; null before any such dart. */
+    val checkoutRate: Double?,
+    val legsWon: Int,
+    /** Fewest darts in a won leg; null before one is won. */
+    val bestLeg: Int?,
+)
+
+fun DartsState.statsFor(playerId: String, rules: DartsRules): DartsStats {
+    val own = visits.filter { it.playerId == playerId }
+    val darts = own.sumOf { it.darts.size }
+    val points = own.sumOf { it.scored }
+    val x01 = rules.game == DartsGame.X01
+    val legWins = own.filter { it.won }
+    val bestLeg = legWins.minOfOrNull { win -> own.filter { it.leg == win.leg }.sumOf { it.darts.size } }
+    val attempts = checkoutAttempts[playerId] ?: 0
+    return DartsStats(
+        darts = darts,
+        average = when {
+            darts == 0 -> null
+            x01 -> points * 3.0 / darts
+            else -> points.toDouble() / own.size
+        },
+        bestVisit = own.maxOfOrNull { it.scored } ?: 0,
+        tons = if (x01) own.count { it.scored >= 100 } else 0,
+        maxes = if (x01) own.count { it.scored == 180 } else 0,
+        checkoutRate = if (x01 && rules.doubleOut && attempts > 0) legWins.size.toDouble() / attempts else null,
+        legsWon = legWins.size,
+        bestLeg = bestLeg,
+    )
 }
 
 private fun initialSeat(rules: DartsRules) = when (rules.game) {

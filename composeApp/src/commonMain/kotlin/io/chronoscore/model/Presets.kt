@@ -11,7 +11,8 @@ object BuiltInPresets {
             gameName = "Commander",
             playerCount = 4,
             startingScore = 40,
-            counters = listOf("Poison"),
+            // Casts counts how often the commander was cast from the command zone (tax is 2 per cast).
+            counters = listOf("Poison", "Casts"),
             options = MatchOptions(turnTracking = true, mtgExtras = true, winRule = WinRule(WinMode.ELIMINATION, 0)),
         ),
         GamePreset(
@@ -29,7 +30,7 @@ object BuiltInPresets {
             gameName = "Hearts",
             playerCount = 4,
             startingScore = 0,
-            options = MatchOptions(sheetMode = true, winRule = WinRule(WinMode.TARGET_SCORE, 100, lowestWins = true)),
+            options = MatchOptions(sheetMode = true, winRule = WinRule(WinMode.TARGET_SCORE, 100, lowestWins = true), rotateDealer = true),
         ),
         GamePreset(
             id = ID_PREFIX + "race10",
@@ -93,6 +94,47 @@ object BuiltInPresets {
         darts(id = "cricket", name = "Cricket", rules = DartsRules(DartsGame.CRICKET)),
         darts(id = "clock", name = "Around the Clock", rules = DartsRules(DartsGame.AROUND_THE_CLOCK)),
         darts(id = "shanghai", name = "Shanghai", rules = DartsRules(DartsGame.SHANGHAI, rounds = 7)),
+        sport(id = "tennis", name = "Tennis", rally = RallyRules(RallySport.TENNIS, setsToWin = 2)),
+        sport(id = "padel", name = "Padel", rally = RallyRules(RallySport.PADEL, setsToWin = 2, goldenPoint = true), teamSize = 2),
+        sport(id = "pingpong", name = "Table tennis", rally = RallyRules(RallySport.TABLE_TENNIS, setsToWin = 3)),
+        sport(id = "badminton", name = "Badminton", rally = RallyRules(RallySport.BADMINTON, setsToWin = 2)),
+        sport(id = "volleyball", name = "Volleyball", rally = RallyRules(RallySport.VOLLEYBALL, setsToWin = 3)),
+        sport(id = "beachvolley", name = "Beach volleyball", rally = RallyRules(RallySport.BEACH_VOLLEYBALL, setsToWin = 2), teamSize = 2),
+        GamePreset(
+            id = ID_PREFIX + "sheet-yahtzee",
+            name = "Yahtzee",
+            gameName = "Yahtzee",
+            playerCount = 2,
+            startingScore = 0,
+            options = MatchOptions(scoreSheet = ScoreSheets.yahtzee),
+        ),
+        GamePreset(
+            id = ID_PREFIX + "sheet-7wonders",
+            name = "7 Wonders",
+            gameName = "7 Wonders",
+            playerCount = 4,
+            startingScore = 0,
+            options = MatchOptions(scoreSheet = ScoreSheets.sevenWonders),
+        ),
+        GamePreset(
+            id = ID_PREFIX + "sport-bowling",
+            name = "Bowling",
+            gameName = "Bowling",
+            playerCount = 2,
+            startingScore = 0,
+            options = MatchOptions(turnTracking = true, bowling = BowlingRules()),
+        ),
+    )
+
+    /** A set sport: two sides (teams of [teamSize] for doubles), scored point by point. */
+    private fun sport(id: String, name: String, rally: RallyRules, teamSize: Int? = null) = GamePreset(
+        id = ID_PREFIX + "sport-" + id,
+        name = name,
+        gameName = name,
+        playerCount = 2,
+        startingScore = 0,
+        options = MatchOptions(rally = rally),
+        teamSize = teamSize,
     )
 
     private fun darts(id: String, name: String, rules: DartsRules) = GamePreset(
@@ -120,7 +162,11 @@ object BuiltInPresets {
         gameName = name.substringAfter("· "),
         playerCount = seats,
         startingScore = 0,
-        options = MatchOptions(sheetMode = true, winRule = WinRule(mode, target, lowestWins), handCalculator = calc),
+        // Card games pass the deal round by round; boules have no dealer.
+        options = MatchOptions(
+            sheetMode = true, winRule = WinRule(mode, target, lowestWins), handCalculator = calc,
+            rotateDealer = calc != HandCalc.BOCCE,
+        ),
         teamSize = teamSize,
     )
 
@@ -133,6 +179,7 @@ enum class PresetCategory(val title: String) {
     CARDS("Card games"),
     BOARD("Board games"),
     DARTS("Darts"),
+    SPORTS("Sports"),
     TIMERS("Timers"),
     BOULES("Bocce & boules"),
 }
@@ -152,8 +199,55 @@ fun GamePreset.sameSetupAs(other: GamePreset): Boolean {
 fun GamePreset.category(): PresetCategory = when {
     !BuiltInPresets.isBuiltIn(this) -> PresetCategory.SAVED
     options.darts != null -> PresetCategory.DARTS
+    options.rally != null || options.bowling != null -> PresetCategory.SPORTS
     options.timeControl != null -> PresetCategory.TIMERS
     options.handCalculator == HandCalc.BOCCE -> PresetCategory.BOULES
+    options.scoreSheet != null -> PresetCategory.BOARD
     options.sheetMode || options.mtgExtras -> PresetCategory.CARDS
     else -> PresetCategory.BOARD
+}
+
+/** Built-in score sheets. Category ids are fixed, so a sheet's boxes survive edits to it. */
+object ScoreSheets {
+    private fun upper(face: Int, name: String) =
+        SheetCategory("up$face", name, choices = (0..5).map { it * face }, upper = true)
+
+    val yahtzee = ScoreSheet(
+        name = "Yahtzee",
+        categories = listOf(
+            upper(1, "Ones"), upper(2, "Twos"), upper(3, "Threes"), upper(4, "Fours"), upper(5, "Fives"), upper(6, "Sixes"),
+            SheetCategory("3kind", "Three of a kind"),
+            SheetCategory("4kind", "Four of a kind"),
+            SheetCategory("full", "Full house", choices = listOf(0, 25)),
+            SheetCategory("small", "Small straight", choices = listOf(0, 30)),
+            SheetCategory("large", "Large straight", choices = listOf(0, 40)),
+            SheetCategory("yahtzee", "Yahtzee", choices = listOf(0, 50)),
+            SheetCategory("chance", "Chance"),
+            SheetCategory("bonusy", "Yahtzee bonus", choices = listOf(0, 100, 200, 300, 400)),
+        ),
+        bonusAt = 63,
+        bonus = 35,
+        bonusName = "Bonus",
+    )
+
+    val sevenWonders = ScoreSheet(
+        name = "7 Wonders",
+        categories = listOf(
+            SheetCategory("military", "Military"),
+            SheetCategory("treasury", "Treasury"),
+            SheetCategory("wonder", "Wonder"),
+            SheetCategory("civilian", "Civilian"),
+            SheetCategory("commerce", "Commerce"),
+            SheetCategory("guilds", "Guilds"),
+            SheetCategory("science", "Science"),
+        ),
+    )
+
+    /** A sheet of your own, to name and fill with categories. */
+    fun custom() = ScoreSheet(
+        name = "My sheet",
+        categories = listOf(SheetCategory("c1", "Round 1"), SheetCategory("c2", "Round 2"), SheetCategory("c3", "Round 3")),
+    )
+
+    val all = listOf(yahtzee, sevenWonders)
 }

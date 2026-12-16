@@ -23,6 +23,9 @@ import io.chronoscore.ui.dialogs.EditAllSeatsDialog
 import io.chronoscore.model.HandCalc
 import io.chronoscore.ui.dialogs.HandDialog
 import io.chronoscore.ui.dialogs.HistoryDialog
+import io.chronoscore.ui.dialogs.EntryDialog
+import io.chronoscore.model.MatchOptions
+import io.chronoscore.model.WinRule
 import io.chronoscore.ui.dialogs.KeypadDialog
 import io.chronoscore.ui.dialogs.LibraryDialog
 import io.chronoscore.ui.dialogs.MenuDialog
@@ -36,6 +39,16 @@ import io.chronoscore.viewmodel.ThemeMode
 import io.chronoscore.viewmodel.GameViewModel
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.EncodedImageFormat
+import io.chronoscore.model.SeatPattern
+import io.chronoscore.model.Mark
+import io.chronoscore.ui.dialogs.ShareDialog
+import io.chronoscore.ui.NoFileBridge
+import io.chronoscore.engine.outcome
+import io.chronoscore.model.DartsRules
+import io.chronoscore.model.DartsGame
+import io.chronoscore.model.WinMode
+import io.chronoscore.ui.dialogs.CategoryDialog
+import io.chronoscore.model.ScoreSheets
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -101,6 +114,196 @@ class RenderSmokeTest {
         }
     }
 
+    /** Seats counting in fives show it on their halves and chips; after an Undo the hub offers Redo. */
+    @Test
+    fun rendersStepsAndRedo() {
+        val vm = kitTable()
+        val ids = vm.session.value.players.map { it.id }
+        vm.dispatch(GameAction.SetStep(ids, null, 5))
+        vm.dispatch(GameAction.SetStep(ids, "Tax", 2))
+        vm.dispatch(GameAction.Undo)
+        assertEquals(true, vm.session.value.canRedo)
+        ImageComposeScene(420, 880, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_steps_phone") }
+        ImageComposeScene(1280, 800, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_steps_desktop") }
+        // Tall enough to show the editor's Tap step section without scrolling.
+        val seat = vm.session.value.players[3]
+        ImageComposeScene(720, 3000, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) {
+                PlayerEditorDialog(seat, true, false, {}, {}, {}, seatIds = ids)
+            }
+        }.use { it.snapshot("dialog_editor_steps_full") }
+    }
+
+    /** Seat patterns, a hidden counter and the dealer badge; then the share card for a finished match. */
+    @Test
+    fun rendersPatternsDealerAndShare() {
+        val vm = kitTable(SeatStyle.COLORED)
+        val s0 = vm.session.value
+        val ids = s0.players.map { it.id }
+        vm.dispatch(GameAction.SetOptions(s0.options.copy(rotateDealer = true)))
+        SeatPattern.entries.drop(1).forEachIndexed { i, pattern -> vm.dispatch(GameAction.SetPattern(ids[i], pattern)) }
+        vm.dispatch(GameAction.SetCounterHidden(ids[0], s0.players[0].subCounters[0].id, true))
+        ImageComposeScene(420, 880, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_patterns_phone") }
+        ImageComposeScene(1280, 800, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_patterns_desktop") }
+
+        vm.dispatch(GameAction.SetConceded(ids[2], true))
+        vm.dispatch(GameAction.SetMark(ids[0], null, Mark.WINNER))
+        val done = vm.session.value
+        ImageComposeScene(720, 1500, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) { ShareDialog(done, done.outcome(), 0, NoFileBridge) {} }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_share")
+        }
+        ImageComposeScene(720, 1500, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.LIGHT) { ShareDialog(done, done.outcome(), 0, NoFileBridge) {} }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_share_light")
+        }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(vm) }.use { it.snapshot("kit_finished_share") }
+    }
+
+    /** Darts over legs with averages, the match log's darts figures and score chart, head to head. */
+    @Test
+    fun rendersLegsChartAndHeadToHead() {
+        val x01 = offlineVm().also { vm ->
+            vm.dispatch(GameAction.NewGame(2, 0, "Darts 101", options = MatchOptions(darts = DartsRules(DartsGame.X01, start = 101, legs = 3))))
+            val ids = vm.session.value.players.map { it.id }
+            vm.dispatch(GameAction.RenamePlayer(ids[0], "Mara"))
+            vm.dispatch(GameAction.RenamePlayer(ids[1], "Jonas"))
+            // Mara takes leg 1 (T20 S1 D20); Jonas opens leg 2 with 60.
+            listOf(20 to 3, 1 to 1, 20 to 2, 20 to 1, 20 to 1, 20 to 1).forEach { (n, m) -> vm.dispatch(GameAction.ThrowDart(n, m)) }
+        }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(x01) }.use { it.snapshot("feature_darts_legs_phone") }
+        ImageComposeScene(720, 1500, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) { HistoryDialog(x01.session.value, {}, {}, {}) }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_log_darts")
+        }
+
+        val table = kitTable()
+        val ids = table.session.value.players.map { it.id }
+        listOf(listOf(3, -2, 5, 1), listOf(-4, 6, 2, 0), listOf(2, 3, -6, 4), listOf(5, -1, 1, 2)).forEach { row ->
+            row.forEachIndexed { i, d -> table.dispatch(GameAction.Adjust(ids[i], CounterTarget.Primary, d * 3)) }
+            table.dispatch(GameAction.NextRound)
+        }
+        ImageComposeScene(720, 1700, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) { HistoryDialog(table.session.value, {}, {}, {}) }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_log_chart")
+        }
+        ImageComposeScene(720, 1700, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.LIGHT) { HistoryDialog(table.session.value, {}, {}, {}) }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_log_chart_light")
+        }
+
+        // Three decided matches between Mara and Theo, for head to head and records.
+        val matches = (0 until 3).map { m ->
+            offlineVm().also { vm ->
+                vm.dispatch(GameAction.NewGame(2, 0, "Catan", options = MatchOptions(winRule = WinRule(WinMode.TARGET_SCORE, 10))))
+                val two = vm.session.value.players.map { it.id }
+                vm.dispatch(GameAction.RenamePlayer(two[0], "Mara"))
+                vm.dispatch(GameAction.RenamePlayer(two[1], "Theo"))
+                vm.dispatch(GameAction.SetValue(two[1], CounterTarget.Primary, 4 + m))
+                vm.dispatch(GameAction.SetValue(two[if (m == 1) 1 else 0], CounterTarget.Primary, 10))
+            }.session.value.copy(id = "m$m", timestamp = 1_700_000_000_000L + m * 86_400_000L)
+        }
+        ImageComposeScene(720, 1500, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) {
+                StatsDialog(matches, emptyList(), {}, {})
+            }
+        }.use { scene ->
+            scene.render(0)
+            // Pick both players for head to head: tap their rows.
+            for (y in listOf(715f, 800f)) {
+                scene.sendPointerEvent(PointerEventType.Press, Offset(360f, y))
+                scene.sendPointerEvent(PointerEventType.Release, Offset(360f, y))
+                scene.render(0)
+            }
+            scene.snapshot("dialog_stats_records")
+        }
+    }
+
+    /** Tennis (in a tie-break), table tennis, bowling and the sports options. */
+    @Test
+    fun rendersSportsBoards() {
+        fun points(vm: GameViewModel, sequence: String) {
+            val ids = vm.session.value.players.map { it.id }
+            sequence.forEach { vm.dispatch(GameAction.Play(ids[if (it == 'A') 0 else 1])) }
+        }
+        val tennis = presetTable("Tennis").also { vm ->
+            val ids = vm.session.value.players.map { it.id }
+            vm.dispatch(GameAction.RenamePlayer(ids[0], "Mara"))
+            vm.dispatch(GameAction.RenamePlayer(ids[1], "Theo"))
+            // 6-4 to Mara, then 3-2 and 30-40 in the second set.
+            repeat(4) { points(vm, "AAAABBBB") }
+            points(vm, "AAAAAAAA")
+            points(vm, "AAAABBBBAAAABBBBAAAA")
+            points(vm, "AABBB")
+        }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(tennis) }.use { it.snapshot("feature_tennis_phone") }
+        ImageComposeScene(1280, 800, Density(1.5f)) { App(tennis) }.use { it.snapshot("feature_tennis_desktop") }
+
+        val pingPong = presetTable("Table tennis").also { vm -> points(vm, "A".repeat(11) + "ABABABABAB") }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(pingPong) }.use { it.snapshot("feature_pingpong_phone") }
+
+        val bowling = presetTable("Bowling").also { vm ->
+            val ids = vm.session.value.players.map { it.id }
+            vm.dispatch(GameAction.RenamePlayer(ids[0], "Mara"))
+            vm.dispatch(GameAction.RenamePlayer(ids[1], "Jonas"))
+            listOf(10, 7, 2, 9, 1, 8, 1, 10, 6, 4, 10, 10, 0, 7, 9).forEach { vm.dispatch(GameAction.Play(null, it)) }
+        }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(bowling) }.use { it.snapshot("feature_bowling_phone") }
+        ImageComposeScene(1280, 800, Density(1.5f)) { App(bowling) }.use { it.snapshot("feature_bowling_desktop") }
+
+        ImageComposeScene(720, 2400, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) { OptionsDialog(tennis.session.value.options, {}, {}) }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_options_tennis")
+        }
+    }
+
+    /** Yahtzee with three seats part filled, a box's dialog, and a sheet of your own in options. */
+    @Test
+    fun rendersScoreSheets() {
+        val yahtzee = presetTable("Yahtzee").also { vm ->
+            vm.dispatch(GameAction.AddPlayer)
+            val ids = vm.session.value.players.map { it.id }
+            listOf("Mara", "Theo", "Priya").forEachIndexed { i, n -> vm.dispatch(GameAction.RenamePlayer(ids[i], n)) }
+            listOf("up1" to 3, "up2" to 6, "up3" to 9, "up4" to 12, "up5" to 15, "up6" to 18, "full" to 25, "chance" to 22).forEach { (k, v) ->
+                vm.dispatch(GameAction.Play(ids[0], v, key = k))
+            }
+            listOf("up1" to 2, "up5" to 20, "large" to 40, "yahtzee" to 50).forEach { (k, v) -> vm.dispatch(GameAction.Play(ids[1], v, key = k)) }
+            listOf("3kind" to 17, "small" to 0).forEach { (k, v) -> vm.dispatch(GameAction.Play(ids[2], v, key = k)) }
+        }
+        ImageComposeScene(420, 880, Density(1.5f)) { App(yahtzee) }.use { it.snapshot("feature_yahtzee_phone") }
+        ImageComposeScene(1280, 800, Density(1.5f)) { App(yahtzee) }.use { it.snapshot("feature_yahtzee_desktop") }
+
+        val session = yahtzee.session.value
+        ImageComposeScene(720, 900, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) {
+                CategoryDialog("Theo", ScoreSheets.yahtzee.categories.first { it.id == "full" }, null, {}, {}, {}, {})
+            }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_sheet_box")
+        }
+        ImageComposeScene(720, 2600, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) {
+                OptionsDialog(session.options.copy(scoreSheet = ScoreSheets.custom()), {}, {})
+            }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_options_sheet")
+        }
+    }
+
     @Test
     fun rendersDialogs() {
         val vm = kitTable()
@@ -115,7 +318,13 @@ class RenderSmokeTest {
         val dialogs: Map<String, @Composable () -> Unit> = mapOf(
             "keypad" to { KeypadDialog("Mara", "#2563EB", "Score", 40, false, 4, {}, { _, _, _ -> }) },
             "utilities" to { UtilitiesDialog(vm.utility.value, { _, _ -> }, {}, {}, {}, {}) },
-            "log" to { HistoryDialog(session, {}, {}, {}) },
+            "log" to { HistoryDialog(session, {}, {}, {}, onEditEntry = {}) },
+            "log_entry" to { EntryDialog(session, session.historyLog.first(), {}, {}) },
+            "options_round_limit" to { OptionsDialog(MatchOptions(winRule = WinRule(roundLimit = 10)), {}, {}) },
+            "editor_steps" to {
+                val seat = session.players[0].let { p -> p.copy(scoreStep = 5, subCounters = p.subCounters.map { it.copy(step = 2) }) }
+                PlayerEditorDialog(seat, true, false, noop, {}, {}, seatIds = session.players.map { it.id })
+            },
             "menu" to {
                 MenuDialog(session, listOf("Commander", "Catan"), noop, {}, {}, {})
             },

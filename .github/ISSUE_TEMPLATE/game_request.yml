@@ -1,0 +1,26 @@
+name: Game or feature request
+description: A game to support, or something that would make keeping score easier.
+labels: [enhancement]
+body:
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      description: The game this is for, if it is about one.
+      placeholder: "Wingspan, Mahjong, cornhole…"
+  - type: textarea
+    id: scoring
+    attributes:
+      label: How the game is scored
+      description: Rounds, categories, sets, bonuses, how the winner is decided. Link the rules if they're online.
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today in Chronoscore
+      description: For example "a round sheet, and I add the bonus by hand".
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+    validations:
+      required: true

@@ -2,6 +2,7 @@ package io.chronoscore.ui.dialogs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +28,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.chronoscore.engine.PlayerStats
+import io.chronoscore.engine.HeadToHead
 import io.chronoscore.engine.computeStats
+import io.chronoscore.engine.headToHead
+import io.chronoscore.engine.records
+import io.chronoscore.ui.formatDateTime
 import io.chronoscore.model.GameSession
 import io.chronoscore.model.Profile
 import io.chronoscore.ui.formatDuration
@@ -51,6 +56,8 @@ fun StatsDialog(
     val c = ChronoTheme.colors
     var game by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf<String?>(null) }
+    // Up to two players picked for head to head; the oldest pick drops out for a third.
+    var picked by remember { mutableStateOf(listOf<String>()) }
     val games = sessions.mapNotNull { it.gameName }.distinctBy { it.lowercase() }
     val stats = computeStats(sessions, profiles, game)
     val inScope = sessions.count { game == null || it.gameName.equals(game, ignoreCase = true) }
@@ -65,10 +72,43 @@ fun StatsDialog(
         Note("$inScope ${if (inScope == 1) "match" else "matches"} · wins count matches with a result.")
 
         if (stats.isEmpty()) Note("No matches yet.")
+        if (stats.size >= 2) Note("Tap two players to compare them head to head.")
+        val pair = picked.filter { key -> stats.any { it.key == key } }
+        if (pair.size == 2) {
+            val (a, b) = pair.map { key -> stats.first { it.key == key } }
+            HeadToHeadCard(a, b, headToHead(sessions, profiles, a.key, b.key, game))
+        }
         Column {
             stats.forEachIndexed { i, s ->
                 if (i > 0) Hairline()
-                StatsRow(s)
+                StatsRow(s, selected = s.key in pair) {
+                    picked = if (s.key in picked) picked - s.key else (picked + s.key).takeLast(2)
+                }
+            }
+        }
+
+        val best = records(sessions, profiles, game, ::formatDuration)
+        if (best.isNotEmpty()) {
+            SectionLabel("Records")
+            Column {
+                best.forEachIndexed { i, r ->
+                    if (i > 0) Hairline()
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(Modifier.size(width = 3.dp, height = 28.dp).background(if (r.colorHex.isEmpty()) c.outline else parseHex(r.colorHex)))
+                        Column(Modifier.weight(1f)) {
+                            Text(r.title, style = ChronoTheme.type.body.copy(fontSize = 13.sp), color = c.muted)
+                            Text(
+                                r.holder + if (r.timestamp > 0) " · " + formatDateTime(r.timestamp) else "",
+                                style = ChronoTheme.type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(r.value, style = ChronoTheme.type.counter.copy(fontSize = 17.sp), color = c.text)
+                    }
+                }
             }
         }
 
@@ -93,12 +133,42 @@ fun StatsDialog(
     }
 }
 
+/** "Mara 5 · 3 Theo": wins against each other in the matches both played. */
 @Composable
-private fun StatsRow(s: PlayerStats) {
+private fun HeadToHeadCard(a: PlayerStats, b: PlayerStats, h: HeadToHead) {
     val c = ChronoTheme.colors
-    // A plain list row, like the match log: these rows don't open anything.
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        Modifier.fillMaxWidth().background(c.raised, shape).border(1.dp, c.outline, shape).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("HEAD TO HEAD", style = ChronoTheme.type.label.copy(fontSize = 10.sp), color = c.muted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(width = 3.dp, height = 22.dp).background(parseHex(a.colorHex)))
+            Text(a.name, style = ChronoTheme.type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text("${h.firstWins}  –  ${h.secondWins}", style = ChronoTheme.type.counter.copy(fontSize = 20.sp), color = c.text)
+            Text(b.name, style = ChronoTheme.type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+            Box(Modifier.size(width = 3.dp, height = 22.dp).background(parseHex(b.colorHex)))
+        }
+        Text(
+            when (h.decided) {
+                0 -> "No match with a result that both played yet."
+                1 -> "1 match together" + if (h.level > 0) " · no winner between them" else ""
+                else -> "${h.decided} matches together" + if (h.level > 0) " · ${h.level} without a winner between them" else ""
+            },
+            style = ChronoTheme.type.body.copy(fontSize = 12.sp), color = c.muted,
+        )
+    }
+}
+
+@Composable
+private fun StatsRow(s: PlayerStats, selected: Boolean, onClick: () -> Unit) {
+    val c = ChronoTheme.colors
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        Modifier.fillMaxWidth()
+            .clickable(onClickLabel = if (selected) "Unpick ${s.name}" else "Pick ${s.name} for head to head", onClick = onClick)
+            .then(if (selected) Modifier.background(c.raised) else Modifier)
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

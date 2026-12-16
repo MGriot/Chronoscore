@@ -2,8 +2,10 @@ package io.chronoscore.engine
 
 import io.chronoscore.model.CounterTarget
 import io.chronoscore.model.DayNight
+import io.chronoscore.model.Mark
 import io.chronoscore.model.MatchOptions
 import io.chronoscore.model.Profile
+import io.chronoscore.model.SeatPattern
 import io.chronoscore.model.TeamMember
 
 sealed interface GameAction {
@@ -65,6 +67,12 @@ sealed interface GameAction {
     /** Marks a seat out by hand, or back in. */
     data class SetConceded(val playerId: String, val conceded: Boolean) : GameAction
 
+    /**
+     * Marks a seat — or, with [memberIndex], one person of a team — as winner or loser by hand;
+     * [Mark.NONE] hands the call back to the result rules.
+     */
+    data class SetMark(val playerId: String, val memberIndex: Int?, val mark: Mark) : GameAction
+
     /** Links a seat to a saved player (taking its name and color), or unlinks it with null. */
     data class SetProfile(val playerId: String, val profile: Profile?) : GameAction
 
@@ -78,6 +86,14 @@ sealed interface GameAction {
     data class SetRoundPointsBatch(val round: Int, val points: Map<String, Int>) : GameAction
 
     data class SetMonarch(val playerId: String?) : GameAction
+
+    /** Dealer rotation: [playerId] deals this round; the deal moves on from there. */
+    data class SetDealer(val playerId: String) : GameAction
+
+    /** Shows or hides a sub-counter on the table; a hidden one keeps its value. */
+    data class SetCounterHidden(val playerId: String, val subCounterId: String, val hidden: Boolean) : GameAction
+
+    data class SetPattern(val playerId: String, val pattern: SeatPattern) : GameAction
     data class SetInitiative(val playerId: String?) : GameAction
     data class SetDayNight(val dayNight: DayNight?) : GameAction
 
@@ -90,8 +106,32 @@ sealed interface GameAction {
     /** Darts mode: ends the active seat's visit early; the darts not thrown count as misses. */
     data object EndVisit : GameAction
 
+    /**
+     * Set sports, bowling and score sheets: one play. In a set sport [playerId] is the side that
+     * won the point; in bowling the bowler (null for the one on turn) knocked down [value] pins;
+     * on a score sheet the seat scored [value] in the category [key], or [cleared] it.
+     */
+    data class Play(val playerId: String?, val value: Int = 1, val key: String? = null, val cleared: Boolean = false) : GameAction
+
     data object NextRound : GameAction
     data object Undo : GameAction
+
+    /** Puts back the change (or, in darts, the dart) the last Undo took back. */
+    data object Redo : GameAction
+
+    /**
+     * Corrects one logged change to [delta]; 0 deletes it. The counter moves by the difference,
+     * and later entries on the same counter shift with it. Not available in darts, where the
+     * darts decide the scores.
+     */
+    data class EditEntry(val entryId: String, val delta: Int) : GameAction
+
+    /**
+     * Sets how much one tap adds or takes away. [counterName] null targets the score; otherwise
+     * the sub-counter with that name on each seat (seats without it are skipped).
+     */
+    data class SetStep(val playerIds: List<String>, val counterName: String?, val step: Int) : GameAction
+
     data object ResetScores : GameAction
 
     /**

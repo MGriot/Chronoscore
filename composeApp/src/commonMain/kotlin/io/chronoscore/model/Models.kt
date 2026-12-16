@@ -35,6 +35,40 @@ data class SubCounter(
     val id: String,
     val name: String, // e.g., "Infect", "Tax", "VP"
     val value: Int = 0,
+    /** How much one tap adds or takes away (holding repeats it). */
+    val step: Int = 1,
+    /** Kept and counted, but not shown on the table (still in the seat editor). */
+    val hidden: Boolean = false,
+)
+
+/** A faint pattern over a seat's fill, so seats tell apart by more than colour. */
+@Serializable
+enum class SeatPattern { NONE, STRIPES, DOTS, GRID, WAVES }
+
+/** A hand-set or rule-given result for a seat or a team member. */
+@Serializable
+enum class Mark { NONE, WINNER, LOSER }
+
+/** How a [ResultRule] compares a seat's score with its value. */
+@Serializable
+enum class Compare(val symbol: String) {
+    EQ("="), LE("≤"), GE("≥"), LT("<"), GT(">");
+
+    fun test(score: Int, value: Int): Boolean = when (this) {
+        EQ -> score == value
+        LE -> score <= value
+        GE -> score >= value
+        LT -> score < value
+        GT -> score > value
+    }
+}
+
+/** "If a seat's score is [compare] [value], it is a [mark]." The first matching rule wins. */
+@Serializable
+data class ResultRule(
+    val compare: Compare = Compare.EQ,
+    val value: Int = 0,
+    val mark: Mark = Mark.LOSER,
 )
 
 /** One person playing in a team seat; [profileId] links them to a saved player for stats. */
@@ -42,6 +76,8 @@ data class SubCounter(
 data class TeamMember(
     val name: String,
     val profileId: String? = null,
+    /** Hand-set result for this person alone; NONE follows the seat. */
+    val mark: Mark = Mark.NONE,
 )
 
 @Serializable
@@ -73,8 +109,23 @@ data class Player(
     val clockMillis: Long? = null,
     /** Team seat: the people sharing this seat's score; empty for a single player. */
     val members: List<TeamMember> = emptyList(),
+    /** Hand-set result for the whole seat; NONE falls back to the match's result rules. */
+    val mark: Mark = Mark.NONE,
+    /** How much one tap on the score adds or takes away (holding repeats it). */
+    val scoreStep: Int = 1,
+    val pattern: SeatPattern = SeatPattern.NONE,
 ) {
     val isTeam: Boolean get() = members.isNotEmpty()
+
+    /** The counters the table shows; hidden ones are only in the seat editor. */
+    val shownCounters: List<SubCounter> get() = subCounters.filterNot { it.hidden }
+
+    /** How much one tap on [target] adds or takes away. */
+    fun stepOf(target: CounterTarget): Int = when (target) {
+        CounterTarget.Primary -> scoreStep
+        is CounterTarget.Sub -> subCounters.firstOrNull { it.id == target.subCounterId }?.step ?: 1
+        is CounterTarget.Commander -> 1
+    }
 
     fun valueOf(target: CounterTarget): Int? = when (target) {
         CounterTarget.Primary -> primaryScore
@@ -120,9 +171,19 @@ data class WinRule(
     val mode: WinMode = WinMode.NONE,
     /** Target score for TARGET_SCORE, elimination threshold for ELIMINATION. */
     val target: Int = 0,
-    /** TARGET_SCORE: the lowest score wins (e.g. Hearts) instead of the highest. */
+    /** TARGET_SCORE or [roundLimit]: the lowest score wins (e.g. Hearts) instead of the highest. */
     val lowestWins: Boolean = false,
-)
+    /**
+     * The match ends once this many rounds are played (the round counter moves past it) and the
+     * best score wins; with a target too, whichever comes first ends it. Null for no limit.
+     */
+    val roundLimit: Int? = null,
+) {
+    /** The best score is the lowest: penalty games, or "lowest wins" where a score decides. */
+    val lowerIsBetter: Boolean
+        get() = mode == WinMode.ELIMINATION_ABOVE ||
+            (lowestWins && (mode == WinMode.TARGET_SCORE || (mode == WinMode.NONE && roundLimit != null)))
+}
 
 @Serializable
 enum class TimeBonus {
@@ -175,7 +236,14 @@ data class DartsRules(
     val doubleIn: Boolean = false,
     /** Shanghai: visits per player (7 or 20). */
     val rounds: Int = 7,
+    /** X01 and Cricket: legs needed to win the match, or a set when [sets] is more than 1. */
+    val legs: Int = 1,
+    /** X01 and Cricket: sets needed to win the match. */
+    val sets: Int = 1,
 ) {
+    /** Legs and sets apply to X01 and Cricket; the other games are one leg. */
+    val playsLegs: Boolean get() = game == DartsGame.X01 || game == DartsGame.CRICKET
+
     /** Every seat's score at the start of the game. */
     val startScore: Int get() = if (game == DartsGame.X01) start else 0
 }
@@ -192,10 +260,97 @@ data class Dart(
     val round: Int,
     val segment: Int,
     val multiplier: Int = 1,
+    /** The leg of the match this dart belongs to, counted across sets from 1. */
+    val leg: Int = 1,
 ) {
     val points: Int get() = segment * multiplier
     val isDouble: Boolean get() = multiplier == 2 && segment > 0
 }
+
+/** Sports scored point by point, in sets, between two sides. */
+@Serializable
+enum class RallySport {
+    /** Games of 15-30-40, sets of six games with a tie-break at 6-6. */
+    TENNIS,
+
+    /** Scored like tennis; the golden point is common. */
+    PADEL,
+
+    /** Games to 11, two serves each, one each from 10-10. */
+    TABLE_TENNIS,
+
+    /** Games to 21 (capped at 30); the side that wins a rally serves. */
+    BADMINTON,
+
+    /** Sets to 25, the deciding set to 15; the side that wins a rally serves. */
+    VOLLEYBALL,
+
+    /** Sets to 21, the deciding set to 15. */
+    BEACH_VOLLEYBALL;
+
+    /** Tennis and padel count games of 15-30-40 inside each set; the others count points. */
+    val countsGames: Boolean get() = this == TENNIS || this == PADEL
+}
+
+/** Set sports: who serves first and how long the match is. Scores come from the points played. */
+@Serializable
+data class RallyRules(
+    val sport: RallySport = RallySport.TENNIS,
+    /** Sets (games in table tennis and badminton) needed to win: 2 is best of 3, 3 best of 5. */
+    val setsToWin: Int = 2,
+    /** Tennis and padel: at 40-40 the next point wins the game, with no advantage. */
+    val goldenPoint: Boolean = false,
+    /** Tennis and padel: the deciding set is one tie-break to 10. */
+    val superTieBreak: Boolean = false,
+    /** The side that serves first, in seat order (0 or 1). */
+    val firstServer: Int = 0,
+)
+
+/** Ten-pin bowling: every roll is entered as the pins it knocked down. */
+@Serializable
+data class BowlingRules(
+    /** Frames in a game; the last frame has the bonus balls. */
+    val frames: Int = 10,
+)
+
+/** One row of a score sheet: a category each seat scores once (Yahtzee's Full house, 7 Wonders' Science). */
+@Serializable
+data class SheetCategory(
+    val id: String,
+    val name: String,
+    /** Values to pick from (Full house: 0 or 25); empty to type any value. */
+    val choices: List<Int> = emptyList(),
+    /** Counts toward the sheet's bonus (Yahtzee's upper section). */
+    val upper: Boolean = false,
+)
+
+/**
+ * A score sheet: every seat scores each category once, and the total is their sum, plus a
+ * [bonus] when the [SheetCategory.upper] categories reach [bonusAt].
+ */
+@Serializable
+data class ScoreSheet(
+    val name: String = "Score sheet",
+    val categories: List<SheetCategory> = emptyList(),
+    val bonusAt: Int? = null,
+    val bonus: Int = 0,
+    val bonusName: String = "Bonus",
+    val lowestWins: Boolean = false,
+)
+
+/**
+ * One play in a ruleset mode, in order: in a set sport the side that won the point, in bowling
+ * the bowler and the pins knocked down ([value]), on a score sheet the seat's score for the
+ * category [key] (or, [cleared], that category emptied again).
+ */
+@Serializable
+data class Play(
+    val id: String,
+    val playerId: String,
+    val value: Int = 1,
+    val key: String? = null,
+    val cleared: Boolean = false,
+)
 
 /** Round sheet: a calculator that works out a hand's points from what happened in it. */
 @Serializable
@@ -236,8 +391,21 @@ data class MatchOptions(
     val timeControl: TimeControl? = null,
     /** Darts mode: scores come from the darts thrown, entered one at a time; null for none. */
     val darts: DartsRules? = null,
+    /** Set sports (tennis, padel, table tennis, badminton, volleyball): points decide games and sets. */
+    val rally: RallyRules? = null,
+    /** Ten-pin bowling: rolls entered one at a time, frames scored with strikes and spares. */
+    val bowling: BowlingRules? = null,
+    /** Score sheet by category (Yahtzee, 7 Wonders, or one of your own). */
+    val scoreSheet: ScoreSheet? = null,
     /** Round sheet: works out each hand's points (needs [sheetMode]); null to type them in. */
     val handCalculator: HandCalc? = null,
+    /** Score-based winner/loser rules, e.g. "= 0 → Loser". Hand-set marks override them. */
+    val resultRules: List<ResultRule> = emptyList(),
+    /**
+     * The deal passes one seat on each round (see [GameSession.dealerId]); with turns tracked,
+     * each round starts with the seat after the dealer.
+     */
+    val rotateDealer: Boolean = false,
 ) {
     val usesClock: Boolean
         get() = matchClock || (turnTracking && (seatTimers || turnLimitSeconds != null || timeControl != null))
@@ -292,11 +460,51 @@ data class GameSession(
     val dayNight: DayNight? = null,
     /** Darts mode: every dart thrown, in order; seat scores are derived from these. */
     val darts: List<Dart> = emptyList(),
+    /** Score changes taken back by Undo, oldest first; Redo puts back the last. A new change clears them. */
+    val redo: List<ScoreHistoryEntry> = emptyList(),
+    /** Darts mode: darts taken back by Undo, oldest first; Redo throws the last again. */
+    val redoDarts: List<Dart> = emptyList(),
+    /** Set sports and bowling: every point or roll, in order; seat scores are derived from these. */
+    val plays: List<Play> = emptyList(),
+    /** Set sports and bowling: plays taken back by Undo, oldest first. */
+    val redoPlays: List<Play> = emptyList(),
+    /** Dealer rotation: shifts which seat opens round 1 (see [firstSeatIndex]). */
+    val dealerOffset: Int = 0,
 ) {
     /** Display name: the game, or "Match" when none is set. */
     val title: String get() = gameName ?: "Match"
 
+    /** Undo has something to take back: a logged change, or a dart (misses aren't logged). */
+    val canUndo: Boolean get() = historyLog.isNotEmpty() || darts.isNotEmpty() || plays.isNotEmpty()
+
+    /** Redo has an undone change, dart or play to put back. */
+    val canRedo: Boolean get() = redo.isNotEmpty() || redoDarts.isNotEmpty() || redoPlays.isNotEmpty()
+
+    /** Scores come from darts, points or rolls entered one at a time, not from taps on the seats. */
+    val scoredByPlays: Boolean get() = options.darts != null || options.rally != null || options.bowling != null || options.scoreSheet != null
+
+    /** The round limit has been played out, so the match is over. */
+    val roundLimitReached: Boolean
+        get() = !scoredByPlays && options.winRule.roundLimit?.let { round > it } == true
+
     fun player(id: String): Player? = players.firstOrNull { it.id == id }
+
+    /**
+     * Index, in seat order, of the seat that opens [round]: the first seat, or with dealer
+     * rotation the seat after that round's dealer, one seat further each round.
+     */
+    fun firstSeatIndex(round: Int = this.round): Int = when {
+        players.isEmpty() -> 0
+        // Darts: the seat that opened the leg (the opener moves one seat each leg).
+        options.darts != null -> dealerOffset.mod(players.size)
+        !options.rotateDealer -> 0
+        else -> (dealerOffset + round - 1).mod(players.size)
+    }
+
+    /** Dealer rotation: the seat dealing this round (the one before the round's first seat); null when off. */
+    val dealerId: String?
+        get() = if (!options.rotateDealer || players.isEmpty()) null
+        else players.sortedBy { it.seatIndex }[(firstSeatIndex() - 1).mod(players.size)].id
 
     /** Timer mode: [player]'s bank right now, counting the turn in progress; null when off. */
     fun liveClockMillis(player: Player, now: Long): Long? {
@@ -347,6 +555,7 @@ object Limits {
     const val MAX_PLAYERS = 8
     const val MAX_SUB_COUNTERS = 4
     const val MAX_TEAM_MEMBERS = 4
+    const val MAX_RESULT_RULES = 5
     const val MAX_VALUE = 99_999
     const val MIN_VALUE = -99_999
     const val MAX_NAME_LENGTH = 20
@@ -355,6 +564,11 @@ object Limits {
     const val MIN_BANK_SECONDS = 10
     const val MAX_BANK_SECONDS = 10 * 3600
     const val MAX_BONUS_SECONDS = 600
+    const val MAX_STEP = 1_000
+    const val MAX_ROUND_LIMIT = 999
+    const val MAX_LEGS = 11
+    const val MAX_SETS = 7
+    const val MAX_SHEET_CATEGORIES = 30
 
     /** Seats turn in steps of this many degrees. */
     const val ROTATION_STEP = 30
@@ -392,4 +606,4 @@ data class SessionSummary(
 )
 
 /** Common sub-counter names offered when adding a counter. */
-val SubCounterPresets = listOf("Poison", "Commander", "Energy", "VP", "Fouls", "Tax")
+val SubCounterPresets = listOf("Poison", "Commander", "Casts", "Energy", "VP", "Fouls", "Tax")

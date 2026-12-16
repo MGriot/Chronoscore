@@ -1,0 +1,49 @@
+name: Bug report
+description: Something works differently from what the guide says, or the app stops.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+      placeholder: "In a Darts 501 match, after Undo on a won leg, the next leg…"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. New game → Darts 501, 2 players
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: In Android's app info, or the installer's name on desktop.
+      placeholder: "1.4.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS version
+      placeholder: "Pixel 7, Android 15"
+  - type: textarea
+    id: screens
+    attributes:
+      label: Screenshots
+      description: Drag images here. A backup file helps with data problems, but only share one you're happy to make public.

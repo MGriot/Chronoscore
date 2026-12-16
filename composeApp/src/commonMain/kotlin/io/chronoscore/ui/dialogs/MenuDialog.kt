@@ -55,6 +55,7 @@ fun MenuDialog(
     onMatchOptions: () -> Unit = {},
     onStats: () -> Unit = {},
     onAppearance: () -> Unit = {},
+    onShare: () -> Unit = {},
 ) {
     var currentGame by remember { mutableStateOf(session.gameName.orEmpty()) }
     var currentGameChanged by remember { mutableStateOf(false) }
@@ -82,6 +83,7 @@ fun MenuDialog(
         }
         NavRow("Match options · ${session.options.shortSummary()}", ChronoIcons.Options, onClick = onMatchOptions)
         NavRow("Counters on every seat", ChronoIcons.Plus, onClick = onCountersAllSeats)
+        NavRow("Share standings", ChronoIcons.Share, onClick = onShare)
         val seats = session.players.size
         val full = seats >= Limits.MAX_PLAYERS
         Pill(
@@ -118,7 +120,7 @@ fun MenuDialog(
     }
 }
 
-/** Seat style and theme; device settings, not part of the match. */
+/** Seat style, theme and screen; device settings, not part of the match. */
 @Composable
 fun AppearanceDialog(
     themeMode: ThemeMode,
@@ -126,6 +128,10 @@ fun AppearanceDialog(
     onThemeMode: (ThemeMode) -> Unit,
     onSeatStyle: (SeatStyle) -> Unit,
     onDismiss: () -> Unit,
+    keepScreenOn: Boolean = true,
+    onKeepScreenOn: (Boolean) -> Unit = {},
+    haptics: Boolean = true,
+    onHaptics: (Boolean) -> Unit = {},
 ) {
     DialogFrame("Appearance", onDismiss, maxWidth = 420.dp) {
         SectionLabel("Seat style", topGap = 0.dp)
@@ -138,6 +144,19 @@ fun AppearanceDialog(
             options = listOf("System", "Dark", "Light"),
             selectedIndex = themeMode.ordinal,
             onSelect = { onThemeMode(ThemeMode.entries[it]) },
+        )
+        SectionLabel("Screen")
+        SwitchRow(
+            "Keep the screen on",
+            "While a match is being played. Menus, setup and a finished match let the screen sleep as usual.",
+            keepScreenOn,
+            onChange = onKeepScreenOn,
+        )
+        SwitchRow(
+            "Vibrate on taps",
+            "A short tick for each score change, dart and turn, so you can count without looking. Follows the phone's own touch vibration setting.",
+            haptics,
+            onChange = onHaptics,
         )
     }
 }

@@ -1,0 +1,30 @@
+Chronoscore tiene il punteggio dei giochi che fai al tavolo. Un telefono o un tablet al centro mostra tutti i posti, ognuno girato verso il suo giocatore, e si conta toccando: la metà sinistra di un posto toglie uno, la metà destra aggiunge uno, e tenendo premuto si ripete.
+
+<b>Pensato per il tavolo</b>
+• Da 1 a 8 posti, ognuno girato verso il giocatore (a passi di 30°), in stile neutro o colorato
+• Contatori per posto (Veleno, Energia, PV…), un tastierino che accetta espressioni e Modifica tutti i posti in un colpo
+• Registro della partita per round con annulla e ripeti; tocca una voce per correggerla
+• Dadi fino a d1000, moneta, scelta del primo giocatore e ordine di turno casuale
+
+<b>Turni e tempo</b>
+• Turni, mazziere che passa, cronometro della partita, timer per posto e limite di turno
+• Modalità orologio: un orologio da scacchi fino a 8 posti, con incremento o ritardo
+
+<b>Giochi con il loro punteggio</b>
+• Freccette: X01 con chiusura in doppio, Cricket, Around the Clock e Shanghai, leg e set, medie e percentuale di chiusura
+• Tennis, padel, ping pong, badminton, pallavolo: punto per punto, con vantaggi o punto d'oro, tie-break e battuta
+• Bowling a dieci birilli, frame per frame con strike e spare
+• Fogli segnapunti: Yahtzee, 7 Wonders o categorie tue
+• Foglio a round con calcolatori per Scopa, Scopone, Briscola, Burraco, Scala 40 e bocce
+• Extra per Magic: The Gathering: danni da comandante, Monarca, Iniziativa, Giorno/Notte
+• Squadre, regole di vittoria, regole di risultato e preset per decine di giochi
+
+<b>Dopo la partita</b>
+• Partite salvate per gioco, giocatori e statistiche, testa a testa e record, grafico del punteggio per round
+• Condividi il risultato come immagine o testo
+• Backup in un file che tieni tu, ed esportazione CSV
+
+<b>Privato per scelta</b>
+Chronoscore non ha il permesso di accesso a internet, né pubblicità né account. Tutto resta sul tuo dispositivo.
+
+Funziona con TalkBack: ogni posto legge nome, punteggio e turno, con azioni per aggiungere, togliere o inserire un valore.

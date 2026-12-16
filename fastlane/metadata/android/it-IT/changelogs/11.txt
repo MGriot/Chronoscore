@@ -1,0 +1,4 @@
+• Il tastierino del Cricket mostra solo i numeri che contano, così ogni segno resta visibile
+• I nomi lunghi entrano nei posti inclinati e ogni contatore resta visibile
+• Più contrasto nello stile Colorato e nel tema Chiaro
+• Un solo selettore del risultato nell'editor del posto: Auto, Vincitore o Fuori

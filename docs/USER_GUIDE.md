@@ -35,6 +35,7 @@ Starting a new game never deletes the last match. It stays in Saved matches, so 
 Each player has a **seat**, a card showing their name, their score and any counters.
 
 - **The left half subtracts and the right half adds.** Tap a half for ±1. Hold it to repeat, and after about a second it switches to steps of ±5.
+- A seat can count in bigger steps, for example 5 for Burraco or 10 for Uno (**✎ → Tap step**). The halves then show the step (**−5 / +5**) instead of − and +, and holding goes five steps at a time. Counter chips show theirs too (for example *VP ±2*).
 - While you count, the **running delta** (for example **−7**) shows next to the name. When you pause, it folds into the match log as one entry, so one undo reverts the whole press.
 - **Seats in the top half are rotated 180°** so they face the players sitting across from the device. To turn a seat by hand, tap its **⟲** rotate button. Each tap turns it 30°, so a seat can face a player at a corner or along the side of the table. *Edit seat* also has **−30° / +30°** and **Flip 180°**. A tilted seat keeps its whole space: the name and score turn to face the player, the left and right halves of the space still count − and + from that player's side, and **✎** and **⟲** move to the two empty corners. This works on phones too.
 - The header buttons are **#** (keypad), **⟲** (rotate) and **✎** (edit seat). On narrow phone seats only ✎ is shown, and the other actions are inside the seat editor.
@@ -53,6 +54,7 @@ The pill between the two halves of the table holds the shared controls. When the
 | Button | Action |
 | --- | --- |
 | ↶ Undo | Reverts the last change (or the last batch). It's dimmed when the log is empty. |
+| ↷ Redo | Shows after an Undo and puts the undone change back. A new change clears it. |
 | ⚄ Dice | Opens the table utilities |
 | ▦ Edit all seats | Changes a score or counter on many seats at once |
 | ☰ Log | Opens the match log, organized by round |
@@ -77,10 +79,12 @@ One seat is active: it gets a ring and a **TURN** tag, and the **turn bar** appe
 - Seats that are out are skipped. A seat that concedes on its own turn hands the turn on.
 - **Edit seat → Give turn** jumps to any seat.
 
+**Pass the deal** (Match options → Turns & time) adds a **DEALER** badge that moves one seat on each round. With the turn tracker on, each round starts with the seat after the dealer, so the first turn rotates too. **Edit seat → Deal this round** moves the deal to that seat; the next rounds follow from there. It is on by default for the card presets (Uno, Rummy, Skyjo, Hearts, Briscola, Scopa, Scopone, Scala 40, Burraco) and off for boules and darts.
+
 ### Match clock, seat timers and turn limit
 
 - **Match clock:** total match time, shown in the turn bar.
-- **Seat timers:** each seat's own time on its turns, like a chess clock (needs the turn tracker).
+- **Seat timers:** each seat's own time on its turns, counting up; nothing runs out (needs the turn tracker). For a countdown, use Timer mode.
 - **Turn limit:** a countdown per turn (30 s, 1, 2 or 5 min). Past the limit, the time turns rose and counts overtime.
 - **⏸** in the turn bar pauses. While paused, the turn bar shows a white **▶ Start** button (with the match time, when the match clock is on). The clock also pauses by itself when you leave the app or close the window.
 
@@ -111,12 +115,20 @@ Timer mode turns the turn tracker on. Seats take turns in seat order, and the tu
 
 | Rule | How it works |
 | --- | --- |
-| None | No automatic result. When everyone else is marked out (**Edit seat → Mark as out**), the last seat wins. |
+| None | No automatic result. When everyone else is out (**Edit seat → Out**), the last seat wins. |
 | Target | The match ends when a seat reaches the target. *Highest wins* or *Lowest wins* (e.g. Hearts to 100). |
 | Low out (elimination) | Seats at or below the threshold (0 by default) are **OUT**. The last seat standing wins. |
 | High out | For penalty points: seats at or above the threshold (101 by default, as in Scala 40) are **OUT**. The last seat standing wins. |
 
+**Round limit** works with any of these: turn it on and set the number of rounds, and the match ends once that many rounds are played. The best score left wins: the highest, or the lowest with *Lowest wins* (penalty games count the fewest points). With a target too, whichever comes first ends the match. Rounds move on with **Next round →**, or with the turn tracker after the last seat's turn; the turn bar then reads *Round 3 / 10*.
+
 Seats that are out are dimmed but stay editable from their editor. Results are worked out from the scores, so **Undo brings an eliminated seat back**.
+
+#### Result rules and marks
+
+- **Result rules** (in Match options and New game) turn a score into a result: *If a seat's score is = / ≤ / ≥ / < / > a value → Winner or Loser*. For example, **0 points = loser**. A Loser is out; a Winner ends the match. Rules are saved with presets.
+- **Edit seat → Auto / Winner / Loser** marks a whole seat by hand, and overrides the rules. **Auto** hands the call back to them.
+- On a team seat, each member also has **Seat / Winner / Loser**. A marked member shows ✓ or ✗ next to their name, and Stats count that result for them instead of the team's. Hand-set marks are not part of Undo; set them back to Auto or Seat.
 
 When the match is decided, the **result bar** names the winner and offers:
 
@@ -131,6 +143,7 @@ A scorepad instead of seat cards: one column per seat, one row per round, and to
 
 - The seat in the lead has a line in its colour under its total (the lowest total when lowest wins, as in Hearts).
 - With a target, each total shows it (for example */ 100*) and a thin progress bar.
+- With a round limit, the round column is headed *OF 10*. After the last round the sheet ends there and **Next round →** goes away.
 - On wide screens the sheet stays at a readable width, centred.
 
 #### Hand calculators
@@ -153,7 +166,7 @@ Card values are listed in each calculator: Burraco jolly 30, pinella 20, ace 15,
 
 <img src="images/phone-darts.png" width="280" alt="Darts 501">
 
-Choose a game under **Match options → Darts game** (or a darts preset). Seat scores sit on top, then the **visit** in progress (its three darts and their total) and the last three visits, and a keypad at the bottom: pick **Single / Double / Treble**, then the number (the ring goes back to Single after each dart). **25** is the single bull; with Double it is the bull's eye (50). After three darts, a bust or a win the turn passes by itself; **Next** in the turn bar ends a visit early, counting the darts not thrown as misses. The outlined **↶** key, set apart from Miss, takes back one dart, and a bust or a win with it. In Cricket the marks sit in a column under each player; when they run under the keypad, a fade at the bottom shows there is more to scroll.
+Choose a game under **Match options → Darts game** (or a darts preset). Seat scores sit on top, then the **visit** in progress (its three darts and their total) and as many of the last three visits as fit, and a keypad at the bottom: pick **Single / Double / Treble**, then the number (the ring goes back to Single after each dart). **25** is the single bull; with Double it is the bull's eye (50). After three darts, a bust or a win the turn passes by itself; **Next** in the turn bar ends a visit early, counting the darts not thrown as misses. The outlined **↶** key, set apart from Miss, takes back one dart, and a bust or a win with it. In Cricket the keypad only has the numbers that score (15–20, bull and Miss; any other number is a miss), so every mark row stays in view, in a column under each player.
 
 | Game | Rules |
 | --- | --- |
@@ -162,7 +175,34 @@ Choose a game under **Match options → Darts game** (or a darts preset). Seat s
 | Around the Clock | Hit 1 to 20 in order, then the bull. Any ring counts as one hit. First to the bull wins. |
 | Shanghai | Round n aims at n; doubles and trebles multiply. Single, double and treble of n in one visit wins outright; otherwise the highest score after 7 (or 20) rounds wins. |
 
-Changing the darts settings starts the scores over.
+**Legs and sets** (X01 and Cricket): under the darts game, *Legs to win* sets how many legs win the match (1–7), and *Sets* turns it into sets of that many legs (2–5 sets to win). Each leg starts over from the starting score and opens with the next seat in turn. The cards show **LEGS** (and **SETS**) won, and X01 cards show the **3-dart average**.
+
+The **match log** has a darts table for every seat: the 3-dart average in X01 (points per visit in the other games), the best visit, visits of 100+ and of 180, the checkout rate with double out (legs won over darts thrown at a finishing double), legs won and darts thrown, and the best leg (fewest darts).
+
+Changing the darts game or its start starts the scores over. Changing legs or sets keeps the darts thrown so far.
+
+### Set sports
+
+Choose **Match options → Sport** (or a *Sports* preset): tennis, padel, table tennis, badminton, volleyball or beach volleyball. A set sport is played between two sides (seats, or teams for doubles). The board shows the score line (each finished set, the games in the set in play for tennis and padel, and sets won) and a big area for each side: **tap the side that won the point**. The side to serve next shows **SERVING**; before the first point, tap **SERVE** on the other side to have it serve first. Undo takes back a point.
+
+| Sport | Scoring |
+| --- | --- |
+| Tennis, padel | Games of 15-30-40 with deuce and advantage, or the **golden point** (at 40-40 the next point wins). Sets to six games, two clear, with a tie-break to 7 at 6-6. A **match tie-break** to 10 can replace the deciding set. Serve changes every game; in a tie-break, two serves each. |
+| Table tennis | Games to 11, two clear. Two serves each, one each from 10-10; the other side starts the next game. |
+| Badminton | Games to 21, two clear, capped at 30. The side that wins a rally serves. |
+| Volleyball, beach volleyball | Sets to 25 (21 on the beach), two clear; the deciding set to 15. The side that wins a rally serves. |
+
+**Best of** sets the match length (1, 3, 5, or 7 for table tennis). Golden point, match tie-break and best of can change mid-match: the points played so far are counted again under the new rules. Another sport starts over. A seat's score is its sets won, so the match log, stats and records count sets.
+
+### Bowling
+
+Choose **Match options → Sport → Bowling** (or the *Bowling* preset). Each bowler has a score sheet line: the marks of each frame (X strike, / spare, - no pins) and the running total once it is known (a strike waits for its next two balls, a spare for one). Enter each ball on the pin keypad; keys for more pins than are standing are off, and the key that knocks down the rest reads X or /. Bowlers take turns frame by frame, and the last frame gets its fill balls after a strike or spare. **Frames** can be 10, 5 or 3 for a short game. The highest total wins.
+
+### Score sheets
+
+For games scored by category, choose **Match options → Score sheet**: **Yahtzee**, **7 Wonders**, or **New sheet of your own** (also in the *Board games* presets). The table becomes a sheet with a row per category and a column per seat. Tap a box to score it: boxes with fixed values (Yahtzee's full house, straights and the upper section) offer those values, the others open the keypad. Tap a filled box to change or **Clear** it. Yahtzee adds the 35-point bonus once the upper section reaches 63. The match ends when every box is filled, and boxes can still be corrected after that.
+
+For a sheet of your own, name it and edit its categories (rename, add, remove; boxes already scored stay with their category), and turn on **Lowest total wins** for games like golf. Save the match as a preset to use the sheet again.
 
 ### Teams
 
@@ -179,11 +219,11 @@ A seat can be a team whose members share its score: choose **Teams of 2** (or 3)
 
 ## Presets
 
-Pick a preset in step 1 of [New game](#new-game) to fill in players, starting score, counters and options, or start one in one tap from Home. Presets are grouped: *Your presets*, *Card games*, *Board games*, *Darts*, *Timers* and *Bocce & boules*.
+Pick a preset in step 1 of [New game](#new-game) to fill in players, starting score, counters and options, or start one in one tap from Home. Presets are grouped: *Your presets*, *Card games*, *Board games*, *Darts*, *Sports*, *Timers* and *Bocce & boules*.
 
 | Preset | Setup |
 | --- | --- |
-| Commander | 4 at 40, Poison, turn tracker, Elimination, MTG extras |
+| Commander | 4 at 40, Poison and Casts (times the commander was cast; tax is 2 per cast), turn tracker, Elimination, MTG extras |
 | Magic 1v1 | 2 at 20, Poison, Elimination, MTG extras |
 | Hearts | 4 at 0, Round sheet, Target 100, lowest wins |
 | Race to 10 | 4 at 0, turn tracker, Target 10 |
@@ -213,19 +253,21 @@ At the bottom of New game:
 
 Open it with **#** on a seat, or by tapping a counter's value.
 
-- **Set** replaces the value, and **+ Add** / **− Sub** change it by the amount you type. The preview reads *old → new*, for example *40 → 33*.
-- **±** makes a Set value negative.
+- An equation **sets** the value; start it with **+** or **−** to **change** the current value instead (`+5`, `−3×2`). The preview reads *old → new*, for example *40 → 33*.
+- Type a whole equation with **+ − × ÷** and **( )**, for example `12+5×3`. The preview shows the result as you type; **=** folds the equation into its result, **C** clears it and ⌫ deletes the last key. **Apply** commits it as before, and Undo takes it back.
 - **Only *name* / All seats** chooses the scope: the change applies to this seat only, or to every seat at once.
 
 A keypad opened from a flipped seat is turned to face that player.
 
 ## Counters
 
-Each seat holds up to **4 counters** (for example Poison, Commander, Energy, VP, Fouls, Tax, or one you name yourself). To add them to one seat, use **✎ → Counters**, or on desktop **+ COUNTER**, which shows while the pointer is over a seat. To add them to the whole table, use **Menu → Counters on every seat**:
+Each seat holds up to **4 counters** (for example Poison, Commander, Casts, Energy, VP, Fouls, Tax, or one you name yourself). To add them to one seat, use **✎ → Counters**, or on desktop **+ COUNTER**, which shows while the pointer is over a seat. To add them to the whole table, use **Menu → Counters on every seat**:
 
 <img src="images/dialog-counters-all.png" width="320" alt="Counters on every seat">
 
 Turning a counter on adds it to every seat at 0. A half-filled switch means the counter is only on some seats. Seats that already hold 4 counters are skipped, and their names are listed.
+
+To keep a counter without showing it on the table, tap the **eye** next to it in **✎ → Counters**. A hidden counter keeps its value and still counts for the rules (10 Poison is still lethal); tap the eye again to bring it back.
 
 ## Edit all seats
 
@@ -233,7 +275,7 @@ Turning a counter on adds it to every seat at 0. A half-filled switch means the 
 
 1. Pick the seats (or **All**).
 2. Pick what to change: **Score** or a counter by name.
-3. Choose **Set to**, **+ Add** or **− Sub**.
+3. Type an equation on the calculator keys. A plain equation sets every seat to its result; starting with **+** or **−** changes each seat's own value.
 
 Each seat shows its preview as *old → new*. Seats the change leaves as they are are dimmed, and aren't counted in **Apply to n seats**. Apply writes one log entry per seat, and a single **Undo** reverts all of them.
 
@@ -255,10 +297,13 @@ Each seat shows its preview as *old → new*. Seats the change leaves as they ar
 
 <img src="images/dialog-log.png" width="320" alt="Match log">
 
-Every change is listed under its round, with the player, what changed, the change (green for up, red for down) and the resulting value.
+Every change is listed under its round, with the player, what changed, the change (green for up, red for down) and the resulting value. Darts over several legs group it by leg and round.
+
+From round 2, **Score by round** charts every seat's score at the end of each round, one line in each seat's colour. The legend names every seat with its score; tap or drag across the chart to read the scores after any round. The list under it is the same data as a table.
 
 - **Next round →** starts a new round. With the turn tracker on it is hidden, because passing the last seat's turn already moves the round on.
-- **Undo** reverts the most recent entry.
+- **Undo** reverts the most recent entry, and **Redo** puts it back.
+- **Tap an entry to correct it.** Type its new change (`+5`, `−3`, or an equation) and **Apply**: the counter moves by the difference, and later entries on that counter move with it, so the log still adds up. **Delete entry** (tap twice) takes the change out altogether. Correcting commander damage corrects the life it cost too. Darts entries come from the darts thrown, so in darts use Undo instead.
 
 ## Saved matches and game history
 
@@ -280,6 +325,13 @@ Nothing is uploaded, and uninstalling the Android app deletes its data, so keep 
 - **Import** adds a backup's contents. Ones with the same id are replaced, and the match on the table is never overwritten. Backups work across Android, Windows and Linux.
 - **This match as CSV** saves the current match for a spreadsheet: every change, then the final standings.
 
+## Sharing a result
+
+When a match is decided, the result bar has a **share** button; **Menu → Share standings** works at any time. The dialog shows a card with the game, the date, every seat in order (winners first, seats that are out last), the round and the match time.
+
+- **Android:** *Share image* and *Share text* open the share sheet, so you pick the app (a chat, email, …). Nothing leaves the phone otherwise.
+- **Desktop:** *Save image* saves the card as a PNG file; *Copy text* puts the result on the clipboard, ready to paste.
+
 ## Players and stats
 
 <img src="images/dialog-stats.png" width="320" alt="Players and stats">
@@ -287,6 +339,8 @@ Nothing is uploaded, and uninstalling the Android app deletes its data, so keep 
 **Menu → Players & stats** lists every player across saved matches: matches played, wins and win rate, average and best score, time on turns. Filter by game with the chips.
 
 - Wins count only matches with a result (a win rule, or everyone else marked out).
+- **Head to head:** tap two players. A card shows how many of the matches they both played each one won (a tie, or neither winning, counts for nobody). Tap a player again to unpick them.
+- **Records** (for the game picked, or all games): the highest score (the lowest in penalty games such as Hearts; only when every match counts the same way), the widest win over the runner-up, the longest win streak, and the longest match by time and by rounds.
 - In **Edit seat → Saved player**, save a seat as a player or pick an existing one, so stats follow them even if the seat is renamed. Other seats are counted by name and tagged **Unsaved**.
 
 ## Menu
@@ -301,6 +355,7 @@ The menu fits on one phone screen:
 - **This match:**
   - **This match's game:** names the game on the table (for example Catan). It's saved right away, shown on the hub and in the match log, and used to group the match in Saved matches. A note confirms where the match is filed. Games you played before show as suggestions while you type.
   - **Match options** (with how many are on) and **Counters on every seat**.
+  - **Share standings**: the ranking so far, as a picture or as text (see [Sharing a result](#sharing-a-result)).
   - **Add seat** shows how many seats the table has out of 8, for example *Add seat · 4 of 8*. After a tap, a note names the new seat. Close the menu to see it on the board. At 8 seats the button reads *Table full*.
 - **New game**, **Saved matches**, **Players & stats** and **Appearance**.
 - **Reset scores**, set apart at the bottom. Tap it twice to confirm.
@@ -311,6 +366,8 @@ The menu fits on one phone screen:
 
 - **Seat style:** *Neutral* (dark cards with a color bar) or *Colored* (each card filled with the seat's color).
 - **Theme:** System, Dark or Light.
+- **Vibrate on taps** (on by default): a short tick for each score change, dart, turn change, Undo and Redo, so you can count without looking. It follows the phone's own touch vibration setting; computers have none.
+- **Keep the screen on** (on by default): the screen stays awake while a match is being played. In the menus, Saved matches, New game and once a match is decided, it sleeps as usual. On Windows and Linux the desktop app asks the system to keep the display awake in the same way.
 
 ## New game
 
@@ -335,15 +392,23 @@ Starting a new game clears the table but never deletes a match. The one you leav
 Tap a seat's name or **✎** to edit it. The actions are in two groups:
 
 - **Seat:** set its score, flip it 180° or turn it in 30° steps.
-- **In this match** (depending on the match options): **Give turn**, **Mark as out / Back in**, **Clock −1 min / +1 min** (timer mode), **Monarch** and **Initiative**.
+- **In this match** (depending on the match options): **Give turn**, the result picker **Auto / Winner / Out** (Auto follows the rules; Out concedes), **Clock −1 min / +1 min** (timer mode), **Monarch** and **Initiative**.
 
-Below them: rename the seat, link it to a **Saved player** or make it a team, change its color, manage its counters, or remove the seat (tap twice to confirm).
+Below them: rename the seat, link it to a **Saved player** or make it a team, change its color and **pattern** (*None, Stripes, Dots, Grid, Waves*, drawn faintly over the seat so seats tell apart by more than colour), manage its counters (the eye hides one from the table), or remove the seat (tap twice to confirm). With **Pass the deal** on, **Deal this round** makes this seat the dealer.
+
+**Tap step** sets how much one tap adds or takes away, for the score and for each counter: every value from 1 to 10, then 15, 20, 25, 50, 100 and up to 1000. **Use these steps on every seat** copies them to the whole table. Steps carry over into a rematch or another match of the same game. Round sheet and darts matches enter scores another way, so they don't show it.
 
 ## Desktop
 
 <img src="images/desktop-neutral.png" width="720" alt="Desktop, Neutral style">
 
 The desktop app works the same way. Click the halves to count, and click and hold to repeat. On wide windows the seat headers show the keypad and rotate buttons directly, the − half of each seat is faintly tinted, and **+ COUNTER** shows while the pointer is over a seat. Closing the window saves the match and pauses its clock.
+
+## Screen readers
+
+With TalkBack on, each seat reads as one line: its name, score, whose turn it is, the dealer, winner or out, and its counters ("Mara, 40, their turn. Poison 2"). Swipe up then down (or open TalkBack's actions menu) on a seat for **Add**, **Subtract**, **Enter a value** and **Edit**, so you don't have to find the halves. The halves are buttons too ("Add 1 to Mara"), as are each counter's − and +.
+
+Darts keys say their ring ("Treble 20"), and the Single / Double / Treble choice reads as selected. Dialog titles and section labels are headings, so you can jump between them, and every switch reads with its title and its state.
 
 ## Your data
 

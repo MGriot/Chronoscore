@@ -46,6 +46,8 @@ kotlin {
         }
         desktopTest.dependencies {
             implementation(libs.sqldelight.sqlite.driver)
+            @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
+            implementation(compose.uiTest)
         }
     }
 }
@@ -63,8 +65,8 @@ android {
         applicationId = "io.chronoscore"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 8
-        versionName = "1.3.2"
+        versionCode = 11
+        versionName = "1.4.2"
     }
     signingConfigs {
         if (keystoreProps.isNotEmpty()) {
@@ -107,7 +109,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm)
             packageName = "Chronoscore"
-            packageVersion = "1.3.2"
+            packageVersion = "1.4.2"
             description = "Offline scorekeeper for tabletop, card and board games"
             vendor = "Chronoscore"
             modules("java.sql")

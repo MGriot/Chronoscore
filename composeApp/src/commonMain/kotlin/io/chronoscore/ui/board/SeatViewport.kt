@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,7 +56,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -65,8 +75,10 @@ import androidx.compose.ui.unit.sp
 import io.chronoscore.engine.nowMillis
 import io.chronoscore.model.CounterTarget
 import io.chronoscore.model.Limits
+import io.chronoscore.model.Mark
 import io.chronoscore.model.Player
 import io.chronoscore.model.ScoreHistoryEntry
+import io.chronoscore.model.SeatPattern
 import io.chronoscore.model.SubCounter
 import io.chronoscore.ui.formatScore
 import io.chronoscore.ui.theme.ChronoIcons
@@ -105,6 +117,8 @@ data class SeatStatus(
     val clockMillis: Long? = null,
     /** MTG extras: highest commander damage taken from one commander; null when off. */
     val commanderDamage: Int? = null,
+    /** Dealer rotation: this seat deals the current round. */
+    val dealer: Boolean = false,
 )
 
 /** Colors inside one seat; the Colored style swaps the zinc card for the seat's accent. */
@@ -130,6 +144,8 @@ private val MIN_CHIP_WIDTH = 108.dp
 /** Share of the seat height the score always keeps. */
 private const val SCORE_SHARE = 0.55f
 internal const val OUT_ALPHA = 0.45f
+/** Seat patterns stay faint, so the score always reads first. */
+private const val PATTERN_ALPHA = 0.09f
 
 @Composable
 internal fun seatPalette(player: Player, style: SeatStyle): SeatPalette {
@@ -137,14 +153,15 @@ internal fun seatPalette(player: Player, style: SeatStyle): SeatPalette {
     val c = ChronoTheme.colors
     return if (style == SeatStyle.COLORED) {
         SeatPalette(
-            fill = seatFill(accent), text = Color.White, muted = Color.White.copy(alpha = 0.75f),
+            fill = seatFill(accent), text = Color.White, muted = Color.White.copy(alpha = 0.85f),
             outline = Color.White.copy(alpha = 0.35f), bar = Color.White, chipFill = Color.Black.copy(alpha = 0.12f),
             ring = Color.White, tagFill = Color.White, tagText = seatFill(accent),
         )
     } else {
         SeatPalette(
             fill = c.surface, text = c.text, muted = c.muted, outline = c.outline, bar = accent,
-            chipFill = Color.Transparent, ring = accent, tagFill = accent, tagText = Color.White,
+            // Tags carry small bold text, so they use the deepened fill rather than the raw accent.
+            chipFill = Color.Transparent, ring = accent, tagFill = seatFill(accent), tagText = Color.White,
         )
     }
 }
@@ -173,40 +190,53 @@ fun SeatViewport(
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
 
-    val counterCount = player.subCounters.size + if (status.commanderDamage != null) 1 else 0
+    val counterCount = player.shownCounters.size + if (status.commanderDamage != null) 1 else 0
     val hasCounters = counterCount > 0
-    // A slanted card narrower than this cuts off the name or the mini chips.
-    val minTiltedWidth = maxOf(TILTED_NAME_WIDTH, MINI_CHIP_WIDTH * counterCount + 12.dp)
+    // A slanted card narrower than this cuts off the name; mini chips wrap onto more rows instead.
+    val nameWidth = TILTED_NAME_BASE + TILTED_NAME_CHAR * player.name.length.coerceAtMost(TILTED_NAME_MAX_CHARS)
     val tilted = isTilted(angle)
 
     RotatedSeat(
         angle,
         modifier.hoverable(hover),
         fill = p.fill,
+        pattern = player.pattern,
+        patternColor = p.text.copy(alpha = PATTERN_ALPHA),
         alpha = if (status.out) OUT_ALPHA else 1f,
         ring = if (highlighted || status.active || status.winner) p.ring else null,
         // A slanted card gets the shape that leaves the largest score under its name line.
         quality = { w, h ->
-            val score = min((w - TILTED_SCORE_PAD * 2) / (2 * 0.68f), (h - NAME_LINE - if (hasCounters) 36.dp else 0.dp) * 0.78f).value
-            if (w < minTiltedWidth) score * (w / minTiltedWidth) else score
+            val counters = if (hasCounters) MINI_CHIP_ROW + 8.dp else 0.dp
+            val score = min((w - TILTED_SCORE_PAD * 2) / (2 * 0.68f), (h - NAME_LINE - counters) * 0.78f).value
+            // A cut-off name costs far more than a smaller score: any card that shows the whole
+            // name (even with a small score) beats one that cuts it.
+            if (w < nameWidth) score * (w / nameWidth) - NAME_CUT_PENALTY else score.coerceAtLeast(1f)
         },
         backdrop = {
             // Primary score: the half to the player's left decrements, the right half increments.
             // This layer covers the whole cell, so a slanted seat is tappable to its corners.
             if (status.out) {
                 // Out seats only open the editor.
-                Box(Modifier.fillMaxSize().pointerInput(callbacks) { detectTapGestures(onLongPress = { callbacks.onEdit() }) })
+                Box(
+                    Modifier.fillMaxSize()
+                        .semantics { onLongClick("Edit ${player.name}") { callbacks.onEdit(); true } }
+                        .pointerInput(callbacks) { detectTapGestures(onLongPress = { callbacks.onEdit() }) },
+                )
             } else {
                 val tint = p.text.copy(alpha = 0.06f)
                 val wide = !tilted && maxWidth >= WIDE_WIDTH
+                val step = player.scoreStep
                 Row(Modifier.fillMaxSize()) {
                     Box(
                         Modifier.weight(1f).fillMaxHeight()
                             // Wide seats tint the minus half faintly, so the split reads at a glance.
                             .then(if (wide) Modifier.background(p.text.copy(alpha = 0.03f)) else Modifier)
-                            .repeatingPress(tint) { callbacks.onAdjust(CounterTarget.Primary, -it) },
+                            .repeatingPress(tint, "Subtract $step from ${player.name}") { callbacks.onAdjust(CounterTarget.Primary, -it * step) },
                     )
-                    Box(Modifier.weight(1f).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(CounterTarget.Primary, it) })
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .repeatingPress(tint, "Add $step to ${player.name}") { callbacks.onAdjust(CounterTarget.Primary, it * step) },
+                    )
                 }
             }
         },
@@ -227,10 +257,13 @@ fun SeatViewport(
             SeatHeader(player, p, compact, highlighted, status, lastEntry, callbacks, buttons = corners == null)
 
             // The score and its − / + marks only draw: taps fall through to the halves underneath.
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            // A screen reader reads the seat here in one line, with its changes as actions.
+            Box(Modifier.weight(1f).fillMaxWidth().clearAndSetSemantics { seatSemantics(player, status, callbacks) }) {
                 if (!status.out) {
-                    EdgeIcon(ChronoIcons.Minus, p.muted, compact || tilted, wide, Modifier.align(Alignment.CenterStart), tilted)
-                    EdgeIcon(ChronoIcons.Plus, p.muted, compact || tilted, wide, Modifier.align(Alignment.CenterEnd), tilted)
+                    // A step other than 1 shows on the halves ("−5" / "+5"), so a tap holds no surprise.
+                    val step = player.scoreStep.takeIf { it > 1 }
+                    EdgeIcon(ChronoIcons.Minus, p.muted, compact || tilted, wide, Modifier.align(Alignment.CenterStart), tilted, step?.let { "−$it" })
+                    EdgeIcon(ChronoIcons.Plus, p.muted, compact || tilted, wide, Modifier.align(Alignment.CenterEnd), tilted, step?.let { "+$it" })
                 }
                 AutoSizeText(
                     formatScore(player.primaryScore), p.text,
@@ -270,12 +303,14 @@ internal fun RotatedSeat(
     fill: Color,
     alpha: Float,
     ring: Color?,
+    pattern: SeatPattern = SeatPattern.NONE,
+    patternColor: Color = Color.Transparent,
     quality: (Dp, Dp) -> Float,
     backdrop: @Composable BoxWithConstraintsScope.() -> Unit = {},
     corners: @Composable BoxScope.(Pair<CellCorner, CellCorner>) -> Unit = {},
     content: @Composable BoxWithConstraintsScope.(Pair<CellCorner, CellCorner>?) -> Unit,
 ) {
-    BoxWithConstraints(modifier.alpha(alpha).clip(SeatShape).background(fill)) {
+    BoxWithConstraints(modifier.alpha(alpha).clip(SeatShape).background(fill).seatPattern(pattern, patternColor)) {
         if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
             BoxWithConstraints(Modifier.matchParentSize(), content = backdrop)
             BoxWithConstraints { content(null) }
@@ -300,10 +335,15 @@ private val CORNER_INSET = 2.dp
 internal val NAME_LINE = 30.dp
 /** Side padding of a slanted seat's score, room for its − / + marks. */
 private val TILTED_SCORE_PAD = 24.dp
-/** Width a slanted seat's name line needs to show a short name in full. */
-private val TILTED_NAME_WIDTH = 90.dp
-/** Width of one "PSN 0" mini chip and its gap. */
-private val MINI_CHIP_WIDTH = 66.dp
+/** Name sizes a slanted seat tries, largest first; 9 sp is the readability floor. */
+private val NAME_SIZES = listOf(12f, 11f, 10f, 9f)
+/** Width a slanted seat's name line needs: padding and colour bar, plus one uppercase letter each at 9 sp. */
+private val TILTED_NAME_BASE = 36.dp
+private val TILTED_NAME_CHAR = 6.8.dp
+private const val TILTED_NAME_MAX_CHARS = 10
+private const val NAME_CUT_PENALTY = 1_000f
+/** Height of the mini chip row. */
+private val MINI_CHIP_ROW = 32.dp
 
 /** Places a header button upright in [corner] of a slanted seat's cell. */
 @Composable
@@ -319,7 +359,7 @@ internal fun BoxScope.CornerIcon(corner: CellCorner, content: @Composable () -> 
 
 /** Height the full counter chips need, to decide whether they fit under the score. */
 private fun counterRowHeight(player: Player, status: SeatStatus, compact: Boolean, width: Dp): Dp {
-    val items = player.subCounters.size + if (status.commanderDamage != null) 1 else 0
+    val items = player.shownCounters.size + if (status.commanderDamage != null) 1 else 0
     if (items == 0) return 0.dp
     val perRow = if (compact) 2 else ((width - 16.dp) / 150.dp).toInt().coerceAtLeast(1)
     val rows = (items + perRow - 1) / perRow
@@ -350,23 +390,44 @@ internal fun SeatHeader(
         Box(Modifier.size(width = 4.dp, height = 18.dp).background(p.bar))
         Spacer(Modifier.width(8.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                player.name.uppercase(),
-                style = ChronoTheme.type.label.copy(fontWeight = FontWeight.SemiBold, letterSpacing = if (compact) 0.5.sp else 1.sp),
-                color = p.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).clickable(onClick = callbacks.onEdit),
-            )
+            val nameStyle = ChronoTheme.type.label.copy(fontWeight = FontWeight.SemiBold, letterSpacing = if (compact) 0.5.sp else 1.sp)
+            if (buttons) {
+                Text(
+                    player.name.uppercase(), style = nameStyle, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                        .clickable(onClickLabel = "Edit ${player.name}", role = Role.Button, onClick = callbacks.onEdit),
+                )
+            } else {
+                // A slanted seat's name line is short: shrink the name (down to 9 sp) before cutting it.
+                BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                    val measurer = rememberTextMeasurer()
+                    val label = player.name.uppercase()
+                    val room = constraints.maxWidth
+                    val fitted = remember(label, room, nameStyle) {
+                        NAME_SIZES.map { nameStyle.copy(fontSize = it.sp, letterSpacing = if (it < 11f) 0.sp else 0.5.sp) }
+                            .firstOrNull { measurer.measure(label, it, maxLines = 1).size.width <= room }
+                            ?: nameStyle.copy(fontSize = NAME_SIZES.last().sp, letterSpacing = 0.sp)
+                    }
+                    Text(
+                        label, style = fitted,
+                        color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable(onClickLabel = "Edit ${player.name}", role = Role.Button, onClick = callbacks.onEdit),
+                    )
+                }
+            }
             if (player.isTeam && !compact) {
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    player.members.joinToString(" · ") { it.name },
+                    // A hand-set member result shows next to the name: ✓ winner, ✗ loser.
+                    player.members.joinToString(" · ") {
+                        it.name + when (it.mark) { Mark.WINNER -> " ✓"; Mark.LOSER -> " ✗"; Mark.NONE -> "" }
+                    },
                     style = ChronoTheme.type.label.copy(fontSize = 11.sp, letterSpacing = 0.sp),
                     color = p.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).clickable(onClick = callbacks.onEdit),
+                    modifier = Modifier.weight(1f, fill = false)
+                        .clickable(onClickLabel = "Edit ${player.name}", role = Role.Button, onClick = callbacks.onEdit),
                 )
             }
             RunningDelta(lastEntry, p)
@@ -400,7 +461,7 @@ internal fun SeatHeader(
 }
 
 private fun SeatStatus.hasTags(highlighted: Boolean): Boolean =
-    highlighted || winner || out || active || monarch || initiative || timeLabel != null
+    highlighted || winner || out || active || dealer || monarch || initiative || timeLabel != null
 
 /** Status badges; [leading] puts a gap before the first one (it follows the name). */
 @Composable
@@ -414,6 +475,7 @@ internal fun StatusTags(status: SeatStatus, p: SeatPalette, compact: Boolean, le
     if (status.winner) tag(if (compact) "WIN" else "WINNER")
     if (status.out) tag("OUT", filled = false)
     if (status.active && !status.winner) tag("TURN")
+    if (status.dealer && !status.out) tag(if (compact) "DLR" else "DEALER", filled = false)
     // An out seat's Monarch or Initiative no longer matters, and only crowds the line.
     if (status.monarch && !status.out) tag(if (compact) "MON" else "MONARCH", filled = false)
     if (status.initiative && !status.out) tag(if (compact) "INI" else "INITIATIVE", filled = false)
@@ -490,12 +552,13 @@ private fun CounterRow(
     showAdd: Boolean,
 ) {
     val canAdd = !compact && player.subCounters.size < Limits.MAX_SUB_COUNTERS
-    if (player.subCounters.isEmpty() && !canAdd && status.commanderDamage == null) return
-    if (player.subCounters.isEmpty() && status.commanderDamage == null && !showAdd) return
+    val shown = player.shownCounters
+    if (shown.isEmpty() && !canAdd && status.commanderDamage == null) return
+    if (shown.isEmpty() && status.commanderDamage == null && !showAdd) return
     if (compact) {
         val chips: List<@Composable (Modifier) -> Unit> = buildList {
             status.commanderDamage?.let { d -> add { m: Modifier -> CommanderChip(d, p, compact = true, callbacks.onOpenCommander, m) } }
-            player.subCounters.forEach { counter -> add { m: Modifier -> SubCounterChip(counter, p, compact = true, callbacks, m) } }
+            shown.forEach { counter -> add { m: Modifier -> SubCounterChip(counter, p, compact = true, callbacks, m) } }
         }
         Column(Modifier.fillMaxWidth().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             chips.chunked(2).forEach { row ->
@@ -513,7 +576,7 @@ private fun CounterRow(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         status.commanderDamage?.let { CommanderChip(it, p, compact = false, callbacks.onOpenCommander) }
-        player.subCounters.forEach { counter -> SubCounterChip(counter, p, compact = false, callbacks) }
+        shown.forEach { counter -> SubCounterChip(counter, p, compact = false, callbacks) }
         if (canAdd && showAdd) AddCounterChip(p, callbacks.onEdit)
     }
 }
@@ -521,33 +584,68 @@ private fun CounterRow(
 /** One row of small "PSN 0" chips, for seats too short for full counters; a tap opens the keypad. */
 @Composable
 private fun MiniCounterStrip(player: Player, p: SeatPalette, status: SeatStatus, callbacks: SeatCallbacks) {
-    if (player.subCounters.isEmpty() && status.commanderDamage == null) return
+    if (player.shownCounters.isEmpty() && status.commanderDamage == null) return
+    // One row that never hides a counter: in a narrow (e.g. slanted) seat the chips share the
+    // width and their labels shorten, but every value stays visible.
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
         status.commanderDamage?.let { MiniChip("CMDR", it, p, callbacks.onOpenCommander) }
-        player.subCounters.forEach { counter ->
+        player.shownCounters.forEach { counter ->
             MiniChip(counter.shortLabel(), counter.value, p) { callbacks.onOpenKeypad(CounterTarget.Sub(counter.id)) }
         }
     }
 }
 
 @Composable
-private fun MiniChip(label: String, value: Int, p: SeatPalette, onClick: () -> Unit) {
+private fun RowScope.MiniChip(label: String, value: Int, p: SeatPalette, onClick: () -> Unit) {
     Row(
-        Modifier.height(28.dp).clip(RoundedCornerShape(5.dp)).background(p.chipFill)
+        Modifier.weight(1f, fill = false).height(28.dp).clip(RoundedCornerShape(5.dp)).background(p.chipFill)
             .border(1.dp, p.outline, RoundedCornerShape(5.dp))
             .clickable(onClickLabel = label, onClick = onClick).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = ChronoTheme.type.label.copy(fontSize = 9.sp, letterSpacing = 0.5.sp), color = p.muted, maxLines = 1)
+        Text(
+            label, style = ChronoTheme.type.label.copy(fontSize = 9.sp, letterSpacing = 0.5.sp), color = p.muted,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, modifier = Modifier.weight(1f, fill = false),
+        )
         Spacer(Modifier.width(4.dp))
         Text("$value", style = ChronoTheme.type.counter.copy(fontSize = 13.sp), color = p.text, maxLines = 1)
     }
 }
 
 /** Short counter label for narrow chips: CMDR, PSN, or the first four letters. */
+/**
+ * How a screen reader hears a seat: "Mara, 40, their turn, dealer. Commander 7, Poison 2", with
+ * add, subtract, enter a value and edit as actions, so the score changes without finding the halves.
+ */
+private fun SemanticsPropertyReceiver.seatSemantics(player: Player, status: SeatStatus, callbacks: SeatCallbacks) {
+    val flags = listOfNotNull(
+        "their turn".takeIf { status.active },
+        "deals this round".takeIf { status.dealer },
+        "winner".takeIf { status.winner },
+        "out".takeIf { status.out },
+        status.timeLabel?.let { "time $it" },
+    )
+    val counters = player.shownCounters.map { "${it.name} ${it.value}" } +
+        listOfNotNull(status.commanderDamage?.let { "commander damage $it" })
+    contentDescription = buildString {
+        append(player.name).append(", ").append(formatScore(player.primaryScore))
+        flags.forEach { append(", ").append(it) }
+        if (counters.isNotEmpty()) append(". ").append(counters.joinToString(", "))
+    }
+    val step = player.scoreStep
+    customActions = buildList {
+        if (!status.out) {
+            add(CustomAccessibilityAction("Add $step") { callbacks.onAdjust(CounterTarget.Primary, step); true })
+            add(CustomAccessibilityAction("Subtract $step") { callbacks.onAdjust(CounterTarget.Primary, -step); true })
+            add(CustomAccessibilityAction("Enter a value") { callbacks.onOpenKeypad(CounterTarget.Primary); true })
+        }
+        add(CustomAccessibilityAction("Edit ${player.name}") { callbacks.onEdit(); true })
+    }
+}
+
 internal fun SubCounter.shortLabel(): String = when (name.trim().lowercase()) {
     "commander", "commander damage" -> "CMDR"
     "poison" -> "PSN"
@@ -600,14 +698,32 @@ internal fun AutoSizeText(text: String, color: Color, modifier: Modifier, tableK
     }
 }
 
+/** The − / + mark on a seat half; [label] ("−5") replaces the icon when the step isn't 1. */
 @Composable
-private fun EdgeIcon(icon: ImageVector, tint: Color, compact: Boolean, wide: Boolean, modifier: Modifier, tight: Boolean = false) {
+private fun EdgeIcon(
+    icon: ImageVector,
+    tint: Color,
+    compact: Boolean,
+    wide: Boolean,
+    modifier: Modifier,
+    tight: Boolean = false,
+    label: String? = null,
+) {
     val size = when {
         compact -> 20.dp
         wide -> 32.dp
         else -> 24.dp
     }
-    Icon(icon, null, modifier.padding(horizontal = if (tight) 2.dp else if (compact) 8.dp else 16.dp).size(size), tint = tint)
+    val placed = modifier.padding(horizontal = if (tight) 2.dp else if (compact) 8.dp else 16.dp)
+    if (label == null) {
+        Icon(icon, null, placed.size(size), tint = tint)
+    } else {
+        val fontSize = with(LocalDensity.current) { (size * 0.8f).toSp() }
+        Text(
+            label, placed, color = tint, maxLines = 1, softWrap = false,
+            style = ChronoTheme.type.counter.copy(fontSize = fontSize, lineHeight = fontSize, fontWeight = FontWeight.SemiBold),
+        )
+    }
 }
 
 @Composable
@@ -625,31 +741,33 @@ private fun SubCounterChip(counter: SubCounter, p: SeatPalette, compact: Boolean
     val side = if (compact) 30.dp else 36.dp
     val target = CounterTarget.Sub(counter.id)
     val tint = p.text.copy(alpha = 0.08f)
+    val step = counter.step
+    val by = if (step > 1) " by $step" else ""
     Row(
         modifier.height(MinTouch + 4.dp).clip(ChronoShapes.control).background(p.chipFill)
             .border(1.dp, p.outline, ChronoShapes.control),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.width(side).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(target, -it) },
+            Modifier.width(side).fillMaxHeight().repeatingPress(tint, "Decrease ${counter.name}$by") { callbacks.onAdjust(target, -it * step) },
             contentAlignment = Alignment.Center,
-        ) { Icon(ChronoIcons.Minus, "Decrease ${counter.name}", Modifier.size(16.dp), tint = p.muted) }
+        ) { Icon(ChronoIcons.Minus, null, Modifier.size(16.dp), tint = p.muted) }
         Column(
             Modifier.then(if (compact) Modifier.weight(1f) else Modifier.widthIn(min = 36.dp, max = 96.dp))
-                .clickable { callbacks.onOpenKeypad(target) }.padding(horizontal = 2.dp),
+                .clickable(onClickLabel = "Enter ${counter.name}") { callbacks.onOpenKeypad(target) }.padding(horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                if (compact) counter.shortLabel() else counter.name.uppercase(),
+                (if (compact) counter.shortLabel() else counter.name.uppercase()) + if (step > 1) " ±$step" else "",
                 style = ChronoTheme.type.label.copy(fontSize = 9.sp, letterSpacing = 0.5.sp),
                 color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(counter.value.toString(), style = ChronoTheme.type.counter.copy(fontSize = 17.sp, lineHeight = 18.sp), color = p.text)
         }
         Box(
-            Modifier.width(side).fillMaxHeight().repeatingPress(tint) { callbacks.onAdjust(target, it) },
+            Modifier.width(side).fillMaxHeight().repeatingPress(tint, "Increase ${counter.name}$by") { callbacks.onAdjust(target, it * step) },
             contentAlignment = Alignment.Center,
-        ) { Icon(ChronoIcons.Plus, "Increase ${counter.name}", Modifier.size(16.dp), tint = p.muted) }
+        ) { Icon(ChronoIcons.Plus, null, Modifier.size(16.dp), tint = p.muted) }
     }
 }
 
