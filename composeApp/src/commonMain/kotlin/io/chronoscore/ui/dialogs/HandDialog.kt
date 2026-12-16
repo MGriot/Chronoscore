@@ -56,7 +56,7 @@ fun HandDialog(
     onDismiss: () -> Unit,
 ) {
     val seats = players.sortedBy { it.seatIndex }
-    DialogFrame(stringResource(Res.string.hand_title, calc.title, round), onDismiss, maxWidth = 460.dp) {
+    DialogFrame(stringResource(Res.string.hand_title, calc.title, round), onDismiss, maxWidth = 460.dp, closeOnOutsideTap = false) {
         val points: List<Int>? = when (calc) {
             HandCalc.SCOPA -> scopaInputs(seats)
             HandCalc.BURRACO -> burracoInputs(seats)
