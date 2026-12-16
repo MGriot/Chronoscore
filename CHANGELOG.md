@@ -6,6 +6,8 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-16
+
 ### Added
 
 - **Redo** after Undo, from the hub or the match log; in darts it throws the undone dart again.
@@ -119,7 +121,8 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 
 - First release: 1–8 seats on one screen, tap to count, counters, keypad, dice and coin, match log with undo, saved matches.
 
-[Unreleased]: https://github.com/MGriot/Chronoscore/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/MGriot/Chronoscore/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/MGriot/Chronoscore/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/MGriot/Chronoscore/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/MGriot/Chronoscore/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/MGriot/Chronoscore/compare/v1.3.2...v1.4.0

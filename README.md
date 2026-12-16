@@ -21,11 +21,13 @@ Get the latest build from [**Releases**](https://github.com/MGriot/Chronoscore/r
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| Android 7.0+ | `Chronoscore-1.4.2.apk` | Signed release build. Allow installs from your browser or file manager, then open the file. |
-| Windows x64 | `Chronoscore-1.4.2.exe` | Installer with its own Java runtime, so you don't need Java. Adds Chronoscore to the Start menu. |
-| Windows x64 (portable) | `Chronoscore-windows-x64-1.4.2.jar` | Needs Java 17+. Run it with `java -jar Chronoscore-windows-x64-1.4.2.jar`. |
+| Android 7.0+ | `Chronoscore-1.5.0.apk` | Signed release build. Allow installs from your browser or file manager, then open the file. Updating keeps all your matches. |
+| Windows x64 | `Chronoscore-1.5.0.exe` | Installer with its own Java runtime, so you don't need Java. Adds Chronoscore to the Start menu. |
+| Windows x64 (portable) | `Chronoscore-windows-x64-1.5.0.jar` | Needs Java 17+. Run it with `java -jar Chronoscore-windows-x64-1.5.0.jar`. |
+| Linux x64 (Debian, Ubuntu) | `chronoscore_1.5.0-1_amd64.deb` | Install it with `sudo apt install ./chronoscore_1.5.0-1_amd64.deb`. |
+| Linux x64 (portable) | `Chronoscore-linux-x64-1.5.0.jar` | Needs Java 17+. |
 
-To get a Linux build, build it from source (see below).
+For other Linux packages, build from source (see below).
 
 ## Features
 
@@ -98,8 +100,18 @@ New in 1.4:
 - **Winner and loser marks:** mark a seat **Winner** or **Loser** by hand from its editor, or mark single members of a team. A marked member shows ✓ or ✗, and Stats count that result for them.
 - **Result rules:** in Match options and New game, add rules like *0 points = loser* or *score ≥ 10 = winner*. A Loser is out and a Winner ends the match. Rules are saved with presets and backups.
 
-Since 1.4.2 (not yet released):
+In 1.4.2:
 
+- **Cricket keypad** has only the numbers that score (15–20, bull, Miss), so every mark row stays in view. X01 keys and recent visits fit the screen without cut-off rows.
+- **Slanted seats** shrink a long name to fit instead of cutting it, and every counter value stays visible.
+- **Better contrast:** deeper Colored seats and seat tags, and visible borders in the Light theme.
+- **One result picker** in the seat editor: *Auto / Winner / Out*.
+
+New in 1.5:
+
+- **Party tables:** *Menu → Invite players* shows a QR code. Guests scan it and the table opens in their phone's browser, with nothing to install: they watch every seat live, or take a seat and keep its score, counters and turn. It works on the same Wi-Fi or the host's hotspot, or over Bluetooth from an Android host. See the [user guide](docs/USER_GUIDE.md#party-tables).
+- **Icon names:** every icon button shows its name on long-press or mouse hover.
+- **Forms keep what you typed:** New game, Edit all seats and the hand calculators no longer close on a stray tap beside them.
 - **Redo** after Undo, from the hub or the match log; in darts it throws the undone dart again.
 - **Correct any log entry:** tap it in the match log to change or delete it. Later entries on that counter move with it.
 - **Tap step per counter:** count the score or a counter in fives, tens or any step up to 1000, shown on the seat as **−5 / +5**.
@@ -117,13 +129,6 @@ Since 1.4.2 (not yet released):
 - **English and Italian:** the app follows the system language; on Android 13+ it can also be set per app.
 - **Screen readers:** every seat reads as one line (name, score, turn, counters) with Add, Subtract, Enter a value and Edit as TalkBack actions; darts keys say their ring; headings, switches and choices carry their roles.
 - **Hide a counter** from the table without losing its value, and give a seat a **pattern** (stripes, dots, grid, waves).
-
-In 1.4.2:
-
-- **Cricket keypad** has only the numbers that score (15–20, bull, Miss), so every mark row stays in view. X01 keys and recent visits fit the screen without cut-off rows.
-- **Slanted seats** shrink a long name to fit instead of cutting it, and every counter value stays visible.
-- **Better contrast:** deeper Colored seats and seat tags, and visible borders in the Light theme.
-- **One result picker** in the seat editor: *Auto / Winner / Out*.
 
 <p align="center">
   <img src="docs/images/dialog-start.png" width="260" alt="Home: continue, quick start, custom game or saved matches">
