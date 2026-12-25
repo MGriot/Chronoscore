@@ -10,10 +10,20 @@
 </p>
 
 <p align="center">
+  <b>English</b> · <a href="README.it.md">Italiano</a>
+</p>
+
+<p align="center">
   <img src="docs/images/phone-neutral.png" width="260" alt="Four-player Commander table, Neutral seat style">
   <img src="docs/images/phone-colored.png" width="260" alt="Four-player table, Colored seat style">
-  <img src="docs/images/phone-winner.png" width="260" alt="A decided match with Rematch and New game">
+  <img src="docs/images/phone-winner.png" width="260" alt="A decided match with Rematch, End and New game">
 </p>
+
+## Documentation
+
+- **[Illustrated guide](https://mgriot.github.io/Chronoscore/guide/)**: everything the app does, with screenshots. The same page is in the repository as [`docs/guide/index.html`](docs/guide/index.html): download it and open it in a browser.
+- **[User guide in Markdown](docs/USER_GUIDE.md)**, to read here on GitHub.
+- **[Changelog](CHANGELOG.md)**, **[Contributing](CONTRIBUTING.md)** and **[How party tables work](docs/multi-device.md)**.
 
 ## Download
 
@@ -31,109 +41,57 @@ For other Linux packages, build from source (see below).
 
 ## Features
 
-- **1–8 seats on one screen.** Seats in the top half face the far side of the table, and each seat can be rotated 180°.
-- **Counting by touch:**
-  - Tap the left half of a seat for −1 or the right half for +1.
-  - Hold to repeat. After about a second it speeds up to steps of ±5.
-  - Each seat's score and counters can count in steps of 5, 10 or any value up to 1000.
-  - A running delta shows next to the name until you pause.
-- **Keypad** to set a value or add/subtract an amount, on one seat or on all seats.
-- **Up to 4 counters per seat**, such as Poison, Commander, Energy, VP, Fouls or Tax, plus custom ones.
-- **Edit all seats:** change a score or counter across the table in one step. One undo reverts the whole change.
-- **Table utilities:** d4–d20, custom dX up to d1000, several dice per roll, a coin flip, a first-player picker and a turn-order shuffle.
-- **Match log:** changes grouped by round, with undo and redo. Tap an entry to correct or delete it.
-- **Saved matches:** every match keeps its own history, grouped by game (for example Catan or Commander), and any match can be continued.
-- **Neutral or Colored seat style**, plus System, Dark or Light theme.
+Everything beyond plain counting is optional and set per match. With every option off, Chronoscore is a fast counter.
 
-New in 1.1. Each of these is optional and set per match:
+### The table
 
-- **Turn tracker:** an active seat with Previous / Next buttons. After the last seat the round advances.
-- **Timers:** a match clock, seat timers (chess-clock style) and an optional turn limit, with pause and resume.
-- **Win rules:** first to a target score (highest or lowest wins), elimination, or (1.3) out at or above a score. Dimmed seats are out, a banner names the winner, and Undo revives.
-- **Presets:** Commander, Magic 1v1, Hearts, Race to 10, Catan, Carcassonne, Uno, Rummy 500, Skyjo, Chess clock and Board game timer, plus your own.
-- **Round sheet:** a scorepad of points per round with totals.
-- **Magic: The Gathering extras:** per-opponent commander damage, Monarch, Initiative and Day/Night.
-- **Players & stats:** saved players and their wins, win rate, averages and time on turns.
-- **Backups:** export and import everything as a JSON file, or a match as CSV, through the system file picker.
-- **Party table:** Invite players shows a QR code; guests on the same Wi-Fi (or the host's hotspot) open the table in their phone's browser, no app needed, and watch or keep their own seat's score. An Android host can use Bluetooth instead, for guests with Chrome, Edge or Samsung Internet. See [docs/multi-device.md](docs/multi-device.md).
-- **Private:**
-  - No ads, accounts or tracking, and no server anywhere.
-  - The Android app holds the `INTERNET` and Bluetooth permissions only for the party table: nothing listens or advertises unless you host, and then only devices on your network or in Bluetooth range can reach it. Cloud backup is off.
-  - Data lives only in a local SQLite database.
+- **1–8 seats on one screen.** Seats in the top half face the far side of the table, and each seat turns in 30° steps to face its player.
+- **Counting by touch:** tap the left half of a seat for −1 or the right half for +1, and hold to repeat. After about a second it speeds up to ±5. The tap step can be any value up to 1000.
+- **Keypad** that takes equations such as `12+5×3`, or `+5` to change the current value.
+- **Up to 4 counters per seat:** Poison, Commander, Energy, VP and more, or your own.
+- **Edit all seats** in one step, with one undo for the whole change.
+- **Table utilities:** d4–d20, a custom dX up to d1000, a coin flip, a first-player picker and a random turn order.
 
-New in 1.2:
+### Turns, time and winning
 
-- **Timer mode:** a chess clock for 1–8 seats. Each seat counts down its own bank, with an optional Fischer increment or delay. A seat that runs out is either out or plays on in overtime. Tap your tile to end your turn.
-- **Seats turn in 30° steps**, so a seat can face a player at any side or corner of the table.
-- **Game name on the table:** name the current match from the menu. It shows on the hub and in the match log, with a confirmation. Starting a new game asks for a second tap and keeps the old match in Saved matches.
-- **Delete a game** (1.2.1): remove every match filed under a game from Saved matches.
-- **Start screen** (1.2.2): when the app opens, choose to continue the last match, start a new game or pick one from Saved matches.
+- **Turn tracker** with rounds, and a dealer badge that passes each round.
+- **Timers:** a match clock, seat timers and a turn limit, or a **chess clock** for 1–8 seats with an increment or delay.
+- **Win rules:** first to a target, out below or above a score, a round limit, and rules such as *0 points = loser*.
+- **Ending a match** (after 1.5.0): **End** shows a recap with the winner, every round and the totals. **Rematch** starts again in one tap, and matches played in a row count as a series with an overall score.
 
-New in 1.3:
+### Games with their own scoring
 
-- **Teams:** a seat can be a team (Scopone, Burraco in pairs, bocce teams). Members share the seat's score, and stats count the result for each of them. Choose *Teams of 2* or *3* in New game, or turn any seat into a team from its editor.
-- **Darts**, entered one dart at a time on a board keypad (Single / Double / Treble, 1–20, bull, miss):
-  - **X01** (301, 501, 701) with double-out, optional double-in, busts and checkout hints;
-  - **Cricket** with marks on 15–20 and the bull;
-  - **Around the Clock** and **Shanghai**, including the Shanghai knockout.
-  The turn passes after three darts, and Undo takes back one dart, bust or win included.
-- **Hand calculators** for the round sheet: tap a round to score a hand of **Scopa / Scopone** (cards, denari, settebello, primiera, scope), **Burraco** (burrachi, closing, pozzetto, cards on the table and in hand), **Briscola** (61 of 120), **bocce** (points for the closest side) or **Scala 40** (penalties, 100 for not opening).
-- **Out at or above** a score, for penalty games like Scala 40 (out at 101).
-- **New presets:** Bocce · Raffa (12), Pétanque (13), Briscola, Scopa (11), Scopone, Scala 40, Burraco (2005), Darts 501 and 301, Cricket, Around the Clock and Shanghai.
-- **Faster from launch to the table:**
-  - **Home** has *Quick start* tiles: the game on the table and your recent games or presets start in **one tap**, with the same players. Long-press a tile to change the setup first.
-  - **New game** is a two-step setup, *Game* then *Players*, where you name and colour each seat before the match starts. **Start** stays in view and needs one tap.
-  - A decided match offers **Rematch** and **New game** right in the result bar.
-  - The **Menu** fits one phone screen. **Appearance** has its own screen, and *Reset scores* sits apart at the bottom.
-- **Easier to read at the table:**
-  - The score always keeps at least half its seat. Counters that don't fit shrink to small chips, and every seat shows its score at the same size.
-  - On phones, names get the whole seat header (tags and timers move to a line below).
-  - A tilted seat still fills its space: the whole cell counts − and + along the player's own left and right, and ✎ / ⟲ sit in the corners the tilt leaves free.
-  - The turn bar shows a white **Start** button while paused, and a sun or moon for Day/Night.
-  - The round sheet marks the leader and shows progress toward the target.
-  - Darts has bigger keys, the last three visits, a separate Undo key, and cricket marks lined up under each player.
-  - Presets are grouped by category, and selected options carry a check mark.
+- **Darts:** X01, Cricket, Around the Clock and Shanghai, one dart at a time, with legs, sets, checkout hints and averages.
+- **Set sports:** tennis, padel, table tennis, badminton, volleyball and beach volleyball, point by point.
+- **Ten-pin bowling**, frame by frame.
+- **Round sheet:** a scorepad with hand calculators for Scopa, Scopone, Briscola, Burraco, Scala 40 and bocce.
+- **Score sheets by category:** Yahtzee, 7 Wonders or your own.
+- **Magic: The Gathering extras:** commander damage, Monarch, Initiative and Day/Night.
+- **Teams**, and more than 30 **presets** to start from, plus your own.
 
-New in 1.4:
+### Playing together
 
-- **Calculator keypad:** type a whole equation with **+ − × ÷** and **( )** (for example `12+5×3`), see the result and *old → new* preview as you type, then Apply. Start with **+** or **−** to change the current value (`+5`) instead of setting it. **Edit all seats** uses the same keys; the old Set / Add / Sub switch is gone.
-- **Winner and loser marks:** mark a seat **Winner** or **Loser** by hand from its editor, or mark single members of a team. A marked member shows ✓ or ✗, and Stats count that result for them.
-- **Result rules:** in Match options and New game, add rules like *0 points = loser* or *score ≥ 10 = winner*. A Loser is out and a Winner ends the match. Rules are saved with presets and backups.
+- **Party tables:** *Menu → Invite players* shows a QR code. Guests scan it and the table opens in their phone's browser, with nothing to install. They watch, or keep their own seat's score. It works over Wi-Fi, the host's hotspot, or Bluetooth from an Android host. See [how it is built](docs/multi-device.md).
+- **Share the result** as a picture or as text.
 
-In 1.4.2:
+### History and stats
 
-- **Cricket keypad** has only the numbers that score (15–20, bull, Miss), so every mark row stays in view. X01 keys and recent visits fit the screen without cut-off rows.
-- **Slanted seats** shrink a long name to fit instead of cutting it, and every counter value stays visible.
-- **Better contrast:** deeper Colored seats and seat tags, and visible borders in the Light theme.
-- **One result picker** in the seat editor: *Auto / Winner / Out*.
+- **Match log:** a **Recap** tab with every round, the totals and a chart (after 1.5.0), and a **Changes** tab where any entry can be corrected or deleted. Undo and redo work throughout.
+- **Saved matches**, grouped by game. Any match can be continued.
+- **Players & stats:** wins, averages, head to head and records.
+- **Backups** as a JSON file, and CSV export of a match.
 
-New in 1.5:
+### Private and accessible
 
-- **Party tables:** *Menu → Invite players* shows a QR code. Guests scan it and the table opens in their phone's browser, with nothing to install: they watch every seat live, or take a seat and keep its score, counters and turn. It works on the same Wi-Fi or the host's hotspot, or over Bluetooth from an Android host. See the [user guide](docs/USER_GUIDE.md#party-tables).
-- **Icon names:** every icon button shows its name on long-press or mouse hover.
-- **Forms keep what you typed:** New game, Edit all seats and the hand calculators no longer close on a stray tap beside them.
-- **Redo** after Undo, from the hub or the match log; in darts it throws the undone dart again.
-- **Correct any log entry:** tap it in the match log to change or delete it. Later entries on that counter move with it.
-- **Tap step per counter:** count the score or a counter in fives, tens or any step up to 1000, shown on the seat as **−5 / +5**.
-- **Round limit:** end a match after a set number of rounds, highest or lowest score wins; it combines with a target.
-- **Screen on only while playing:** menus, setup and a finished match let the screen sleep, and the desktop app now keeps the display awake too. It can be turned off in Appearance.
-- **Commander preset** counts commander casts (*Casts*) for the tax.
-- **Pass the deal:** a *DEALER* badge moves one seat each round; with the turn tracker each round opens with the seat after the dealer. On by default for the card presets.
-- **Share the result** as a picture or as text from the result bar or the menu (the share sheet on Android; the clipboard and a PNG file on desktop).
-- **Vibrate on taps:** a short tick for each score change, dart and turn (Appearance).
-- **Darts legs and sets:** play first to 1–7 legs, optionally in sets; each leg opens with the next seat. Cards show legs won and the 3-dart average, and the match log adds a table of averages, best visit, 100+ and 180 visits, checkout rate and best leg.
-- **Score by round chart** in the match log, with every seat's score at any round a tap away.
-- **Head to head and records** in Players & stats: tap two players to compare them; records show the best score, widest win, longest win streak and longest match.
-- **Set sports and bowling:** tennis and padel (deuce or golden point, tie-breaks, match tie-break), table tennis, badminton, volleyball and beach volleyball point by point with the serve shown; ten-pin bowling frame by frame with strikes, spares and the last frame's fill balls.
-- **Score sheets by category:** Yahtzee (with the upper bonus and fixed boxes), 7 Wonders, or a sheet of your own with any categories and lowest-wins.
-- **English and Italian:** the app follows the system language; on Android 13+ it can also be set per app.
-- **Screen readers:** every seat reads as one line (name, score, turn, counters) with Add, Subtract, Enter a value and Edit as TalkBack actions; darts keys say their ring; headings, switches and choices carry their roles.
-- **Hide a counter** from the table without losing its value, and give a seat a **pattern** (stripes, dots, grid, waves).
+- **No ads, accounts, tracking or server.** Matches live in a local database, and cloud backup is off. The Android app's `INTERNET` and Bluetooth permissions serve only the party table: nothing listens or advertises unless you host.
+- **English and Italian,** following the system language.
+- **Screen readers:** each seat reads as one line, with TalkBack actions to add, subtract or enter a value.
+- **System, Dark or Light theme,** Neutral or Colored seats, and seat patterns.
 
 <p align="center">
   <img src="docs/images/dialog-start.png" width="260" alt="Home: continue, quick start, custom game or saved matches">
   <img src="docs/images/dialog-new-game.png" width="260" alt="New game, step 1: game and presets">
-  <img src="docs/images/dialog-new-game-players.png" width="260" alt="New game, step 2: players">
+  <img src="docs/images/dialog-recap.png" width="260" alt="Recap after two rematches">
 </p>
 
 <p align="center">
@@ -147,8 +105,6 @@ New in 1.5:
   <img src="docs/images/guest-pick.png" width="220" alt="A guest picks a seat in the browser">
   <img src="docs/images/guest-seat.png" width="220" alt="A guest's own seat on their phone">
 </p>
-
-See the **[illustrated HTML guide](docs/guide/index.html)** (open it in a browser) or the **[User guide](docs/USER_GUIDE.md)** for a walkthrough with screenshots.
 
 <p align="center">
   <img src="docs/images/desktop-colored.png" width="800" alt="Desktop, Colored seat style">
@@ -194,10 +150,11 @@ Everything lives in `composeApp/src/commonMain/kotlin/io/chronoscore/`:
 
 | Path | Contents |
 | --- | --- |
-| `model/` | Immutable data models |
-| `engine/` | The pure reducer (`GameEngine.reduce`): coalescing, batch undo, bulk edits |
+| `model/` | Immutable data models and the built-in presets |
+| `engine/` | The rules: the pure reducer (`GameEngine.reduce`), results and rematch series |
 | `random/` | Dice, coin and seat randomizers |
 | `data/` | The SQLDelight repository (migrations in `sqldelight/…/*.sqm`), JSON backups and CSV export |
+| `party/` | The party table: room, messages and the link to guests |
 | `viewmodel/` | The `StateFlow` ViewModel: autosave, library, settings |
 | `ui/` | The board, dialogs, and the design system (`ui/theme`) |
 
@@ -205,6 +162,7 @@ Other folders:
 
 | Path | Contents |
 | --- | --- |
+| `docs/guide/` | The HTML guide, in English (`index.html`) and Italian (`it.html`) |
 | `docs/ui-kit/` | The Chronoscore UI Kit the interface follows |
 | `tools/` | Icon and documentation image generators |
 

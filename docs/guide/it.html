@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guida di Chronoscore</title>
+<meta name="description" content="Come si usa Chronoscore 1.5, il segnapunti offline per giochi da tavolo e di carte.">
+<link rel="icon" href="../images/icon.png">
+<link rel="stylesheet" href="guide.css">
+<link rel="alternate" hreflang="en" href="index.html">
+<link rel="alternate" hreflang="it" href="it.html">
+</head>
+<body>
+
+<header class="topbar">
+  <img src="../images/icon.png" alt="">
+  <span class="name">Chronoscore</span>
+  <span class="ver">Guida · 1.5</span>
+  <span class="spacer"></span>
+  <a class="lang" href="index.html" lang="en" hreflang="en">English</a>
+  <button class="toc-btn" id="tocBtn" aria-expanded="false" aria-controls="toc">Indice</button>
+  <button class="theme-btn" id="themeBtn" title="Tema chiaro / scuro" aria-label="Tema chiaro / scuro">◐</button>
+</header>
+
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Indice">
+  <div class="group">Per iniziare</div>
+  <a href="#overview">Panoramica</a>
+  <a href="#install">Installazione</a>
+  <a href="#quick-start">Primi passi</a>
+  <a href="#new-game">Nuova partita</a>
+  <div class="group">Il tavolo</div>
+  <a href="#seats">Posti e disposizione</a>
+  <a href="#counting">Contare</a>
+  <a href="#hub">La barra centrale</a>
+  <a href="#keypad">Tastierino</a>
+  <a href="#counters">Contatori</a>
+  <a href="#edit-all">Modifica tutti i posti</a>
+  <a href="#editing-a-seat">Modificare un posto</a>
+  <div class="group">Opzioni della partita</div>
+  <a href="#options">Attivare le opzioni</a>
+  <a href="#turns">Turni</a>
+  <a href="#timers">Cronometro e timer dei posti</a>
+  <a href="#timer-mode">Modalità orologio</a>
+  <a href="#winning">Vittoria ed eliminazione</a>
+  <a href="#ending">Finire una partita</a>
+  <a href="#sheet">Foglio dei round</a>
+  <a href="#hand-calculators">Calcolo della mano</a>
+  <a href="#darts">Freccette</a>
+  <a href="#sports">Sport a set e bowling</a>
+  <a href="#score-sheets">Fogli segnapunti</a>
+  <a href="#teams">Squadre</a>
+  <a href="#mtg">Extra di Magic: The Gathering</a>
+  <a href="#presets">Preset</a>
+  <div class="group">Strumenti e storico</div>
+  <a href="#utilities">Strumenti da tavolo</a>
+  <a href="#log">Registro e Annulla</a>
+  <a href="#library">Partite salvate</a>
+  <a href="#share">Condividere un risultato</a>
+  <a href="#party">Tavoli condivisi</a>
+  <a href="#stats">Giocatori e statistiche</a>
+  <a href="#backup">Backup, importazione e CSV</a>
+  <div class="group">Altro</div>
+  <a href="#appearance">Aspetto</a>
+  <a href="#desktop">Desktop</a>
+  <a href="#a11y">Lettori di schermo</a>
+  <a href="#data">I tuoi dati</a>
+  <a href="#faq">Domande</a>
+</nav>
+
+<main>
+
+<section id="overview">
+  <div class="hero">
+    <img src="../images/icon.png" alt="Icona di Chronoscore">
+    <div>
+      <div class="label">Guida · versione 1.5</div>
+      <h1>Chronoscore</h1>
+    </div>
+  </div>
+  <p class="lede">Chronoscore tiene il punteggio dei giochi da tavolo e di carte su un solo schermo condiviso. Metti il dispositivo al centro del tavolo, o passalo di mano in mano. Non ci sono account, sincronizzazione o server: tutto resta sul dispositivo. Altri telefoni possono seguire la partita con un <a href="#party">tavolo condiviso</a>, e solo allora Chronoscore usa il Wi-Fi o il Bluetooth.</p>
+  <div class="pills">
+    <span class="pill">Da 1 a 8 giocatori</span>
+    <span class="pill">Android · Windows · Linux</span>
+    <span class="pill">Tutto offline</span>
+    <span class="pill">Turni e tempo</span>
+    <span class="pill">Regole di vittoria e preset</span>
+    <span class="pill">Foglio dei round</span>
+    <span class="pill new">Novità: squadre</span>
+    <span class="pill new">Novità: freccette</span>
+    <span class="pill new">Novità: calcolo della mano</span>
+    <span class="pill new">Novità: riepilogo e serie di rivincite</span>
+    <span class="pill new">Novità: tavoli condivisi</span>
+  </div>
+  <div class="note"><strong>Ogni opzione è facoltativa.</strong> Con tutte le opzioni spente, Chronoscore è un contatore semplice e veloce. Attiva solo quello che serve al tuo gioco.</div>
+</section>
+
+<section id="install">
+  <h2>Installazione</h2>
+  <p>I file sono nella <a href="https://github.com/MGriot/Chronoscore/releases/latest">pagina dell'ultima versione</a>.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Piattaforma</th><th>File</th><th>Come</th></tr>
+    <tr><td>Android 7.0+</td><td><code>Chronoscore-1.5.0.apk</code></td><td>Consenti l'installazione dal browser o dal gestore file, poi apri il file. Gli aggiornamenti conservano tutte le partite.</td></tr>
+    <tr><td>Windows 10/11 (x64)</td><td><code>Chronoscore-1.5.0.exe</code></td><td>Avvia il programma di installazione. Include il suo runtime Java, quindi non serve avere Java. Chronoscore compare nel menu Start.</td></tr>
+    <tr><td>Windows, portatile</td><td><code>Chronoscore-windows-x64-1.5.0.jar</code></td><td>Richiede Java 17+. Avvialo con <code>java -jar Chronoscore-windows-x64-1.5.0.jar</code>.</td></tr>
+    <tr><td>Linux x64 (Debian, Ubuntu)</td><td><code>chronoscore_1.5.0-1_amd64.deb</code></td><td><code>sudo apt install ./chronoscore_1.5.0-1_amd64.deb</code>. Per altre distribuzioni usa la versione portatile <code>Chronoscore-linux-x64-1.5.0.jar</code> (Java 17+), o compila con <code>./gradlew :composeApp:packageRpm</code>.</td></tr>
+  </table></div>
+  <p>Quando aggiorni, i dati si adattano da soli al primo avvio. Non si perde nulla.</p>
+</section>
+
+<section id="quick-start">
+  <h2>Primi passi</h2>
+  <ol class="steps">
+    <li>Apri Chronoscore. La <strong>Home</strong> propone <strong>Continua</strong> (l'ultima partita), i riquadri di <strong>Avvio rapido</strong>, <strong>Partita personalizzata…</strong> e <strong>Partite salvate</strong>. Al primo avvio, Continua apre un tavolo da 4 giocatori a 20 punti.</li>
+    <li>Tocca un riquadro di <strong>Avvio rapido</strong>, come <em>Comandante</em> o <em>Catan di nuovo</em>. Il gioco parte con un tocco, con i giocatori già al tavolo. Tieni premuto un riquadro per cambiare prima le impostazioni.</li>
+    <li>Per tutto il resto tocca <strong>Partita personalizzata…</strong>: scegli gioco e opzioni, dai un nome ai giocatori e tocca <strong>Inizia la nuova partita</strong>. Vedi <a href="#new-game">Nuova partita</a>.</li>
+    <li>Tocca la <strong>metà sinistra</strong> di un posto per togliere e la <strong>metà destra</strong> per aggiungere. Tieni premuto per contare più in fretta.</li>
+    <li>Hai sbagliato? Tocca <strong>Annulla</strong> nella barra centrale. Ogni partita si salva da sola mentre giochi. Quando è decisa, <strong>Rivincita</strong> la fa ripartire con un tocco e <strong>Fine</strong> mostra il <a href="#ending">riepilogo</a>.</li>
+  </ol>
+  <div class="figs">
+    <figure class="dialog"><img src="../images/it/dialog-start.png" alt="Home"><figcaption>Home: continua l'ultima partita, avvia con un tocco un gioco recente o un preset, prepara una partita personalizzata o apri le Partite salvate.</figcaption></figure>
+  </div>
+</section>
+
+<section id="new-game">
+  <h2>Nuova partita</h2>
+  <p>Si apre da <em>Home → Partita personalizzata…</em>, da <em>Menu → Nuova partita</em> o da <em>Nuova partita</em> nella barra del risultato. Ha due passi, che si cambiano in alto:</p>
+  <ol class="steps">
+    <li><strong>Gioco:</strong> un <a href="#presets">preset</a>, o le tue impostazioni: un nome del gioco facoltativo (quelli già usati compaiono come suggerimenti), il <strong>punteggio di partenza</strong> (20, 30, 40 o <em>Altro</em>) e le <strong>Opzioni</strong> della nuova partita.</li>
+    <li><strong>Giocatori:</strong> quanti giocatori, o quante squadre (<em>Uno per posto</em>, <em>Squadre da 2</em>, <em>Squadre da 3</em>), e una riga per posto con <strong>nome</strong> e <strong>colore</strong>. Tocca il pallino per passare al colore successivo. Le righe partono dai giocatori già al tavolo.</li>
+  </ol>
+  <p><strong>Inizia la nuova partita</strong> resta in fondo a entrambi i passi e basta un tocco. Sotto, <strong>Salva come nuovo preset</strong> conserva le impostazioni per la prossima volta.</p>
+  <div class="figs">
+    <figure class="dialog"><img src="../images/it/dialog-new-game.png" alt="Nuova partita, passo 1"><figcaption>Passo 1: preset per categoria, nome del gioco, punteggio di partenza e opzioni.</figcaption></figure>
+    <figure class="dialog"><img src="../images/it/dialog-new-game-players.png" alt="Nuova partita, passo 2"><figcaption>Passo 2: giocatori o squadre, con nome e colore per ogni posto.</figcaption></figure>
+  </div>
+  <div class="note tip">Una nuova partita non cancella mai nulla: quella che lasci resta nelle <a href="#library">Partite salvate</a>, quindi non c'è niente da confermare.</div>
+</section>
+
+<section id="seats">
+  <h2>Posti e disposizione</h2>
+  <div class="figs">
+    <figure class="phone"><img src="../images/it/phone-neutral.png" alt="Quattro posti, stile Neutro"><figcaption>Quattro posti, stile Neutro</figcaption></figure>
+    <figure class="phone"><img src="../images/it/phone-8-players.png" alt="Otto posti su un telefono"><figcaption>Otto posti su un telefono</figcaption></figure>
+  </div>
+  <p>Ogni giocatore ha un <strong>posto</strong>: una scheda con nome, punteggio ed eventuali contatori. La griglia si adatta al numero di giocatori (da 1 a 8) e all'orientamento dello schermo.</p>
+  <ul>
+    <li><strong>I posti della metà superiore sono girati di 180°</strong>, verso chi siede dall'altra parte.</li>
+    <li>Per girare un posto a mano tocca il pulsante <kbd>⟲</kbd>. Ogni tocco lo gira di <strong>30°</strong>, così può guardare anche chi siede a un angolo o di lato. In <em>Modifica posto</em> ci sono anche <strong>−30° / +30°</strong> e <strong>Gira di 180°</strong>. Un posto inclinato occupa comunque tutto il suo spazio: nome e punteggio guardano il giocatore, le due metà contano − e + dal suo punto di vista, e <kbd>✎</kbd> e <kbd>⟲</kbd> si spostano nei due angoli liberi. Funziona anche sul telefono.</li>
+    <li>Pulsanti in testa al posto: <kbd>#</kbd> tastierino, <kbd>⟲</kbd> rotazione e <kbd>✎</kbd> modifica. Sui posti stretti del telefono si vede solo ✎; il resto è nell'editor del posto.</li>
+    <li>Sui posti stretti il nome occupa tutta la testata. Le etichette come <span class="tag">1°</span>, <span class="tag rose">TURNO</span> o <span class="tag outline">FUORI</span> e il timer del posto vanno in una riga sotto.</li>
+    <li><strong>Il punteggio tiene sempre almeno metà del posto.</strong> I contatori che non ci stanno diventano piccole etichette (per esempio <em>VEL 0</em>) che aprono il tastierino. Tutti i posti mostrano il punteggio alla stessa grandezza.</li>
+  </ul>
+</section>
+
+<section id="counting">
+  <h2>Contare</h2>
+  <ul>
+    <li><strong>Tocca</strong> la metà sinistra per −1 o la destra per +1.</li>
+    <li><strong>Tieni premuto</strong> per ripetere. Dopo circa un secondo si passa a ±5.</li>
+    <li>Un posto può contare a passi più grandi, come 5 a Burraco o 10 a Uno (<kbd>✎</kbd> → <em>Passo del tocco</em>). Le sue metà mostrano allora <strong>−5 / +5</strong>, e le etichette dei contatori il loro passo (<em>PV ±2</em>).</li>
+    <li>Mentre conti, la <strong>variazione in corso</strong> (per esempio <strong>−7</strong>) compare accanto al nome. Quando ti fermi diventa una sola voce del registro, quindi un solo Annulla la toglie tutta.</li>
+  </ul>
+</section>
+
+<section id="hub">
+  <h2>La barra centrale</h2>
+  <p>La barra tra le due metà del tavolo contiene i comandi comuni. Con i turni o un orologio attivi, subito sopra compare la <a href="#turns">barra del turno</a>. Quando la partita è decisa, la sostituisce la <a href="#ending">barra del risultato</a>. Sugli schermi larghi il nome del gioco sta come titolo sopra la barra.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Pulsante</th><th>Azione</th></tr>
+    <tr><td>↶ Annulla</td><td>Annulla l'ultima modifica, o l'ultimo gruppo. È attenuato quando il registro è vuoto.</td></tr>
+    <tr><td>↷ Ripeti</td><td>Compare dopo un Annulla e rimette la modifica tolta. Una nuova modifica lo cancella.</td></tr>
+    <tr><td>⚄ Dadi</td><td>Apre gli <a href="#utilities">strumenti da tavolo</a>.</td></tr>
+    <tr><td>▦ Modifica tutti i posti</td><td>Cambia il punteggio o un contatore su più posti insieme.</td></tr>
+    <tr><td>☰ Registro</td><td>Apre il <a href="#log">registro della partita</a>, diviso per round.</td></tr>
+    <tr><td>⚌ Menu</td><td>Questa partita (nome del gioco, opzioni, contatori, aggiunta di posti), Nuova partita, Partite salvate, Giocatori e statistiche, Aspetto e, in fondo, Azzera i punteggi.</td></tr>
+  </table></div>
+</section>
+
+<section id="keypad">
+  <h2>Tastierino</h2>
+  <div class="split">
+    <div>
+      <p>Si apre con <kbd>#</kbd> su un posto, o toccando il valore di un contatore.</p>
+      <ul>
+        <li>Un'espressione <strong>imposta</strong> il valore; se comincia con <kbd>+</kbd> o <kbd>−</kbd> <strong>cambia</strong> quello attuale (<em>+5</em>, <em>−3×2</em>). L'anteprima mostra <em>vecchio → nuovo</em>, per esempio <em>40 → 33</em>.</li>
+        <li><strong>Scrivi un'espressione</strong> con <kbd>+</kbd> <kbd>−</kbd> <kbd>×</kbd> <kbd>÷</kbd> e <kbd>( )</kbd>, per esempio <em>12+5×3</em>. Il risultato compare mentre scrivi; <kbd>=</kbd> riduce l'espressione al risultato, <kbd>C</kbd> la cancella e <kbd>⌫</kbd> toglie l'ultimo tasto. <strong>Applica</strong> conferma, e Annulla torna indietro.</li>
+        <li><strong>Solo <em>nome</em> / Tutti i posti</strong> decide se la modifica vale per questo posto o per tutti.</li>
+      </ul>
+      <p>Il tastierino aperto da un posto capovolto è girato verso quel giocatore.</p>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-keypad.png" alt="Tastierino"></figure>
+  </div>
+</section>
+
+<section id="counters">
+  <h2>Contatori</h2>
+  <div class="split">
+    <div>
+      <p>Ogni posto tiene fino a <strong>4 contatori</strong>: Veleno, Comandante, Lanci, Energia, PV, Falli, Tassa, o uno con il nome che vuoi.</p>
+      <ul>
+        <li>Su un posto: <em>✎ → Contatori</em>, o su desktop <strong>+ CONTATORE</strong>, che compare quando il puntatore è su un posto.</li>
+        <li>Su tutto il tavolo: <em>Menu → Contatori su tutti i posti</em>. Attivare un contatore lo aggiunge a ogni posto partendo da 0. Un interruttore a metà indica che è solo su alcuni posti. I posti che hanno già 4 contatori vengono saltati ed elencati.</li>
+        <li>I contatori funzionano come il punteggio: tocca − o +, tieni premuto per ripetere, o tocca il valore per il tastierino.</li>
+        <li>Per nascondere un contatore dal tavolo senza perderlo, tocca l'<strong>occhio</strong> accanto al suo nome in <em>✎ → Contatori</em>. Conserva il valore e conta ancora per le regole; tocca di nuovo l'occhio per mostrarlo.</li>
+      </ul>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-counters-all.png" alt="Contatori su tutti i posti"></figure>
+  </div>
+</section>
+
+<section id="edit-all">
+  <h2>Modifica tutti i posti</h2>
+  <div class="split">
+    <div>
+      <ol class="steps">
+        <li>Scegli i posti, o <strong>Tutti</strong>.</li>
+        <li>Scegli cosa cambiare: il <strong>Punteggio</strong> o un contatore.</li>
+        <li>Scrivi un'espressione. Se è semplice imposta il risultato su ogni posto; se comincia con <kbd>+</kbd> o <kbd>−</kbd> cambia il valore di ciascuno.</li>
+      </ol>
+      <p>Ogni posto mostra <em>vecchio → nuovo</em>; quelli che non cambiano sono attenuati. <strong>Applica</strong> scrive una voce di registro per posto, e un solo <strong>Annulla</strong> le toglie tutte.</p>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-edit-all.png" alt="Modifica tutti i posti"></figure>
+  </div>
+</section>
+
+<section id="editing-a-seat">
+  <h2>Modificare un posto</h2>
+  <div class="split">
+    <div>
+      <p>Tocca il nome di un posto o <kbd>✎</kbd>. Le azioni sono divise in <strong>Posto</strong> e <strong>In questa partita</strong>. Da qui puoi:</p>
+      <ul>
+        <li>Rinominare il posto, impostarne il punteggio o girarlo (a passi di 30°, o di 180°).</li>
+        <li><strong>Orologio −1 min / +1 min</strong> (modalità orologio): correggere un orologio, dare un vantaggio o far rientrare un posto uscito per errore.</li>
+        <li><strong>Dai il turno</strong> lo rende il posto attivo (con i turni attivi).</li>
+        <li><strong>Auto / Vincitore / Fuori</strong>: il risultato del posto. Auto segue le regole, Vincitore chiude la partita, Fuori vale come resa; scegli Auto per farlo rientrare.</li>
+        <li><strong>Monarca</strong> (con una corona) e <strong>Iniziativa</strong> (con gli extra di Magic).</li>
+        <li><strong>Giocatore salvato</strong>: salva questo posto come giocatore, o scegline uno già salvato. Il posto ne prende nome e colore, e i risultati contano per le sue <a href="#stats">statistiche</a>.</li>
+        <li>Scegliere un colore e un <strong>motivo</strong> (<em>Nessuno, Righe, Pois, Griglia, Onde</em>, disegnato leggero sul posto), gestire i contatori (l'occhio ne nasconde uno dal tavolo) o rimuovere il posto (tocca due volte per confermare).</li>
+        <li><strong>Distribuisci in questo round</strong> (con <a href="#turns">Passa il mazzo</a> attivo) rende questo posto il mazziere.</li>
+        <li><strong>Passo del tocco</strong>: quanto aggiunge o toglie un tocco, per il punteggio e per ogni contatore (da 1 a 10, poi 15, 20, 25, 50, 100 e fino a 1000). <em>Usa questi passi su ogni posto</em> li copia a tutto il tavolo, e restano nella partita successiva dello stesso gioco.</li>
+      </ul>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-editor.png" alt="Modifica posto"></figure>
+  </div>
+</section>
+
+<section id="options">
+  <h2>Attivare le opzioni</h2>
+  <div class="split">
+    <div>
+      <p>Le opzioni appartengono a una sola partita. Si impostano in due punti:</p>
+      <ul>
+        <li><strong>Per la partita sul tavolo:</strong> <em>Menu → Opzioni della partita</em>. Valgono subito, anche a partita iniziata.</li>
+        <li><strong>Per una nuova partita:</strong> <em>Opzioni</em> in <a href="#new-game">Nuova partita</a> (è la stessa schermata), oppure un <a href="#presets">preset</a> che le imposta per te.</li>
+      </ul>
+      <p>Nel menu, la riga <em>Opzioni della partita</em> dice quante sono attive, per esempio <em>Opzioni della partita · 3 attive</em>.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Opzione</th><th>Cosa fa</th></tr>
+        <tr><td>Turni</td><td>Un posto attivo, con i pulsanti Precedente e Successivo.</td></tr>
+        <tr><td>Passa il mazzo</td><td>Un segnalino del mazziere che avanza a ogni round.</td></tr>
+        <tr><td>Cronometro della partita</td><td>Il tempo totale, con pausa e ripresa.</td></tr>
+        <tr><td>Timer dei posti</td><td>Il tempo che ogni posto passa nei suoi turni (richiede i turni).</td></tr>
+        <tr><td>Limite di turno</td><td>Un conto alla rovescia per turno: 30 s, 1, 2 o 5 min (richiede i turni).</td></tr>
+        <tr><td>Modalità orologio</td><td>Un orologio da scacchi per ogni posto.</td></tr>
+        <tr><td>Gioco di freccette</td><td>Nessuno, X01, Cricket, Around the Clock o Shanghai.</td></tr>
+        <tr><td>Sport</td><td>Sport a set punto per punto, o bowling.</td></tr>
+        <tr><td>Foglio segnapunti</td><td>Yahtzee, 7 Wonders o un foglio tuo.</td></tr>
+        <tr><td>Vittoria</td><td>Nessuna, Obiettivo, Fuori in basso o Fuori in alto, con limite di round e regole di risultato.</td></tr>
+        <tr><td>Extra di gioco</td><td>Extra di Magic: danni da comandante, Monarca, Iniziativa, Giorno/Notte.</td></tr>
+        <tr><td>Disposizione</td><td>Foglio dei round (un blocco segnapunti al posto delle schede), con il calcolo della mano facoltativo.</td></tr>
+      </table></div>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-options.png" alt="Opzioni della partita"></figure>
+  </div>
+</section>
+
+<section id="turns">
+  <h2>Turni</h2>
+  <figure><img src="../images/it/desktop-commander.png" alt="Partita di Commander con la barra del turno, i timer dei posti e i danni da comandante" style="width:100%;max-width:820px"><figcaption>La barra del turno tra le due metà: Precedente, il posto attivo con round e tempo del turno, Giorno/Notte, il cronometro con la pausa, Successivo.</figcaption></figure>
+  <p>Con i turni attivi, un posto alla volta è <strong>attivo</strong>. Ha un bordo colorato e l'etichetta <span class="tag rose">TURNO</span>, e sopra la barra centrale compare la <strong>barra del turno</strong>.</p>
+  <ul>
+    <li><strong>›</strong> passa il turno al posto successivo. Dopo l'ultimo posto il <strong>round avanza</strong> da solo.</li>
+    <li><strong>‹</strong> lo riporta indietro. Prima del primo posto si torna al round precedente (mai sotto il round 1). Serve se qualcuno ha passato troppo presto. Nelle freccette è spento: Annulla restituisce il turno insieme all'ultima freccetta.</li>
+    <li>I posti <strong>fuori</strong> vengono saltati. Chi si ritira nel proprio turno lo passa al successivo.</li>
+    <li>Per saltare a un posto qualsiasi, apri il suo editor e tocca <strong>Dai il turno</strong>.</li>
+  </ul>
+  <p><strong>Passa il mazzo</strong> (<em>Opzioni della partita → Turni e tempo</em>) aggiunge il segnalino <span class="tag outline">MAZZIERE</span>, che avanza di un posto a ogni round. Con i turni attivi ogni round comincia dal posto dopo il mazziere, così cambia anche chi inizia. <em>Modifica posto → Distribuisci in questo round</em> sposta il mazzo. È attivo in partenza nei preset di carte, spento per bocce e freccette.</p>
+  <p>Le modifiche al punteggio vengono registrate nel round mostrato nella barra del turno, così il <a href="#log">registro</a> le raggruppa bene.</p>
+</section>
+
+<section id="timers">
+  <h2>Cronometro e timer dei posti</h2>
+  <div class="cards">
+    <div class="card"><h4>Cronometro della partita</h4><p>Il tempo totale, nella barra del turno accanto alla pausa.</p></div>
+    <div class="card"><h4>Timer dei posti</h4><p>Ogni posto mostra il tempo passato nei suoi turni, in avanti: non scade nulla. Scorre solo quello del posto attivo.</p></div>
+    <div class="card"><h4>Limite di turno</h4><p>Un conto alla rovescia per ogni turno. Oltre il limite il tempo diventa rosso e va in negativo.</p></div>
+  </div>
+  <ul>
+    <li><strong>⏸</strong> nella barra del turno ferma tutto. In pausa compare un pulsante bianco <strong>▶ Avvia</strong>.</li>
+    <li>L'orologio <strong>si ferma da solo</strong> quando lasci l'app su Android, o chiudi la finestra su desktop: il tempo non scorre se nessuno gioca. Tocca <strong>Avvia</strong> per riprendere.</li>
+    <li>Quando il turno passa, il tempo si somma al timer di chi ha giocato e il tempo del turno riparte da zero.</li>
+    <li>Il tempo resta salvato con la partita, e le <a href="#stats">statistiche</a> mostrano quanto ciascuno ha passato nei suoi turni.</li>
+  </ul>
+  <div class="note tip">I timer dei posti contano <em>in avanti</em>. Per un vero orologio da scacchi, che va all'indietro, vedi <a href="#timer-mode">Modalità orologio</a>.</div>
+</section>
+
+<section id="timer-mode">
+  <h2>Modalità orologio</h2>
+  <div class="split">
+    <div>
+      <p>Un orologio da scacchi da 1 a 8 posti, per i giochi in cui ognuno ha un tempo fisso per pensare: scacchi, Go, o giochi da tavolo con turni lunghi. Attiva <em>Opzioni della partita → Modalità orologio</em> e ogni posto diventa un grande orologio che consuma la propria riserva di tempo.</p>
+      <ul>
+        <li><strong>Tempo per posto:</strong> 1, 3, 5, 10, 15, 30 o 60 minuti.</li>
+        <li><strong>Incremento</strong> (Fischer): il posto guadagna 2, 5, 10 o 30 s dopo ogni turno finito in tempo.</li>
+        <li><strong>Ritardo:</strong> i primi secondi di ogni turno sono gratis; solo il tempo oltre il ritardo consuma la riserva.</li>
+        <li><strong>Il posto è fuori</strong> quando il tempo finisce: viene attenuato con <em>TEMPO SCADUTO</em> e saltato, e vince l'ultimo rimasto. Oppure scegli <strong>Tempo supplementare</strong>: l'orologio continua sotto zero in rosso e nessuno esce.</li>
+      </ul>
+      <p>L'incremento si vede sotto ogni orologio (per esempio <em>+5s</em>); il ritardo è uguale per tutti e compare una volta sola nella barra del turno.</p>
+      <p>L'orologio parte in pausa. Tocca il posto attivo (<em>TOCCA PER INIZIARE</em>) o <strong>Avvia</strong> nella barra del turno. Da lì, <strong>toccare il proprio posto finisce il turno</strong>, come premere un orologio da scacchi. Gli altri posti ignorano i tocchi, quindi non si passa il turno per sbaglio. Il posto diventa rosso negli ultimi 10 secondi, e ⏸ nella barra del turno ferma tutti.</p>
+    </div>
+    <figure class="phone"><img src="../images/it/phone-timer.png" alt="Modalità orologio con otto posti"><figcaption>Timer da tavolo, otto posti</figcaption></figure>
+  </div>
+  <div class="note tip"><strong>Preset:</strong> <em>Orologio da scacchi</em> è per 2 giocatori a 10 min +5 s, fuori a tempo scaduto. <em>Timer da tavolo</em> è per 4 giocatori a 20 min con 10 s di ritardo e tempo supplementare.</div>
+</section>
+
+<section id="winning">
+  <h2>Vittoria ed eliminazione</h2>
+  <div class="figs">
+    <figure class="phone"><img src="../images/it/phone-winner.png" alt="Barra del risultato su un telefono"><figcaption>Ultimo rimasto: i posti attenuati sono fuori, e la barra del risultato dà il vincitore con Rivincita, Fine e Nuova partita.</figcaption></figure>
+  </div>
+  <p>Scegli una regola in <em>Opzioni della partita → Vittoria</em>:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Regola</th><th>Come funziona</th><th>Adatta a</th></tr>
+    <tr><td><strong>Nessuna</strong></td><td>Nessun risultato automatico. Puoi comunque mettere <em>Fuori</em> un posto dal suo editor; quando ne resta uno solo, vince.</td><td>La maggior parte dei giochi</td></tr>
+    <tr><td><strong>Obiettivo</strong></td><td>La partita finisce quando un posto raggiunge l'obiettivo (salendo o scendendo, secondo il punteggio di partenza). Poi decide <em>Vince il più alto</em> o <em>Vince il più basso</em>.</td><td>Corsa a 10 PV; Hearts (a 100, vince il più basso)</td></tr>
+    <tr><td><strong>Fuori in basso</strong> (eliminazione)</td><td>Un posto alla soglia o sotto (0 se non la cambi) è <span class="tag outline">FUORI</span>. Vince l'ultimo rimasto.</td><td>Giochi a punti vita, Magic</td></tr>
+    <tr><td><strong>Fuori in alto</strong></td><td>Per i punti di penalità: un posto alla soglia o sopra (101 se non la cambi) è <span class="tag outline">FUORI</span>. Vince l'ultimo rimasto.</td><td>Scala 40</td></tr>
+  </table></div>
+  <p>Il <strong>Limite di round</strong> si combina con ogni regola: la partita finisce dopo quel numero di round e vince il miglior punteggio rimasto (il più alto, o il più basso con <em>Vince il più basso</em>). Se c'è anche un obiettivo, vale quello che arriva prima. La barra del turno mostra <em>Round 3 / 10</em>, e il foglio dei round intitola la colonna <em>SU 10</em>.</p>
+  <ul>
+    <li>I posti fuori sono <strong>attenuati</strong> e perdono − / +, ma si possono ancora modificare: tieni premuto o tocca ✎ per correggere un errore.</li>
+    <li>Il vincitore ha un bordo e l'etichetta <span class="tag">VINCITORE</span>, e la <strong>barra del risultato</strong> sostituisce quella del turno. In caso di parità sono elencati tutti; se non resta nessuno è un pareggio.</li>
+    <li>Il risultato si ricava dai punteggi: <strong>Annulla fa rientrare un posto eliminato</strong>, e correggere un punteggio può riaprire una partita finita.</li>
+  </ul>
+  <h3>Regole di risultato e segni a mano</h3>
+  <ul>
+    <li>Le <strong>regole di risultato</strong> (in <em>Opzioni della partita</em> e in <em>Nuova partita</em>) trasformano un punteggio in un risultato: <em>se il punteggio di un posto è = / ≤ / ≥ / &lt; / &gt; un valore → Vincitore o Perdente</em>. Per <em>0 punti = perdente</em> basta un tocco. Un Perdente è fuori; un Vincitore chiude la partita. Le regole si salvano con i preset.</li>
+    <li><strong>Modifica posto → Auto / Vincitore / Fuori</strong> segna un posto a mano e prevale sulle regole; <em>Auto</em> restituisce loro la decisione.</li>
+    <li>Nelle squadre ogni membro ha anche <strong>Posto / Vincitore / Perdente</strong>. Un membro segnato ha ✓ o ✗ accanto al nome, e le statistiche contano quel risultato per lui invece di quello della squadra. I segni messi a mano non rientrano in Annulla.</li>
+  </ul>
+</section>
+
+<section id="ending">
+  <h2>Finire una partita</h2>
+  <div class="note"><strong>Più recente della 1.5.0.</strong> Fine, il riepilogo e le serie di rivincite arrivano con la prossima versione. La 1.5.0 propone solo Rivincita e Nuova partita.</div>
+  <div class="split">
+    <div>
+      <p>Quando una partita è decisa, la <strong>barra del risultato</strong> prende il posto di quella del turno e propone:</p>
+      <ul>
+        <li><strong>Fine</strong> mostra il riepilogo: chi ha vinto, ogni round con i totali e il totale generale dopo le rivincite. <strong>Torna alla Home</strong> lascia la partita; <strong>×</strong> riporta al tavolo, dove puoi ancora annullare.</li>
+        <li><strong>Rivincita</strong> fa ripartire con un tocco lo stesso gioco, con gli stessi giocatori e le stesse opzioni.</li>
+        <li><strong>Nuova partita</strong> (<strong>+</strong> sul telefono) apre le <a href="#new-game">impostazioni</a>.</li>
+        <li>Il pulsante di <strong>condivisione</strong> invia il <a href="#share">risultato</a> come immagine o testo.</li>
+      </ul>
+      <p>In Home la partita risulta poi <em>Partita finita</em>, con <strong>Rivedi il risultato</strong> al posto di Continua.</p>
+      <h3>Le rivincite contano come una serie</h3>
+      <p>Le partite giocate di fila con <strong>Rivincita</strong> si sommano. Il riepilogo elenca le vittorie di ciascuno in <strong>Totale generale</strong> e una riga per partita; tocca una partita per vederne i round. I punti si sommano solo nei giochi che partono da 0, non per punti vita, freccette o sport a set.</p>
+      <p>Una nuova partita, o lo stesso gioco avviato dalla Home, comincia una nuova serie.</p>
+      <div class="note tip"><strong>Nessuna regola di vittoria?</strong> La barra del risultato ha bisogno di un risultato. Apri <em>Modifica posto</em> e segna un posto <em>Vincitore</em>, oppure metti gli altri <em>Fuori</em>.</div>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-recap.png" alt="Riepilogo di tre partite"><figcaption>Il riepilogo dopo due rivincite.</figcaption></figure>
+  </div>
+</section>
+
+<section id="sheet">
+  <h2>Foglio dei round</h2>
+  <div class="split">
+    <div>
+      <p>Per i giochi che si contano alla fine di ogni round (Hearts, Ramino e simili) attiva <em>Foglio dei round</em>. Al posto delle schede c'è un blocco segnapunti:</p>
+      <ul>
+        <li>Una colonna per posto e una riga per round. Il <strong>TOTALE</strong> segue l'ultimo round, e resta in fondo quando i round riempiono lo schermo.</li>
+        <li>Chi è in testa ha una linea del suo colore sotto il totale. Con un obiettivo, ogni totale lo mostra (<em>/ 100</em>) con una sottile barra di avanzamento.</li>
+        <li>Tocca una casella per inserire i punti di quel posto nel round. Un'espressione sostituisce i punti; se comincia con <kbd>+</kbd> o <kbd>−</kbd> si aggiunge. I round precedenti si correggono allo stesso modo.</li>
+        <li><strong>Round successivo →</strong> aggiunge una riga. Con i turni attivi basta passare il turno dopo l'ultimo posto.</li>
+        <li>Tocca un nome in alto per modificare quel posto.</li>
+      </ul>
+      <p>Ogni inserimento è una normale voce del registro nel suo round, quindi Annulla, registro, regole di vittoria ed esportazione CSV funzionano come sempre.</p>
+    </div>
+    <figure class="phone"><img src="../images/it/phone-sheet.png" alt="Foglio dei round per Hearts"></figure>
+  </div>
+</section>
+
+<section id="hand-calculators">
+  <h2>Calcolo della mano</h2>
+  <div class="split">
+    <div>
+      <p>Per i giochi di carte e le bocce scegli un <em>Calcolo della mano</em> in <em>Opzioni della partita → Disposizione</em> (con il Foglio dei round attivo), o parti da uno dei <a href="#presets">preset</a>. Toccando un round si apre allora il calcolo dell'intera mano al posto del tastierino:</p>
+      <ul>
+        <li>Inserisci cosa è successo nella mano; i punti di ogni posto compaiono in fondo prima di toccare <strong>Applica</strong>.</li>
+        <li>Applicando il round in corso il foglio passa al successivo. Un solo <strong>Annulla</strong> toglie tutta la mano.</li>
+        <li><strong>Scrivi i punti</strong> torna al tastierino per quella casella. <strong>Come si contano i punti</strong> mostra i valori delle carte.</li>
+      </ul>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-hand-scopa.png" alt="Calcolo della mano di Scopa"></figure>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Gioco</th><th>Cosa inserisci</th><th>Punti</th></tr>
+    <tr><td><strong>Scopa</strong> / Scopone</td><td>Carte, denari e scope per parte; chi ha preso il settebello e la primiera</td><td>1 ciascuno per più carte, più denari (in parità nessuno), settebello e primiera; +1 per ogni scopa</td></tr>
+    <tr><td><strong>Burraco</strong></td><td>Burrachi puliti e sporchi, carte sul tavolo e in mano, pozzetto preso, chi ha chiuso</td><td>+200 / +100 per burraco, +100 per la chiusura, −100 senza pozzetto, più il tavolo, meno la mano</td></tr>
+    <tr><td><strong>Briscola</strong></td><td>I punti delle carte di una parte (l'altra ha il resto dei 120)</td><td>Con 61 si vince la mano (1 punto); 60–60 è pareggio</td></tr>
+    <tr><td><strong>Bocce</strong></td><td>La parte più vicina al pallino, e quante sue bocce battono la migliore avversaria</td><td>Segna solo quella parte</td></tr>
+    <tr><td><strong>Scala 40</strong></td><td>Chi ha chiuso; per gli altri, se hanno aperto e le carte in mano</td><td>0 per chi chiude, 100 per chi non ha aperto, altrimenti le carte in mano</td></tr>
+  </table></div>
+  <div class="note tip">I valori delle carte sono in ogni calcolo. Burraco: jolly 30, pinella 20, asso 15, dall'8 al re 10, dal 3 al 7 cinque. Scala 40: asso 11, figure 10, numeri al loro valore, jolly 25. Primiera: 7 = 21, 6 = 18, asso = 16, 5 = 15, 4 = 14, 3 = 13, 2 = 12, figure 10.</div>
+</section>
+
+<section id="darts">
+  <h2>Freccette</h2>
+  <div class="split">
+    <div>
+      <p>Scegli un gioco in <em>Opzioni della partita → Gioco di freccette</em>, o un <a href="#presets">preset</a>. In alto ci sono i punteggi, poi la <strong>visita</strong> in corso (tre freccette e il loro totale) e le ultime tre visite, e in basso il tastierino.</p>
+      <ul>
+        <li>Scegli <strong>Singolo / Doppio / Triplo</strong>, poi il numero. Dopo ogni freccetta si torna a Singolo. <strong>25</strong> è il centro esterno; con Doppio è il centro (50). A Cricket il tastierino ha solo 15–20, centro e Mancato, perché gli altri numeri non segnano.</li>
+        <li>Dopo tre freccette, uno sballo o una vittoria il turno passa da solo. <strong>›</strong> nella barra del turno chiude prima la visita; le freccette non tirate contano come mancate.</li>
+        <li>Il tasto contornato <strong>↶</strong>, separato da Mancato, toglie una freccetta, e con lei uno sballo o una vittoria.</li>
+        <li>A Cricket i segni stanno in colonna sotto ogni giocatore. Se finiscono sotto il tastierino, una sfumatura in basso avvisa che si può scorrere.</li>
+      </ul>
+    </div>
+    <figure class="phone"><img src="../images/it/phone-darts.png" alt="Freccette 501"></figure>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Gioco</th><th>Regole</th></tr>
+    <tr><td><strong>X01</strong> (301, 501, 701)</td><td>Si scende esattamente a 0. Con <em>Chiusura in doppio</em> l'ultima freccetta deve essere un doppio (o il centro); sotto 0, o a 1, è sballato e la visita non conta. Con <em>Apertura in doppio</em> si comincia a contare da un doppio. Il posto attivo mostra una chiusura possibile, come <em>T20 T20 Bull</em> per 170.</td></tr>
+    <tr><td><strong>Cricket</strong></td><td>Tre segni chiudono un numero da 15 a 20 o il centro (un triplo basta), mostrati come / X Ⓧ. I segni in più valgono il numero finché un avversario lo ha aperto. Vince chi chiude tutto senza essere sotto nei punti.</td></tr>
+    <tr><td><strong>Around the Clock</strong></td><td>Colpisci da 1 a 20 in ordine, poi il centro. Ogni settore vale un colpo. Vince chi arriva prima al centro.</td></tr>
+    <tr><td><strong>Shanghai</strong></td><td>Nel round n si mira a n; doppi e tripli moltiplicano. Singolo, doppio e triplo di n nella stessa visita vincono subito; altrimenti vince il punteggio più alto dopo 7 (o 20) round.</td></tr>
+  </table></div>
+  <p><strong>Leg e set</strong> (X01 e Cricket): <em>Leg per vincere</em> stabilisce quanti leg servono, e <em>Set</em> li raggruppa in set. Ogni leg riparte da capo e lo apre il posto successivo. I posti mostrano i <span class="tag outline">LEG</span> vinti e, nell'X01, la media su 3 freccette.</p>
+  <p>Il <a href="#log">registro</a> aggiunge una tabella delle freccette: media su 3 freccette (punti per visita fuori dall'X01), visita migliore, visite da 100+ e da 180, percentuale di chiusura con la chiusura in doppio, leg vinti, freccette tirate e leg migliore.</p>
+  <div class="note warn">Cambiare il gioco di freccette o il suo punteggio di partenza a metà partita azzera i punteggi. Leg e set conservano le freccette già tirate.</div>
+</section>
+
+<section id="sports">
+  <h2>Sport a set e bowling</h2>
+  <p>Scegli <em>Opzioni della partita → Sport</em>, o un <a href="#presets">preset</a> del gruppo <em>Sport</em>.</p>
+  <ul>
+    <li><strong>Tennis, padel, ping pong, badminton, pallavolo, beach volley:</strong> due parti (squadre per i doppi). Tocca la parte che ha vinto il punto. Il tabellone mostra ogni set, i game del set in corso (tennis e padel) e i set vinti; <em>BATTE</em> indica chi serve. Prima del primo punto tocca <em>BATTUTA</em> per scegliere chi batte per primo.</li>
+    <li>Tennis e padel: parità e vantaggi o <strong>punto d'oro</strong>, tie-break a 7 sul 6-6 e, se vuoi, un <strong>tie-break decisivo</strong> a 10 al posto dell'ultimo set. Ping pong: game a 11, due battute a testa, una dal 10-10. Badminton: game a 21, al massimo 30. Pallavolo: set a 25 (21 sulla sabbia), quello decisivo a 15.</li>
+    <li><strong>Bowling:</strong> inserisci ogni tiro sul tastierino dei birilli. La riga di ogni giocatore mostra i segni del frame (X, /, -) e il totale, appena strike e spare hanno i loro tiri bonus. Si gioca un frame a testa; l'ultimo ha i suoi tiri extra.</li>
+  </ul>
+  <div class="note">Punto d'oro, tie-break decisivo e <em>Al meglio di</em> si possono cambiare a metà partita: i punti vengono ricontati. Scegliere un altro sport ricomincia da capo.</div>
+</section>
+
+<section id="score-sheets">
+  <h2>Fogli segnapunti</h2>
+  <ul>
+    <li><em>Opzioni della partita → Foglio segnapunti</em>: <strong>Yahtzee</strong>, <strong>7 Wonders</strong> o un <strong>Nuovo foglio tutto tuo</strong>. Ogni categoria è una riga, ogni posto una colonna.</li>
+    <li>Tocca una casella per segnarla. I valori fissi (full, scale, sezione superiore) sono pulsanti; le altre caselle aprono il tastierino. Tocca una casella piena per cambiarla o cancellarla.</li>
+    <li>Yahtzee aggiunge il bonus di 35 punti a 63 nella sezione superiore. La partita finisce quando tutte le caselle sono piene; si possono ancora correggere.</li>
+    <li>Nel tuo foglio puoi scegliere il nome, rinominare, aggiungere o togliere categorie, e attivare <em>Vince il totale più basso</em> per giochi come il golf. Salva la partita come <a href="#presets">preset</a> per tenerlo.</li>
+  </ul>
+</section>
+
+<section id="teams">
+  <h2>Squadre</h2>
+  <div class="split">
+    <div>
+      <p>Un posto può essere una squadra, i cui membri condividono il punteggio: per lo Scopone, il Burraco a coppie o le bocce a squadre.</p>
+      <ul>
+        <li>Scegli <strong>Squadre da 2</strong> (o da 3) nel passo 2 di <a href="#new-game">Nuova partita</a>, o tocca <em>Modifica posto → Fai di questo posto una squadra</em>.</li>
+        <li>Aggiungi i membri per nome o dai giocatori salvati, e toglili nello stesso punto. Se li togli tutti torna un posto singolo.</li>
+        <li>I nomi dei membri stanno sotto il nome della squadra, sul tavolo e sul foglio dei round.</li>
+        <li><a href="#stats">Giocatori e statistiche</a> conta il risultato della squadra per ogni membro, e il CSV li elenca.</li>
+      </ul>
+    </div>
+    <figure class="phone"><img src="../images/it/phone-teams.png" alt="Foglio dei round di Scopone con due squadre"></figure>
+  </div>
+</section>
+
+<section id="mtg">
+  <h2>Extra di Magic: The Gathering</h2>
+  <div class="split">
+    <div>
+      <p>Attiva <em>Extra di Magic: The Gathering</em> (i preset <em>Comandante</em> e <em>Magic 1v1</em> lo fanno per te). Aggiunge:</p>
+      <h3>Danni da comandante</h3>
+      <ul>
+        <li>Ogni posto mostra un'etichetta <strong>CMD ›</strong> con il danno più alto subito da un solo comandante.</li>
+        <li>Toccala per aprire la tabella, con una riga per avversario nel colore del suo posto.</li>
+        <li>Ogni modifica toglie lo stesso valore anche <strong>dai punti vita di quel posto</strong>, e le due cose sono un solo passo di Annulla.</li>
+      </ul>
+      <h3>Monarca e Iniziativa</h3>
+      <p>Si assegnano dall'editor di un posto. Chi li ha mostra l'etichetta <span class="tag outline">MONARCA</span> o <span class="tag outline">INIZIATIVA</span>. Li può avere un solo posto alla volta.</p>
+      <h3>Giorno / Notte</h3>
+      <p>Si imposta negli <em>Strumenti da tavolo</em>. La barra del turno mostra un sole o una luna.</p>
+      <div class="note warn"><strong>Regole letali:</strong> con <em>Fuori in basso</em> attivo, un posto è fuori anche con <strong>21 danni da comandante</strong> dallo stesso comandante, o con <strong>10 segnalini Veleno</strong>.</div>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-commander.png" alt="Danni da comandante"></figure>
+  </div>
+</section>
+
+<section id="presets">
+  <h2>Preset</h2>
+  <p>Un preset è una partita già impostata: numero di giocatori, punteggio di partenza, contatori, nome del gioco e opzioni. Avviane uno con un tocco dalla <a href="#quick-start">Home</a>, o sceglilo nel passo 1 di <a href="#new-game">Nuova partita</a>, dove riempie le impostazioni e puoi ancora cambiarle. I gruppi sono <em>I tuoi preset</em>, <em>Giochi di carte</em>, <em>Giochi da tavolo</em>, <em>Freccette</em>, <em>Sport</em>, <em>Timer</em> e <em>Bocce e petanque</em>.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Preset predefinito</th><th>Impostazioni</th></tr>
+    <tr><td>Comandante</td><td>4 giocatori a 40, contatori Veleno e Lanci (quante volte è stato lanciato il comandante, per la tassa), turni, eliminazione, extra di Magic</td></tr>
+    <tr><td>Magic 1v1</td><td>2 giocatori a 20, contatore Veleno, eliminazione, extra di Magic</td></tr>
+    <tr><td>Hearts</td><td>4 giocatori a 0, foglio dei round, obiettivo 100, vince il più basso</td></tr>
+    <tr><td>Corsa a 10</td><td>4 giocatori a 0, turni, obiettivo 10</td></tr>
+    <tr><td>Catan</td><td>4 giocatori a 0, turni, obiettivo 10</td></tr>
+    <tr><td>Carcassonne</td><td>4 giocatori a 0, turni</td></tr>
+    <tr><td>Uno / Rummy 500</td><td>4 giocatori a 0, foglio dei round, obiettivo 500</td></tr>
+    <tr><td>Skyjo</td><td>4 giocatori a 0, foglio dei round, obiettivo 100, vince il più basso</td></tr>
+    <tr><td>Orologio da scacchi</td><td>2 giocatori, modalità orologio: 10 min a testa, incremento +5 s, fuori a tempo scaduto</td></tr>
+    <tr><td>Timer da tavolo</td><td>4 giocatori, modalità orologio: 20 min a testa, ritardo 10 s, tempo supplementare; cronometro della partita</td></tr>
+    <tr><td>Bocce · Raffa / Pétanque</td><td>2 parti, foglio dei round con il calcolo delle bocce, obiettivo 12 / 13</td></tr>
+    <tr><td>Briscola</td><td>2 parti, foglio dei round con il calcolo della Briscola, obiettivo 2 mani</td></tr>
+    <tr><td>Scopa / Scopone</td><td>2 giocatori / 2 squadre da 2, foglio dei round con il calcolo della Scopa, obiettivo 11</td></tr>
+    <tr><td>Scala 40</td><td>4 giocatori, foglio dei round con il calcolo della Scala 40, fuori a 101</td></tr>
+    <tr><td>Burraco</td><td>2 squadre da 2, foglio dei round con il calcolo del Burraco, obiettivo 2005</td></tr>
+    <tr><td>Freccette 501 / 301, Cricket, Around the Clock, Shanghai</td><td>2 giocatori, freccette</td></tr>
+    <tr><td>Tennis, Ping pong, Badminton, Pallavolo</td><td>2 parti, punto per punto: al meglio di 3, 5, 3 e 5</td></tr>
+    <tr><td>Padel, Beach volley</td><td>2 squadre da 2, al meglio di 3; padel con il punto d'oro</td></tr>
+    <tr><td>Bowling</td><td>2 giocatori, 10 frame</td></tr>
+    <tr><td>Yahtzee / 7 Wonders</td><td>2 / 4 giocatori, foglio segnapunti a categorie</td></tr>
+  </table></div>
+  <ul>
+    <li><strong>Salva come nuovo preset</strong> (in fondo a Nuova partita) conserva le impostazioni sullo schermo in <em>I tuoi preset</em>. Se hai scelto e cambiato un tuo preset, <strong>Aggiorna "…"</strong> salva lì le modifiche.</li>
+    <li>Scegli un tuo preset per vedere <strong>Elimina il preset</strong>. Quelli predefiniti non si possono eliminare.</li>
+    <li>I preset salvati sono compresi nei <a href="#backup">backup</a>.</li>
+  </ul>
+  <figure class="dialog"><img src="../images/it/dialog-menu.png" alt="Menu"><figcaption>Il menu sta in una schermata del telefono: questa partita, poi Nuova partita, Partite salvate, Giocatori e statistiche e Aspetto, con Azzera i punteggi separato in fondo.</figcaption></figure>
+</section>
+
+<section id="utilities">
+  <h2>Strumenti da tavolo</h2>
+  <div class="split">
+    <div>
+      <ul>
+        <li><strong>Dadi:</strong> d4, d6, d8, d10, d12 e d20, o un <strong>dX</strong> a scelta da 2 a 1000. <em>Dadi per tiro</em> ne tira fino a 6 e mostra il totale.</li>
+        <li><strong>Lancia la moneta:</strong> testa o croce.</li>
+        <li><strong>Primo giocatore:</strong> sceglie un posto a caso, che per qualche secondo ha un bordo e l'etichetta <span class="tag">PRIMO</span>.</li>
+        <li><strong>Ordine di turno:</strong> un ordine casuale di tutti i giocatori.</li>
+        <li><strong>Giorno / Notte</strong> compare qui con gli extra di Magic attivi.</li>
+        <li>Toccando un dado da d4 a d20 il tiro parte subito; <strong>Tira</strong> serve per il dX a scelta.</li>
+      </ul>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-utilities.png" alt="Strumenti da tavolo"></figure>
+  </div>
+</section>
+
+<section id="log">
+  <h2>Registro e Annulla</h2>
+  <div class="split">
+    <div>
+      <p>Ogni modifica è elencata sotto il suo round: il giocatore, cosa è cambiato (Punteggio, un contatore o i danni da comandante), la variazione (verde se sale, rossa se scende) e il valore finale.</p>
+      <ul>
+        <li><strong>Annulla</strong> toglie la voce più recente, o un intero gruppo (Modifica tutti i posti, danni da comandante). <strong>Ripeti</strong> la rimette.</li>
+        <li><strong>Tocca una voce per correggerla:</strong> scrivi la nuova variazione (<em>+5</em>, <em>−3</em> o un'espressione) e tocca Applica. Il valore si sposta della differenza, e con lui le voci successive dello stesso contatore. <em>Elimina voce</em> (tocca due volte) toglie la modifica. Nelle freccette le voci vengono dai tiri: usa Annulla.</li>
+        <li><strong>Round successivo →</strong> comincia un round a mano, utile senza i turni.</li>
+        <li>Scheda <strong>Riepilogo:</strong> ogni round con i totali e, dopo una <em>Rivincita</em>, tutte le partite giocate di fila con le vittorie complessive. Tocca una partita per vederne i round. A partita decisa il registro si apre qui; le singole modifiche sono nella scheda <strong>Modifiche</strong>.</li>
+        <li><strong>Punteggio per round</strong> (nel Riepilogo, dal round 2): una linea per posto nel suo colore. La legenda dà il punteggio di ciascuno; tocca o trascina sul grafico per leggere un round.</li>
+      </ul>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-log.png" alt="Registro della partita"></figure>
+  </div>
+</section>
+
+<section id="library">
+  <h2>Partite salvate</h2>
+  <div class="split">
+    <div>
+      <p>Ogni partita si salva da sola e resta finché non la elimini, con i suoi giocatori, contatori, opzioni, tempi e registro. Apri <em>Partite salvate</em> dalla Home o dal menu:</p>
+      <ul>
+        <li>Le partite sono <strong>raggruppate per gioco</strong>, dalla più recente.</li>
+        <li><strong>Tocca una partita</strong> per ritrovarla esattamente come l'hai lasciata.</li>
+        <li>🗑 elimina una partita. Tocca una seconda volta per confermare.</li>
+        <li><strong>⋯</strong> accanto al nome di un gioco propone di eliminare tutte le partite di quel gioco.</li>
+        <li><strong>Questa partita appartiene a</strong> (qui, o <em>Gioco di questa partita</em> nel menu) archivia la partita in corso sotto un gioco. Il nome si salva subito e compare sul tavolo e nel registro.</li>
+        <li>Una nuova partita non fa mai perdere quella in corso: resta qui.</li>
+      </ul>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-library.png" alt="Partite salvate"></figure>
+  </div>
+</section>
+
+<section id="share">
+  <h2>Condividere un risultato</h2>
+  <p>Quando una partita è decisa, la barra del risultato ha un pulsante di <strong>condivisione</strong>; <em>Menu → Condividi la classifica</em> funziona in ogni momento. Ottieni una scheda con il gioco, la data, tutti i posti in ordine (prima i vincitori, per ultimi quelli fuori), il round e la durata.</p>
+  <ul>
+    <li><strong>Android:</strong> <em>Condividi immagine</em> e <em>Condividi testo</em> aprono il pannello di condivisione, dove scegli l'app. Nient'altro esce dal telefono.</li>
+    <li><strong>Desktop:</strong> <em>Salva immagine</em> salva la scheda come PNG; <em>Copia testo</em> mette il risultato negli appunti.</li>
+  </ul>
+</section>
+
+<section id="party">
+  <h2>Tavoli condivisi</h2>
+  <div class="split">
+    <div>
+      <p>Chi è al tavolo può seguire la partita sul proprio telefono, o segnare i punti del proprio posto, senza installare nulla.</p>
+      <ol class="steps">
+        <li>Apri <em>Menu → Invita giocatori</em>. Compare un codice QR.</li>
+        <li>Gli ospiti lo inquadrano con la fotocamera e il tavolo si apre nel loro browser.</li>
+        <li>Ognuno sceglie un posto, o <strong>Guarda soltanto</strong>. Il nome scritto sul telefono dell'ospite diventa quello del posto.</li>
+      </ol>
+      <p>Chi ha un posto vede una scheda grande con − e +, i suoi contatori e <strong>Fine turno</strong> quando tocca a lui; toccando il punteggio può scrivere un valore. Sotto c'è tutto il tavolo, aggiornato in diretta. Chi guarda vede solo il tavolo.</p>
+      <ul>
+        <li>Annulla, <a href="#log">registro</a>, salvataggi e statistiche restano sul dispositivo che ospita. La modifica di un ospite si registra come un tocco sullo schermo principale.</li>
+        <li>C'è un ospite per posto, e nessuno può cambiare il posto di un altro.</li>
+        <li><strong>Chiudi il tavolo</strong> impedisce nuovi ingressi; chi è già dentro resta. La × accanto a un ospite lo toglie.</li>
+        <li><strong>Fatto</strong> continua a ospitare: la barra centrale mostra un'icona QR con il numero di ospiti. <strong>Smetti di ospitare</strong> chiude e avvisa tutti.</li>
+        <li>Freccette, sport a set, bowling e fogli segnapunti si segnano solo sul dispositivo che ospita; gli ospiti guardano.</li>
+      </ul>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-invite.png" alt="Invita giocatori"><figcaption>Il codice QR, chi è entrato e la chiusura del tavolo.</figcaption></figure>
+  </div>
+  <h3>Wi-Fi o Bluetooth</h3>
+  <p>Di norma si usa il Wi-Fi. Se chi ospita ha Android, può passare al Bluetooth in cima alla schermata di invito.</p>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Wi-Fi</th><th>Bluetooth (chi ospita ha Android)</th></tr>
+    <tr><td>Agli ospiti serve</td><td>La stessa rete Wi-Fi di chi ospita, o il suo hotspot</td><td>Chrome, Edge o Samsung Internet, su Android o su un computer</td></tr>
+    <tr><td>iPhone</td><td>Sì</td><td>No: usa il Wi-Fi</td></tr>
+    <tr><td>Portata</td><td>Tutta la rete</td><td>Circa 10 metri</td></tr>
+    <tr><td>Internet</td><td>Non serve</td><td>Solo al telefono dell'ospite, per aprire la pagina dal sito di Chronoscore; poi i punteggi passano solo via Bluetooth</td></tr>
+  </table></div>
+  <p>Con il Bluetooth gli ospiti toccano <strong>Connetti</strong> e scelgono dall'elenco il telefono di chi ospita; la schermata di invito mostra il nome da cercare. La prima volta Android chiede di consentire l'accesso ai <strong>dispositivi nelle vicinanze</strong>. Se un ospite si allontana, la sua pagina si ricollega da sola e ritrova lo stesso posto.</p>
+  <div class="figs">
+    <figure class="phone"><img src="../images/it/guest-pick.png" alt="Un ospite sceglie il posto"><figcaption>Sul telefono di un ospite: scegliere un posto o guardare soltanto.</figcaption></figure>
+    <figure class="phone"><img src="../images/it/guest-seat.png" alt="Il posto di un ospite"><figcaption>Il suo posto quando tocca a lui, e tutto il tavolo.</figcaption></figure>
+  </div>
+  <h3>Se un ospite non riesce a entrare</h3>
+  <ul>
+    <li><strong>Il Wi-Fi di hotel, uffici e scuole</strong> spesso tiene separati i dispositivi. Attiva l'hotspot di chi ospita e fai collegare lì gli ospiti, o usa il Bluetooth.</li>
+    <li><strong>Nessun Wi-Fi:</strong> la schermata di invito propone il Bluetooth.</li>
+    <li><strong>Su un computer,</strong> Windows chiede una volta se Chronoscore può accettare connessioni. Consenti.</li>
+    <li><strong>«Questo codice non vale più»:</strong> ogni volta che ospiti il codice cambia. Inquadra quello mostrato adesso.</li>
+    <li>Tieni Chronoscore aperto sul dispositivo che ospita. In secondo piano Android può metterlo in pausa, e gli ospiti aspettano che torni.</li>
+  </ul>
+  <div class="note"><strong>Privacy.</strong> Nulla passa da un server. Mentre ospiti, il tavolo (nomi dei posti, punteggi, contatori e di chi è il turno) arriva solo ai telefoni degli ospiti sulla tua rete o a portata di Bluetooth; se non ospiti, l'app non resta in ascolto. Il codice QR contiene una chiave valida solo per quella volta. La connessione non è cifrata, quindi non mettere dati privati nei nomi dei posti.</div>
+</section>
+
+<section id="stats">
+  <h2>Giocatori e statistiche</h2>
+  <div class="split">
+    <div>
+      <p>Apri <em>Menu → Giocatori e statistiche</em>. Per ogni giocatore delle partite salvate trovi partite giocate, vittorie, percentuale, punteggio medio e migliore, e tempo nei turni.</p>
+      <ul>
+        <li>Filtra per gioco con i pulsanti in alto.</li>
+        <li><strong>Le vittorie contano solo le partite con un risultato</strong>: deciso da una regola, o perché tutti gli altri sono fuori.</li>
+        <li>I posti collegati a un <strong>giocatore salvato</strong> si contano insieme anche se il nome è cambiato. Gli altri sono raggruppati per nome con l'etichetta <span class="tag outline">Non salvato</span>.</li>
+        <li><strong>Testa a testa:</strong> tocca due giocatori per vedere quante delle partite giocate insieme ha vinto ciascuno.</li>
+        <li><strong>Record:</strong> punteggio più alto (o più basso, nei giochi a penalità), vittoria più netta, serie di vittorie più lunga, partita più lunga per tempo e per round.</li>
+        <li>Puoi rimuovere un giocatore salvato dall'elenco in fondo. Le sue partite restano e si contano per nome.</li>
+      </ul>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-stats.png" alt="Giocatori e statistiche"></figure>
+  </div>
+</section>
+
+<section id="backup">
+  <h2>Backup, importazione e CSV</h2>
+  <p>Chronoscore non carica mai nulla. Su Android il backup nel cloud è disattivato, quindi <strong>disinstallare l'app cancella le partite</strong>. Il backup è un file che tieni tu. I pulsanti sono in <em>Partite salvate → Backup</em>:</p>
+  <div class="cards">
+    <div class="card"><h4><span class="bar" style="background:var(--blue)"></span>Esporta tutto</h4><p>Un file <code>.json</code> con tutte le partite, i preset e i giocatori salvati. Scegli tu dove metterlo: Download, una chiavetta USB o un'altra app.</p></div>
+    <div class="card"><h4><span class="bar" style="background:var(--green)"></span>Importa</h4><p>Scegli un file di backup. Partite, preset e giocatori vengono aggiunti; quelli già presenti con lo stesso id vengono sostituiti. La partita sul tavolo non viene mai sovrascritta.</p></div>
+    <div class="card"><h4><span class="bar" style="background:var(--amber)"></span>Questa partita come CSV</h4><p>La partita in corso per un foglio di calcolo: ogni modifica (round, ora, giocatore, contatore, variazione, risultato) e la classifica finale.</p></div>
+  </div>
+  <h3>Passare a un nuovo telefono o computer</h3>
+  <ol class="steps">
+    <li>Sul vecchio dispositivo: <em>Partite salvate → Esporta tutto</em>, e salva il file dove puoi recuperarlo.</li>
+    <li>Copia il file sul nuovo dispositivo e installa lì Chronoscore.</li>
+    <li>Sul nuovo dispositivo: <em>Partite salvate → Importa</em> e scegli il file.</li>
+  </ol>
+  <p>I backup valgono su tutte le piattaforme: uno fatto su Android si importa su Windows o Linux, e viceversa.</p>
+</section>
+
+<section id="appearance">
+  <h2>Aspetto</h2>
+  <div class="split">
+    <div>
+      <ul>
+        <li><strong>Stile dei posti:</strong> <em>Neutro</em> (schede scure con una barra colorata) o <em>Colorato</em> (ogni scheda del colore del posto).</li>
+        <li><strong>Tema:</strong> Sistema, Scuro o Chiaro.</li>
+        <li><strong>Vibra ai tocchi</strong> (attivo in partenza): una breve vibrazione a ogni punto, freccetta, cambio di turno, Annulla e Ripeti. Segue l'impostazione del telefono per la vibrazione al tocco.</li>
+        <li><strong>Tieni lo schermo acceso</strong> (attivo in partenza): lo schermo resta acceso durante la partita, e si spegne come al solito nei menu, nelle impostazioni e a partita decisa.</li>
+      </ul>
+      <p>È tutto in <em>Menu → Aspetto</em> e vale per ogni partita. La lingua, italiano o inglese, segue quella del sistema; da Android 13 si può scegliere anche solo per l'app.</p>
+    </div>
+    <figure class="dialog"><img src="../images/it/dialog-appearance.png" alt="Aspetto"></figure>
+  </div>
+  <div class="figs">
+    <figure class="phone"><img src="../images/it/phone-colored.png" alt="Stile dei posti Colorato"><figcaption>Stile dei posti Colorato</figcaption></figure>
+  </div>
+</section>
+
+<section id="desktop">
+  <h2>Desktop</h2>
+  <figure><img src="../images/it/desktop-sheet.png" alt="Foglio dei round su desktop" style="width:100%;max-width:820px"><figcaption>Il foglio dei round in una finestra desktop.</figcaption></figure>
+  <ul>
+    <li>Funziona tutto come su Android. Fai clic sulle metà per contare, e tieni premuto per ripetere.</li>
+    <li>Nelle finestre larghe i posti mostrano i pulsanti del tastierino e della rotazione, e le etichette per intero (<em>MONARCA</em>). La metà − di ogni posto è leggermente colorata, e <strong>+ CONTATORE</strong> compare quando il puntatore è su un posto.</li>
+    <li>Il foglio dei round mantiene una larghezza leggibile, al centro della finestra.</li>
+    <li>Chiudere la finestra salva la partita e ne ferma l'orologio.</li>
+    <li>Durante una partita l'app chiede a Windows o Linux di tenere acceso lo schermo (vedi <a href="#appearance">Tieni lo schermo acceso</a>).</li>
+    <li>Esportazione e importazione usano le normali finestre dei file di Windows o Linux.</li>
+  </ul>
+</section>
+
+<section id="a11y">
+  <h2>Lettori di schermo</h2>
+  <ul>
+    <li>Con TalkBack ogni posto si legge come una riga sola: nome, punteggio, turno, mazziere, vincitore o fuori, e i contatori.</li>
+    <li>Su un posto, il menu delle azioni di TalkBack ha <strong>Aggiungi</strong>, <strong>Togli</strong>, <strong>Inserisci un valore</strong> e <strong>Modifica</strong>. Anche le due metà sono pulsanti (<em>Aggiungi 1 a Mara</em>), come i − e + dei contatori.</li>
+    <li>I tasti delle freccette dicono il settore (<em>Triplo 20</em>). I titoli sono intestazioni, e gli interruttori si leggono con nome e stato.</li>
+  </ul>
+</section>
+
+<section id="data">
+  <h2>I tuoi dati</h2>
+  <p>I dati stanno solo sul tuo dispositivo, in un database SQLite locale:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Piattaforma</th><th>Dove</th></tr>
+    <tr><td>Android</td><td>Spazio privato dell'app, escluso dal backup nel cloud e dal trasferimento tra dispositivi. I permessi per internet e Bluetooth servono solo mentre ospiti un <a href="#party">tavolo condiviso</a>.</td></tr>
+    <tr><td>Windows</td><td><code>%APPDATA%\Chronoscore\chronoscore.db</code></td></tr>
+    <tr><td>Linux</td><td><code>~/.local/share/chronoscore/chronoscore.db</code> (o <code>$XDG_DATA_HOME/chronoscore/</code>)</td></tr>
+  </table></div>
+  <p>Disinstallare l'app Android ne cancella i dati: prima esporta un backup. Su desktop elimina il file per ricominciare da zero, o avvia l'app con <code>-Dchronoscore.db=&lt;percorso&gt;</code> per usare un'altra posizione.</p>
+</section>
+
+<section id="faq">
+  <h2>Domande</h2>
+  <h3>Come finisco una partita?</h3>
+  <p>Quando è decisa, tocca <strong>Fine</strong> nella barra del risultato. Vedi <a href="#ending">Finire una partita</a>.</p>
+  <h3>L'orologio non si muove.</h3>
+  <p>Si ferma da solo quando lasci l'app o chiudi la finestra. Tocca <strong>▶ Avvia</strong> nella barra del turno.</p>
+  <h3>Un posto è attenuato e segnato FUORI, ma non dovrebbe.</h3>
+  <p>Controlla la soglia della regola di vittoria in <em>Opzioni della partita</em>, o tocca <em>Annulla</em>. Se è stato messo fuori a mano, riportalo su <em>Auto</em> in <em>Modifica posto</em>.</p>
+  <h3>Non trovo la barra del turno.</h3>
+  <p>Compare solo con i turni, il cronometro della partita o Giorno/Notte (extra di Magic). Attivane uno in <em>Menu → Opzioni della partita</em>.</p>
+  <h3>Le statistiche danno 0 vittorie a tutti.</h3>
+  <p>Contano solo le partite con un risultato. Imposta una regola di vittoria, o a fine partita metti fuori gli altri posti.</p>
+  <h3>L'importazione duplica le partite?</h3>
+  <p>No. Le partite si riconoscono dall'id: importare due volte lo stesso backup le sostituisce, senza duplicarle.</p>
+  <h3>Gli amici possono vedere il punteggio sul loro telefono?</h3>
+  <p>Sì: <em>Menu → Invita giocatori</em> mostra un codice QR da inquadrare. Vedi <a href="#party">Tavoli condivisi</a>.</p>
+  <h3>Posso spegnere tutto questo?</h3>
+  <p>Sì. Ogni funzione è un'opzione della singola partita; con tutte spente, il tavolo è un semplice contatore.</p>
+</section>
+
+<footer>
+  Chronoscore 1.5 · segnapunti offline per Android, Windows e Linux · Caratteri dell'app: Inter e Inter Tight (SIL Open Font License 1.1).<br>
+  <a href="https://github.com/MGriot/Chronoscore">Codice sorgente su GitHub</a> · <a href="https://github.com/MGriot/Chronoscore/releases/latest">Download</a> · Software libero, GPL-3.0-or-later.
+</footer>
+</main>
+</div>
+
+<script src="guide.js"></script>
+</body>
+</html>

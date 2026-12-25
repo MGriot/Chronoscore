@@ -2,7 +2,7 @@
 
 Chronoscore keeps score on one shared screen. Put the device in the middle of the table, or pass it around. Everything stays on the device: there's no account, no sync and no server. Other phones can follow along on a [party table](#party-tables), and only then does Chronoscore use Wi-Fi or Bluetooth.
 
-For the full illustrated guide, open **[docs/guide/index.html](guide/index.html)** in a browser.
+For the full illustrated guide, open the **[HTML guide](https://mgriot.github.io/Chronoscore/guide/)** (also in **[Italian](https://mgriot.github.io/Chronoscore/guide/it.html)**), or `docs/guide/index.html` in a browser.
 
 Everything new in 1.1 (turns, timers, win rules, presets, round sheet, MTG extras, stats and backups) is an **optional per-match setting**. With all of it off, the table works exactly like 1.0.
 
@@ -127,7 +127,7 @@ Seats that are out are dimmed but stay editable from their editor. Results are w
 #### Result rules and marks
 
 - **Result rules** (in Match options and New game) turn a score into a result: *If a seat's score is = / ≤ / ≥ / < / > a value → Winner or Loser*. For example, **0 points = loser**. A Loser is out; a Winner ends the match. Rules are saved with presets.
-- **Edit seat → Auto / Winner / Loser** marks a whole seat by hand, and overrides the rules. **Auto** hands the call back to them.
+- **Edit seat → Auto / Winner / Out** marks a whole seat by hand, and overrides the rules. **Auto** hands the call back to them.
 - On a team seat, each member also has **Seat / Winner / Loser**. A marked member shows ✓ or ✗ next to their name, and Stats count that result for them instead of the team's. Hand-set marks are not part of Undo; set them back to Auto or Seat.
 
 When the match is decided, the **result bar** names the winner and offers:

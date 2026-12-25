@@ -10,6 +10,7 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 
 - **End** in the result bar closes a decided match: a recap with the winner, every round and the overall score, then back to Home.
 - **Recap** in the match log: every round (or set, frame or category) with its totals. After a **Rematch** it also lists every match played in a row, with wins and points per player; tap a match to see its rounds.
+- **Documentation in Italian:** a README and the full illustrated guide with Italian screenshots. Both guides are also published on the website, at `/guide/`.
 
 ### Changed
 

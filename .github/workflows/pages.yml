@@ -1,6 +1,7 @@
-name: Guest page
+name: Website
 
-# Publishes the party table's guest page to GitHub Pages at /join/. Guests who join over
+# Publishes the user guide to GitHub Pages at /guide/ (English) and /guide/it.html (Italian), and
+# the party table's guest page at /join/. Guests who join over
 # Bluetooth open it there, because browsers allow Web Bluetooth only on HTTPS pages (over Wi-Fi
 # the host serves the same page itself). The page sends nothing to this site: the room key sits
 # after '#' in the link, which browsers never send.
@@ -11,6 +12,8 @@ on:
     branches: [main]
     paths:
       - composeApp/src/commonMain/composeResources/files/party.html
+      - docs/guide/**
+      - docs/images/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -37,6 +40,7 @@ jobs:
         run: |
           mkdir -p _site/join
           cp composeApp/src/commonMain/composeResources/files/party.html _site/join/index.html
+          cp -r docs/guide docs/images _site/
 
       - uses: actions/configure-pages@v5
 
