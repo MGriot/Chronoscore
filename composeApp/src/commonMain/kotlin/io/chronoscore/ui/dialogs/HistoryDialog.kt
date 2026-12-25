@@ -29,13 +29,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.chronoscore.engine.Entry
+import io.chronoscore.engine.Series
+import io.chronoscore.engine.outcome
+import io.chronoscore.engine.seriesOf
 import io.chronoscore.model.CounterTarget
 import io.chronoscore.model.GameSession
 import io.chronoscore.model.ScoreHistoryEntry
 import io.chronoscore.ui.formatDateTime
 import io.chronoscore.ui.formatScore
-import io.chronoscore.ui.board.DartsStatsTable
-import io.chronoscore.ui.board.ScoreChart
 import io.chronoscore.ui.theme.ChronoIcons
 import io.chronoscore.ui.theme.ChronoShapes
 import io.chronoscore.ui.theme.ChronoTheme
@@ -45,8 +46,10 @@ import io.chronoscore.ui.builtInName
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Match log (UI kit · Dialogs): round-by-round transactions with undo and redo. Outside darts,
- * tapping an entry opens it to correct or delete it ([onEditEntry]).
+ * Match log (UI kit · Dialogs), in two tabs. Recap: every round and, after rematches ([series]),
+ * every match and the overall wins. Changes: round-by-round transactions with undo and redo;
+ * outside darts, tapping an entry opens it to correct or delete it ([onEditEntry]).
+ * A decided match opens on its recap.
  */
 @Composable
 fun HistoryDialog(
@@ -56,19 +59,31 @@ fun HistoryDialog(
     onDismiss: () -> Unit,
     onRedo: () -> Unit = {},
     onEditEntry: ((entryId: String) -> Unit)? = null,
+    series: Series = seriesOf(session, emptyList()),
+    initialRecap: Boolean = session.outcome().finished,
 ) {
+    var recap by remember { mutableStateOf(initialRecap) }
     val c = ChronoTheme.colors
     val o = session.options
     // Darts scores come from the darts thrown, so their entries can't be changed by hand.
     val editable = onEditEntry != null && o.darts == null
     DialogFrame((session.gameName?.let { builtInName(it) } ?: stringResource(Res.string.match_log)) + " · " + stringResource(Res.string.round_n, session.round), onDismiss, maxWidth = 440.dp) {
         Note((if (session.gameName == null) stringResource(Res.string.no_game_set) else stringResource(Res.string.match_log)) + (" " + stringResource(Res.string.started_at, formatDateTime(session.timestamp))))
+        Segmented(
+            listOf(stringResource(Res.string.recap), stringResource(Res.string.changes)),
+            selectedIndex = if (recap) 0 else 1,
+            onSelect = { recap = it == 0 },
+        )
+        if (recap) {
+            RecapContent(session, series)
+            return@DialogFrame
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill(stringResource(Res.string.undo), Modifier.weight(1f), enabled = session.canUndo, leadingIcon = ChronoIcons.Undo, onClick = onUndo)
             Pill(stringResource(Res.string.redo), Modifier.weight(1f), enabled = session.canRedo, leadingIcon = ChronoIcons.Redo, onClick = onRedo)
         }
         // With the turn tracker, passing the last seat's turn advances the round.
-        if (!o.turnTracking && !session.roundLimitReached) {
+        if (!o.turnTracking && !session.outcome().finished) {
             Pill(stringResource(Res.string.next_round_arrow), Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, onClick = onNextRound)
         }
         if (editable && session.historyLog.isNotEmpty()) Note(stringResource(Res.string.tap_entry_note))
@@ -81,16 +96,6 @@ fun HistoryDialog(
                     else -> stringResource(Res.string.no_changes_seats)
                 },
             )
-        }
-
-        if (o.darts != null && session.darts.isNotEmpty()) {
-            SectionLabel(stringResource(Res.string.darts))
-            DartsStatsTable(session)
-        }
-        // From round 2 on, how the scores moved; the log below is its table.
-        if (o.darts == null && o.rally == null && session.historyLog.isNotEmpty() && session.round >= 2) {
-            SectionLabel(stringResource(Res.string.score_by_round))
-            ScoreChart(session, Modifier.fillMaxWidth())
         }
 
         val players = session.players.associateBy { it.id }

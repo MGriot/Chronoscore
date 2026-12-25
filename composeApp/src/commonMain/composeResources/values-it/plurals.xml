@@ -32,4 +32,8 @@
         <item quantity="one">%1$s squadra da %2$s</item>
         <item quantity="other">%1$s squadre da %2$s</item>
     </plurals>
+    <plurals name="wins_count">
+        <item quantity="one">%1$s vittoria</item>
+        <item quantity="other">%1$s vittorie</item>
+    </plurals>
 </resources>

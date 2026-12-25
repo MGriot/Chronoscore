@@ -106,6 +106,10 @@ class GameViewModel(
     private val _allSessions = MutableStateFlow<List<GameSession>>(emptyList())
     val allSessions: StateFlow<List<GameSession>> = _allSessions.asStateFlow()
 
+    /** The match on the table with its rematches, as saved. Refresh with [refreshSeries]. */
+    private val _series = MutableStateFlow<List<GameSession>>(emptyList())
+    val series: StateFlow<List<GameSession>> = _series.asStateFlow()
+
     private var highlightJob: Job? = null
 
     // Lives here, not in the UI, so an Android rotation doesn't show the start screen again.
@@ -177,6 +181,13 @@ class GameViewModel(
                 repo.save(_session.value)
                 repo.allSessions()
             }
+        }
+    }
+
+    fun refreshSeries() {
+        val repo = repository ?: return
+        viewModelScope.launch {
+            _series.value = withContext(ioDispatcher) { repo.series(_session.value.seriesKey) }
         }
     }
 

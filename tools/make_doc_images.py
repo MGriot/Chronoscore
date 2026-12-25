@@ -38,7 +38,7 @@ TABLES = {
     "feature_sheet_desktop": "desktop-sheet",
 }
 DIALOGS = [
-    "start", "new_game", "new_game_players", "keypad", "utilities", "log", "menu", "appearance", "edit_all",
+    "start", "new_game", "new_game_players", "keypad", "utilities", "log", "recap", "menu", "appearance", "edit_all",
     "counters_all", "library", "editor", "hand_scopa", "options", "stats", "commander",
 ]
 # Renders with a language suffix: the English one goes in the docs.

@@ -6,6 +6,17 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 
 ## [Unreleased]
 
+### Added
+
+- **End** in the result bar closes a decided match: a recap with the winner, every round and the overall score, then back to Home.
+- **Recap** in the match log: every round (or set, frame or category) with its totals. After a **Rematch** it also lists every match played in a row, with wins and points per player; tap a match to see its rounds.
+
+### Changed
+
+- Home shows a decided last match as over and opens its recap instead of offering to continue it.
+- **Next round** is no longer offered once the match is decided.
+- The score chart and the darts table moved to the match log's Recap tab.
+
 ## [1.5.0] - 2026-12-16
 
 ### Added

@@ -35,9 +35,11 @@ import io.chronoscore.data.matchCsv
 import io.chronoscore.engine.BulkMode
 import io.chronoscore.engine.GameAction
 import io.chronoscore.engine.Outcome
+import io.chronoscore.engine.Series
 import io.chronoscore.engine.nowMillis
 import io.chronoscore.engine.outcome
 import io.chronoscore.engine.pointsIn
+import io.chronoscore.engine.seriesOf
 import io.chronoscore.engine.sheetState
 import io.chronoscore.model.CounterTarget
 import io.chronoscore.model.GamePreset
@@ -74,6 +76,7 @@ import io.chronoscore.ui.dialogs.NewGameDialog
 import io.chronoscore.ui.dialogs.rematch
 import io.chronoscore.ui.dialogs.OptionsDialog
 import io.chronoscore.ui.dialogs.PlayerEditorDialog
+import io.chronoscore.ui.dialogs.RecapDialog
 import io.chronoscore.ui.dialogs.ShareDialog
 import io.chronoscore.ui.dialogs.StartDialog
 import io.chronoscore.ui.dialogs.StatsDialog
@@ -94,7 +97,10 @@ private sealed interface OpenDialog {
     data class NewGame(val preset: GamePreset? = null) : OpenDialog
     data object Appearance : OpenDialog
     data object Utilities : OpenDialog
-    data object History : OpenDialog
+    /** [changes] opens it on the log itself; otherwise a decided match opens on its recap. */
+    data class History(val changes: Boolean = false) : OpenDialog
+    /** The end of a match: result, every round and the overall score. */
+    data object Recap : OpenDialog
     data object Menu : OpenDialog
     data object EditAllSeats : OpenDialog
     data object CountersAllSeats : OpenDialog
@@ -116,7 +122,7 @@ private sealed interface OpenDialog {
 
 /** Dialogs used while playing; with any other open (setup, library, stats, menus) the match is on hold. */
 private fun OpenDialog.duringPlay(): Boolean = when (this) {
-    OpenDialog.None, OpenDialog.History, OpenDialog.Utilities, OpenDialog.EditAllSeats, OpenDialog.CountersAllSeats,
+    OpenDialog.None, is OpenDialog.History, OpenDialog.Utilities, OpenDialog.EditAllSeats, OpenDialog.CountersAllSeats,
     is OpenDialog.Keypad, is OpenDialog.Editor, is OpenDialog.Commander, is OpenDialog.RoundPoints, is OpenDialog.EntryEdit,
     is OpenDialog.Category -> true
     else -> false
@@ -175,6 +181,7 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
             viewModel.refreshLibrary()
         }
         if (dialog == OpenDialog.Stats) viewModel.refreshStats()
+        if (dialog is OpenDialog.History || dialog == OpenDialog.Recap) viewModel.refreshSeries()
         if (dialog != OpenDialog.Library) libraryNotice = null
     }
 
@@ -198,7 +205,8 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                     onDice = { dialog = OpenDialog.Utilities },
                     onEditAll = { dialog = OpenDialog.EditAllSeats },
                     onNewGame = { dialog = OpenDialog.NewGame() },
-                    onLog = { dialog = OpenDialog.History },
+                    onEnd = { dialog = OpenDialog.Recap },
+                    onLog = { dialog = OpenDialog.History() },
                     onMenu = { dialog = OpenDialog.Menu },
                     onShare = { dialog = OpenDialog.Share },
                     hostingGuests = hostingGuests,
@@ -305,6 +313,7 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                 session = session,
                 summary = library.firstOrNull { it.id == session.id },
                 onContinue = dismiss,
+                onViewResult = { dialog = OpenDialog.Recap },
                 onNewGame = { dialog = OpenDialog.NewGame() },
                 onSavedMatches = { dialog = OpenDialog.Library },
                 quickStarts = quickStartPresets(session, knownGames(library), presets),
@@ -360,24 +369,34 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
                 dayNight = session.dayNight,
                 onDayNight = { dispatch(GameAction.SetDayNight(it)) },
             )
-            OpenDialog.History -> HistoryDialog(
+            is OpenDialog.History -> HistoryDialog(
                 session = session,
                 onUndo = { dispatch(GameAction.Undo) },
                 onNextRound = { dispatch(GameAction.NextRound) },
                 onDismiss = dismiss,
                 onRedo = { dispatch(GameAction.Redo) },
                 onEditEntry = { dialog = OpenDialog.EntryEdit(it) },
+                series = rememberSeries(viewModel, session, seatNames),
+                initialRecap = outcome.finished && !d.changes,
+            )
+            OpenDialog.Recap -> RecapDialog(
+                session = session,
+                series = rememberSeries(viewModel, session, seatNames),
+                onHome = { dialog = OpenDialog.Start },
+                onNewGame = { dialog = OpenDialog.NewGame() },
+                onShare = { dialog = OpenDialog.Share },
+                onDismiss = dismiss,
             )
             is OpenDialog.EntryEdit -> {
                 val entry = session.historyLog.firstOrNull { it.id == d.entryId }
                 if (entry == null) {
-                    LaunchedEffect(Unit) { dialog = OpenDialog.History }
+                    LaunchedEffect(Unit) { dialog = OpenDialog.History(changes = true) }
                 } else {
                     EntryDialog(
                         session = session,
                         entry = entry,
                         onApply = { delta -> dispatch(GameAction.EditEntry(entry.id, delta)) },
-                        onDismiss = { dialog = OpenDialog.History },
+                        onDismiss = { dialog = OpenDialog.History(changes = true) },
                     )
                 }
             }
@@ -573,6 +592,13 @@ fun App(viewModel: GameViewModel, files: FileBridge = NoFileBridge, keepScreenOn
     }
 }
 
+/** The match on the table with its saved rematches, named as the UI shows them. */
+@Composable
+private fun rememberSeries(viewModel: GameViewModel, session: GameSession, names: SeatNames): Series {
+    val saved by viewModel.series.collectAsState()
+    return remember(saved, session, names) { seriesOf(session, saved.map { it.withShownNames(names) }) }
+}
+
 /**
  * Home's quick-start tiles: presets for the games played most recently (other than the one on
  * the table, which has its own tile), topped up with the first presets.
@@ -629,6 +655,7 @@ private fun CenterStrip(
     onDice: () -> Unit,
     onEditAll: () -> Unit,
     onNewGame: () -> Unit,
+    onEnd: () -> Unit,
     onLog: () -> Unit,
     onMenu: () -> Unit,
     onShare: () -> Unit,
@@ -636,7 +663,7 @@ private fun CenterStrip(
     onInvite: () -> Unit = {},
 ) {
     Column {
-        ResultBanner(session, outcome, onRematch = { dispatch(session.rematch()) }, onNewGame = onNewGame, onShare = onShare)
+        ResultBanner(session, outcome, onRematch = { dispatch(session.rematch(sameSeries = true)) }, onEnd = onEnd, onNewGame = onNewGame, onShare = onShare)
         if (session.showsTurnBar() && !outcome.finished) {
             TurnBar(
                 session = session,
