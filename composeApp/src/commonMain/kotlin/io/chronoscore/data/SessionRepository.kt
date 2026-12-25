@@ -32,6 +32,7 @@ class SessionRepository(
             session.options, session.activePlayerId, session.timing,
             session.monarchId, session.initiativeId, session.dayNight, session.darts,
             session.redo, session.redoDarts, session.dealerOffset, session.plays, session.redoPlays,
+            session.seriesId,
         )
         queries.upsertSession(
             id, session.title, session.startingScore.toLong(), session.round.toLong(),
@@ -71,6 +72,11 @@ class SessionRepository(
 
     /** Every saved match in full, most recently played first (for stats and backups). */
     fun allSessions(): List<GameSession> = queries.allSessionIds().executeAsList().mapNotNull(::load)
+
+    /** A match and its rematches (see [GameSession.seriesKey]), in the order they were started. */
+    fun series(seriesKey: String): List<GameSession> =
+        // The text match only narrows the rows down; the decoded key decides.
+        queries.seriesSessionIds(seriesKey, "%$seriesKey%").executeAsList().mapNotNull(::load).filter { it.seriesKey == seriesKey }
 
     /** All saved matches, most recently played first. */
     fun summaries(): List<SessionSummary> {
@@ -194,6 +200,7 @@ class SessionRepository(
             dealerOffset = state.dealerOffset,
             plays = state.plays,
             redoPlays = state.redoPlays,
+            seriesId = state.seriesId,
         )
     }
 }

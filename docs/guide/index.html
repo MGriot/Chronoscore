@@ -6,219 +6,9 @@
 <title>Chronoscore User Guide</title>
 <meta name="description" content="How to use Chronoscore 1.5, the offline multi-seat scorekeeper for tabletop, card and board games.">
 <link rel="icon" href="../images/icon.png">
-<style>
-  :root {
-    --bg: #FAFAFA;
-    --surface: #F4F4F5;
-    --raised: #E4E4E7;
-    --outline: #E4E4E7;
-    --muted: #52525B;
-    --text: #09090B;
-    --primary: #09090B;
-    --on-primary: #FFFFFF;
-    --rose: #E11D48;
-    --blue: #2563EB;
-    --green: #16A34A;
-    --amber: #D97706;
-    --code-bg: #E4E4E7;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.06);
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #0D0D0D;
-      --surface: #18181B;
-      --raised: #27272A;
-      --outline: #3F3F46;
-      --muted: #A1A1AA;
-      --text: #FFFFFF;
-      --primary: #FFFFFF;
-      --on-primary: #09090B;
-      --code-bg: #27272A;
-      --shadow: none;
-      color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #0D0D0D;
-    --surface: #18181B;
-    --raised: #27272A;
-    --outline: #3F3F46;
-    --muted: #A1A1AA;
-    --text: #FFFFFF;
-    --primary: #FFFFFF;
-    --on-primary: #09090B;
-    --code-bg: #27272A;
-    --shadow: none;
-    color-scheme: dark;
-  }
-
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; }
-  a:hover { text-decoration-color: var(--text); }
-  code, kbd {
-    font: 0.88em ui-monospace, "Cascadia Code", Consolas, monospace;
-    background: var(--code-bg);
-    border-radius: 4px;
-    padding: 0.1em 0.35em;
-  }
-  kbd { border: 1px solid var(--outline); background: var(--surface); }
-
-  /* Top bar */
-  .topbar {
-    position: sticky; top: 0; z-index: 10;
-    display: flex; align-items: center; gap: 12px;
-    height: 56px; padding: 0 16px;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--outline);
-  }
-  .topbar img { width: 28px; height: 28px; border-radius: 7px; }
-  .topbar .name { font-weight: 600; letter-spacing: 0.01em; }
-  .topbar .ver {
-    font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--muted); border: 1px solid var(--outline); border-radius: 4px; padding: 1px 6px; white-space: nowrap;
-  }
-  .topbar .spacer { flex: 1; }
-  .theme-btn, .toc-btn {
-    height: 36px; min-width: 36px; padding: 0 10px;
-    border: 1px solid var(--outline); border-radius: 6px;
-    background: var(--surface); color: var(--text);
-    font: inherit; font-size: 14px; cursor: pointer;
-  }
-  .toc-btn { display: none; }
-
-  /* Layout */
-  .layout {
-    display: grid; grid-template-columns: 240px minmax(0, 1fr);
-    gap: 48px; max-width: 1120px; margin: 0 auto; padding: 0 24px;
-  }
-  nav.toc {
-    position: sticky; top: 56px; align-self: start;
-    max-height: calc(100vh - 56px); overflow-y: auto;
-    padding: 24px 0 48px;
-  }
-  nav.toc .group {
-    font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
-    color: var(--muted); margin: 20px 0 6px;
-  }
-  nav.toc .group:first-child { margin-top: 0; }
-  nav.toc a {
-    display: block; padding: 4px 10px; margin-left: -10px;
-    border-left: 2px solid transparent;
-    text-decoration: none; color: var(--muted); font-size: 14px; line-height: 1.4;
-  }
-  nav.toc a:hover { color: var(--text); }
-  nav.toc a.current { color: var(--text); border-left-color: var(--text); }
-  main { padding: 32px 0 96px; min-width: 0; }
-
-  /* Type */
-  h1 { font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 12px; }
-  h2 {
-    font-size: 26px; line-height: 1.25; letter-spacing: -0.01em;
-    margin: 64px 0 12px; padding-top: 24px; border-top: 1px solid var(--outline);
-  }
-  h3 { font-size: 18px; margin: 32px 0 8px; }
-  p, ul, ol { margin: 0 0 14px; }
-  ul, ol { padding-left: 22px; }
-  li { margin: 4px 0; }
-  .lede { font-size: 19px; color: var(--muted); max-width: 680px; }
-  .label {
-    font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
-  }
-
-  /* Hero */
-  .hero { display: flex; gap: 20px; align-items: center; margin-bottom: 20px; }
-  .hero img { width: 72px; height: 72px; border-radius: 16px; }
-  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 8px; }
-  .pill {
-    font-size: 13px; padding: 4px 10px; border-radius: 999px;
-    border: 1px solid var(--outline); background: var(--surface); color: var(--muted);
-  }
-  .pill.new { color: var(--text); border-color: var(--text); }
-
-  /* Figures */
-  figure { margin: 20px 0 24px; }
-  figure img {
-    display: block; max-width: 100%; height: auto;
-    border-radius: 10px; border: 1px solid var(--outline); box-shadow: var(--shadow);
-  }
-  figure.phone img { width: 300px; }
-  figure.dialog img { width: 360px; }
-  figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
-  .figs { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-  .figs figure { margin: 0; }
-  .split { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: start; }
-  .split figure { margin-top: 4px; }
-
-  /* Tables */
-  .table-wrap { overflow-x: auto; margin: 12px 0 20px; border: 1px solid var(--outline); border-radius: 10px; }
-  table { border-collapse: collapse; width: 100%; font-size: 15px; }
-  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--outline); vertical-align: top; }
-  tr:last-child td { border-bottom: 0; }
-  td code { white-space: nowrap; }
-  th { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: var(--surface); }
-
-  /* Callouts and steps */
-  .note {
-    margin: 16px 0 20px; padding: 12px 16px;
-    background: var(--surface); border: 1px solid var(--outline); border-left: 3px solid var(--blue);
-    border-radius: 6px; font-size: 15px;
-  }
-  .note.tip { border-left-color: var(--green); }
-  .note.warn { border-left-color: var(--amber); }
-  .note strong:first-child { margin-right: 4px; }
-  ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
-  ol.steps li { counter-increment: step; position: relative; padding-left: 40px; margin: 10px 0; }
-  ol.steps li::before {
-    content: counter(step); position: absolute; left: 0; top: 1px;
-    width: 26px; height: 26px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: var(--primary); color: var(--on-primary); font-size: 13px; font-weight: 600;
-  }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 16px 0 24px; }
-  .card {
-    background: var(--surface); border: 1px solid var(--outline); border-radius: 10px; padding: 14px 16px;
-  }
-  .card h4 { margin: 0 0 4px; font-size: 15px; }
-  .card p { margin: 0; font-size: 14px; color: var(--muted); }
-  .card .bar { width: 4px; height: 18px; display: inline-block; vertical-align: -3px; margin-right: 8px; border-radius: 1px; }
-  .tag {
-    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
-    padding: 1px 6px; border-radius: 4px; vertical-align: 1px;
-    background: var(--blue); color: #fff;
-  }
-  .tag.outline { background: transparent; color: var(--text); border: 1px solid var(--outline); }
-  .tag.rose { background: var(--rose); }
-  footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--outline); margin-top: 64px; padding-top: 20px; }
-
-  @media (max-width: 900px) {
-    .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 16px; }
-    .toc-btn { display: inline-block; }
-    nav.toc {
-      display: none; position: fixed; inset: 56px 0 0 0; z-index: 9;
-      max-height: none; padding: 16px 20px 48px; background: var(--bg);
-    }
-    nav.toc.open { display: block; }
-    nav.toc a { margin-left: 0; font-size: 16px; padding: 8px 10px; }
-    h1 { font-size: 32px; }
-    h2 { font-size: 22px; margin-top: 48px; }
-    .split { grid-template-columns: minmax(0, 1fr); }
-    figure.phone img, figure.dialog img { width: 100%; max-width: 320px; }
-  }
-  @media print {
-    .topbar, nav.toc { display: none; }
-    .layout { display: block; }
-  }
-</style>
+<link rel="stylesheet" href="guide.css">
+<link rel="alternate" hreflang="en" href="index.html">
+<link rel="alternate" hreflang="it" href="it.html">
 </head>
 <body>
 
@@ -227,8 +17,9 @@
   <span class="name">Chronoscore</span>
   <span class="ver">Guide · 1.5</span>
   <span class="spacer"></span>
+  <a class="lang" href="it.html" lang="it" hreflang="it">Italiano</a>
   <button class="toc-btn" id="tocBtn" aria-expanded="false" aria-controls="toc">Contents</button>
-  <button class="theme-btn" id="themeBtn" title="Switch light / dark">◐</button>
+  <button class="theme-btn" id="themeBtn" title="Switch light / dark" aria-label="Switch light / dark">◐</button>
 </header>
 
 <div class="layout">
@@ -252,6 +43,7 @@
   <a href="#timers">Match clock and seat timers</a>
   <a href="#timer-mode">Timer mode</a>
   <a href="#winning">Winning and elimination</a>
+  <a href="#ending">Ending a match</a>
   <a href="#sheet">Round sheet</a>
   <a href="#hand-calculators">Hand calculators</a>
   <a href="#darts">Darts</a>
@@ -297,7 +89,7 @@
     <span class="pill new">New: teams</span>
     <span class="pill new">New: darts</span>
     <span class="pill new">New: hand calculators</span>
-    <span class="pill new">New: one-tap start &amp; rematch</span>
+    <span class="pill new">New: recap &amp; rematch series</span>
     <span class="pill new">New: party tables</span>
   </div>
   <div class="note"><strong>Every match option is optional.</strong> With every match option off, Chronoscore looks and works exactly like 1.0: a plain, fast counter. Turn on only what your game needs.</div>
@@ -322,7 +114,7 @@
     <li>Tap a <strong>Quick start</strong> tile, such as <em>Commander</em> or <em>"Catan again"</em>. The game starts in one tap, with the players already at the table. Long-press a tile to change the setup first.</li>
     <li>For anything else, tap <strong>Custom game…</strong>: pick the game and options, then name the players, and tap <strong>Start new game</strong>. See <a href="#new-game">New game</a>.</li>
     <li>Tap a seat's <strong>left half to subtract</strong> and its <strong>right half to add</strong>. Hold to count faster.</li>
-    <li>Made a mistake? Tap <strong>Undo</strong> in the center pill. Every match saves itself as you play. When a match is decided, <strong>Rematch</strong> starts it again in one tap.</li>
+    <li>Made a mistake? Tap <strong>Undo</strong> in the center pill. Every match saves itself as you play. When a match is decided, <strong>Rematch</strong> starts it again in one tap and <strong>End</strong> shows the <a href="#ending">recap</a>.</li>
   </ol>
   <div class="figs">
     <figure class="dialog"><img src="../images/dialog-start.png" alt="Home"><figcaption>Home: continue the last match, start a recent game or preset in one tap, set up a custom game, or open Saved matches.</figcaption></figure>
@@ -336,7 +128,7 @@
     <li><strong>Game:</strong> a <a href="#presets">preset</a>, or your own setup: an optional game name (games you played before show as suggestions), the <strong>starting score</strong> (20, 30, 40 or <em>Custom</em>) and <strong>Options</strong> for the new match.</li>
     <li><strong>Players:</strong> how many players, or teams (<em>One per seat</em>, <em>Teams of 2</em>, <em>Teams of 3</em>), and a row per seat with its <strong>name</strong> and <strong>colour</strong>. Tap a dot for the next colour. The rows start from the players at the table.</li>
   </ol>
-  <p><strong>Start new game</strong> stays at the bottom of both steps and starts in one tap. <strong>Save as preset</strong> under it keeps the setup for next time.</p>
+  <p><strong>Start new game</strong> stays at the bottom of both steps and starts in one tap. <strong>Save as new preset</strong> under it keeps the setup for next time.</p>
   <div class="figs">
     <figure class="dialog"><img src="../images/dialog-new-game.png" alt="New game, step 1"><figcaption>Step 1: presets by category, game name, starting score and options.</figcaption></figure>
     <figure class="dialog"><img src="../images/dialog-new-game-players.png" alt="New game, step 2"><figcaption>Step 2: players or teams, with a name and colour per seat.</figcaption></figure>
@@ -465,11 +257,15 @@
       <div class="table-wrap"><table>
         <tr><th>Option</th><th>What it does</th></tr>
         <tr><td>Turn tracker</td><td>One active seat, with Previous / Next buttons.</td></tr>
+        <tr><td>Pass the deal</td><td>A dealer badge that moves one seat each round.</td></tr>
         <tr><td>Match clock</td><td>Total match time, with pause and resume.</td></tr>
         <tr><td>Seat timers</td><td>Each seat's own time on its turns (needs the turn tracker).</td></tr>
         <tr><td>Turn limit</td><td>A countdown per turn: 30 s, 1, 2 or 5 min (needs the turn tracker).</td></tr>
+        <tr><td>Timer mode</td><td>A chess clock for every seat.</td></tr>
         <tr><td>Darts game</td><td>Off, X01, Cricket, Around the Clock or Shanghai.</td></tr>
-        <tr><td>Winning</td><td>None, Target score, Low out or High out.</td></tr>
+        <tr><td>Sport</td><td>Set sports point by point, or bowling.</td></tr>
+        <tr><td>Score sheet</td><td>Yahtzee, 7 Wonders or a sheet of your own.</td></tr>
+        <tr><td>Winning</td><td>None, Target, Low out or High out, with a round limit and result rules.</td></tr>
         <tr><td>Game extras</td><td>MTG extras: commander damage, Monarch, Initiative, Day/Night.</td></tr>
         <tr><td>Layout</td><td>Round sheet (a scorepad instead of seat cards), with an optional hand calculator.</td></tr>
       </table></div>
@@ -530,7 +326,7 @@
 <section id="winning">
   <h2>Winning and elimination</h2>
   <div class="figs">
-    <figure class="phone"><img src="../images/phone-winner.png" alt="Result bar on a phone"><figcaption>Last seat standing: dimmed seats are out, and the result bar names the winner with Rematch and New game.</figcaption></figure>
+    <figure class="phone"><img src="../images/phone-winner.png" alt="Result bar on a phone"><figcaption>Last seat standing: dimmed seats are out, and the result bar names the winner with Rematch, End and New game.</figcaption></figure>
   </div>
   <p>Choose a rule under <em>Match options → Winning</em>:</p>
   <div class="table-wrap"><table>
@@ -544,15 +340,37 @@
   <ul>
     <li>Seats that are out are <strong>dimmed</strong> and lose their − / +, but stay editable: long-press one, or tap ✎, to fix a mistake.</li>
     <li>The winner gets a ring and a <span class="tag">WINNER</span> tag, and the <strong>result bar</strong> replaces the turn bar. A tie names everyone tied; if nobody is left standing, it's a draw.</li>
-    <li><strong>Rematch</strong> in the result bar starts the same game, players and options again in one tap. <strong>New game</strong> (<strong>+</strong> on a phone) opens the <a href="#new-game">setup</a>.</li>
+    <li>The result bar has <strong>Rematch</strong>, <strong>End</strong> and <strong>New game</strong>: see <a href="#ending">Ending a match</a>.</li>
     <li>Results come from the scores, so <strong>Undo brings an eliminated seat back</strong>, and correcting a score can reopen a finished match.</li>
   </ul>
   <h3>Result rules and marks</h3>
   <ul>
     <li><strong>Result rules</strong> (<em>Match options</em> and <em>New game</em>) turn a score into a result: <em>if a seat's score is = / ≤ / ≥ / &lt; / &gt; a value → Winner or Loser</em>. <em>0 points = loser</em> is one tap. A Loser is out; a Winner ends the match. Rules are saved with presets.</li>
-    <li><strong>Edit seat → Auto / Winner / Loser</strong> marks a whole seat by hand and overrides the rules; <em>Auto</em> hands the call back.</li>
+    <li><strong>Edit seat → Auto / Winner / Out</strong> marks a whole seat by hand and overrides the rules; <em>Auto</em> hands the call back.</li>
     <li>On a team seat each member also has <strong>Seat / Winner / Loser</strong>. A marked member shows ✓ or ✗ beside their name, and Stats count that result for them instead of the team's. Hand-set marks are not part of Undo.</li>
   </ul>
+</section>
+
+<section id="ending">
+  <h2>Ending a match</h2>
+  <div class="note"><strong>Newer than 1.5.0.</strong> End, the recap and rematch series come with the next release. Version 1.5.0 offers Rematch and New game only.</div>
+  <div class="split">
+    <div>
+      <p>When a match is decided, the <strong>result bar</strong> takes the place of the turn bar and offers:</p>
+      <ul>
+        <li><strong>End</strong> shows the recap: who won, every round with its totals, and the overall score after rematches. <strong>Back to Home</strong> leaves the match; <strong>×</strong> goes back to the table, where you can still undo.</li>
+        <li><strong>Rematch</strong> starts the same game, players and options again in one tap.</li>
+        <li><strong>New game</strong> (<strong>+</strong> on a phone) opens the <a href="#new-game">setup</a>.</li>
+        <li>The <strong>share</strong> button sends the <a href="#share">result</a> as a picture or text.</li>
+      </ul>
+      <p>Home then shows the match as <em>Match over</em>, with <strong>View the result</strong> in place of Continue.</p>
+      <h3>Rematches count as a series</h3>
+      <p>Matches played in a row with <strong>Rematch</strong> are added up. The recap lists each player's wins under <strong>Overall</strong> and one row per match; tap a match to see its rounds. Points are added up only in games that start from 0, not for life totals, darts or set sports.</p>
+      <p>A new game, or the same game started from Home, begins a new series.</p>
+      <div class="note tip"><strong>No win rule?</strong> The result bar needs a result. Open <em>Edit seat</em> and set a seat to <em>Winner</em>, or set the other seats to <em>Out</em>.</div>
+    </div>
+    <figure class="dialog"><img src="../images/dialog-recap.png" alt="Recap of three matches"><figcaption>The recap after two rematches.</figcaption></figure>
+  </div>
 </section>
 
 <section id="sheet">
@@ -690,6 +508,10 @@
     <tr><td>Magic 1v1</td><td>2 players at 20, Poison counter, Elimination, MTG extras</td></tr>
     <tr><td>Hearts</td><td>4 players at 0, Round sheet, Target 100 with lowest wins</td></tr>
     <tr><td>Race to 10</td><td>4 players at 0, turn tracker, Target 10</td></tr>
+    <tr><td>Catan</td><td>4 players at 0, turn tracker, Target 10</td></tr>
+    <tr><td>Carcassonne</td><td>4 players at 0, turn tracker</td></tr>
+    <tr><td>Uno / Rummy 500</td><td>4 players at 0, Round sheet, Target 500</td></tr>
+    <tr><td>Skyjo</td><td>4 players at 0, Round sheet, Target 100 with lowest wins</td></tr>
     <tr><td>Chess clock</td><td>2 players, timer mode: 10 min each, +5 s increment, out on time</td></tr>
     <tr><td>Board game timer</td><td>4 players, timer mode: 20 min each, 10 s delay, overtime; match clock</td></tr>
     <tr><td>Bocce · Raffa / Pétanque</td><td>2 sides, Round sheet with the bocce calculator, Target 12 / 13</td></tr>
@@ -698,9 +520,13 @@
     <tr><td>Scala 40</td><td>4 players, Round sheet with the Scala 40 calculator, out at 101</td></tr>
     <tr><td>Burraco</td><td>2 teams of 2, Round sheet with the Burraco calculator, Target 2005</td></tr>
     <tr><td>Darts 501 / 301, Cricket, Around the Clock, Shanghai</td><td>2 players, darts board</td></tr>
+    <tr><td>Tennis, Table tennis, Badminton, Volleyball</td><td>2 sides, point by point: best of 3, 5, 3 and 5</td></tr>
+    <tr><td>Padel, Beach volleyball</td><td>2 teams of 2, best of 3; padel with the golden point</td></tr>
+    <tr><td>Bowling</td><td>2 players, 10 frames</td></tr>
+    <tr><td>Yahtzee / 7 Wonders</td><td>2 / 4 players, score sheet by category</td></tr>
   </table></div>
   <ul>
-    <li><strong>Save as preset</strong> (at the bottom of New game) stores your current setup under its game name.</li>
+    <li><strong>Save as new preset</strong> (at the bottom of New game) stores the setup on screen under <em>Your presets</em>. With one of your presets selected and changed, <strong>Update "…"</strong> saves the changes into it.</li>
     <li>Pick one of your saved presets to see <strong>Delete this preset</strong>. Built-in presets can't be deleted.</li>
     <li>Saved presets are included in <a href="#backup">backups</a>.</li>
   </ul>
@@ -733,7 +559,8 @@
         <li><strong>Undo</strong> reverts the most recent entry, or a whole batch (Edit all seats, commander damage). <strong>Redo</strong> puts it back.</li>
         <li><strong>Tap an entry to correct it:</strong> type its new change (<em>+5</em>, <em>−3</em> or an equation) and Apply. The counter moves by the difference and later entries on that counter move with it. <em>Delete entry</em> (tap twice) removes the change. Darts entries come from the darts, so use Undo there.</li>
         <li><strong>Next round →</strong> starts a new round by hand, which is useful without the turn tracker.</li>
-        <li><strong>Score by round</strong> (from round 2): a line per seat in its colour. The legend gives every seat's score; tap or drag across the chart to read any round.</li>
+        <li><strong>Recap</strong> tab: every round with its totals and, after a <em>Rematch</em>, every match played in a row with the overall wins. Tap a match to see its rounds. The log opens here once a match is decided; the changes themselves are in the <strong>Changes</strong> tab.</li>
+        <li><strong>Score by round</strong> (Recap tab, from round 2): a line per seat in its colour. The legend gives every seat's score; tap or drag across the chart to read any round.</li>
       </ul>
     </div>
     <figure class="dialog"><img src="../images/dialog-log.png" alt="Match log"></figure>
@@ -904,10 +731,12 @@
 
 <section id="faq">
   <h2>Questions</h2>
+  <h3>How do I end a match?</h3>
+  <p>When it is decided, tap <strong>End</strong> in the result bar. See <a href="#ending">Ending a match</a>.</p>
   <h3>The clock isn't moving.</h3>
   <p>It pauses itself when you leave the app or close the window. Tap <strong>▶ Start</strong> in the turn bar.</p>
   <h3>A seat is dimmed and marked OUT, but it shouldn't be.</h3>
-  <p>Check the win rule threshold in <em>Match options</em>, or tap <em>Undo</em>. If the seat was marked out by hand, use <em>Edit seat → Back in</em>.</p>
+  <p>Check the win rule threshold in <em>Match options</em>, or tap <em>Undo</em>. If the seat was marked out by hand, set it back to <em>Auto</em> in <em>Edit seat</em>.</p>
   <h3>I can't find the turn bar.</h3>
   <p>It appears only when the turn tracker, the match clock, or Day/Night (MTG extras) is on. Turn one on in <em>Menu → Match options</em>.</p>
   <h3>Stats show "0 wins" for everyone.</h3>
@@ -921,54 +750,12 @@
 </section>
 
 <footer>
-  Chronoscore 1.5 · offline scorekeeper for Android, Windows and Linux · Fonts in the app: Inter and Inter Tight (SIL Open Font License 1.1).
+  Chronoscore 1.5 · offline scorekeeper for Android, Windows and Linux · Fonts in the app: Inter and Inter Tight (SIL Open Font License 1.1).<br>
+  <a href="https://github.com/MGriot/Chronoscore">Source code on GitHub</a> · <a href="https://github.com/MGriot/Chronoscore/releases/latest">Downloads</a> · Free software, GPL-3.0-or-later.
 </footer>
 </main>
 </div>
 
-<script>
-  (function () {
-    var root = document.documentElement;
-    var key = 'chronoscore-guide-theme';
-    try {
-      var saved = localStorage.getItem(key);
-      if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
-    } catch (e) {}
-    document.getElementById('themeBtn').addEventListener('click', function () {
-      var current = root.getAttribute('data-theme') ||
-        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      var next = current === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      try { localStorage.setItem(key, next); } catch (e) {}
-    });
-
-    var toc = document.getElementById('toc');
-    var btn = document.getElementById('tocBtn');
-    btn.addEventListener('click', function () {
-      var open = toc.classList.toggle('open');
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    toc.addEventListener('click', function (e) {
-      if (e.target.tagName === 'A') { toc.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
-    });
-
-    // Highlight the section in view.
-    var links = Array.prototype.slice.call(toc.querySelectorAll('a'));
-    var byId = {};
-    links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
-    if ('IntersectionObserver' in window) {
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            links.forEach(function (a) { a.classList.remove('current'); });
-            var link = byId[entry.target.id];
-            if (link) link.classList.add('current');
-          }
-        });
-      }, { rootMargin: '-72px 0px -70% 0px' });
-      document.querySelectorAll('main section[id]').forEach(function (s) { observer.observe(s); });
-    }
-  })();
-</script>
+<script src="guide.js"></script>
 </body>
 </html>

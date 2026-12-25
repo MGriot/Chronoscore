@@ -50,6 +50,7 @@ internal data class SessionState(
     val dealerOffset: Int = 0,
     val plays: List<Play> = emptyList(),
     val redoPlays: List<Play> = emptyList(),
+    val seriesId: String? = null,
 )
 
 /** Seat-level extras stored in player.extras_json. */

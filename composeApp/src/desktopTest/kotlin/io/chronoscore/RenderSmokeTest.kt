@@ -44,6 +44,9 @@ import io.chronoscore.model.Mark
 import io.chronoscore.ui.dialogs.ShareDialog
 import io.chronoscore.ui.NoFileBridge
 import io.chronoscore.engine.outcome
+import io.chronoscore.engine.seriesOf
+import io.chronoscore.ui.dialogs.RecapDialog
+import io.chronoscore.ui.dialogs.rematch
 import io.chronoscore.model.DartsRules
 import io.chronoscore.model.DartsGame
 import io.chronoscore.model.WinMode
@@ -177,7 +180,7 @@ class RenderSmokeTest {
         }
         ImageComposeScene(420, 880, Density(1.5f)) { App(x01) }.use { it.snapshot("feature_darts_legs_phone") }
         ImageComposeScene(720, 1500, Density(1.5f)) {
-            ChronoscoreTheme(ThemeMode.DARK) { HistoryDialog(x01.session.value, {}, {}, {}) }
+            ChronoscoreTheme(ThemeMode.DARK) { HistoryDialog(x01.session.value, {}, {}, {}, initialRecap = true) }
         }.use { scene ->
             scene.render(0)
             scene.snapshot("dialog_log_darts")
@@ -190,13 +193,13 @@ class RenderSmokeTest {
             table.dispatch(GameAction.NextRound)
         }
         ImageComposeScene(720, 1700, Density(1.5f)) {
-            ChronoscoreTheme(ThemeMode.DARK) { HistoryDialog(table.session.value, {}, {}, {}) }
+            ChronoscoreTheme(ThemeMode.DARK) { HistoryDialog(table.session.value, {}, {}, {}, initialRecap = true) }
         }.use { scene ->
             scene.render(0)
             scene.snapshot("dialog_log_chart")
         }
         ImageComposeScene(720, 1700, Density(1.5f)) {
-            ChronoscoreTheme(ThemeMode.LIGHT) { HistoryDialog(table.session.value, {}, {}, {}) }
+            ChronoscoreTheme(ThemeMode.LIGHT) { HistoryDialog(table.session.value, {}, {}, {}, initialRecap = true) }
         }.use { scene ->
             scene.render(0)
             scene.snapshot("dialog_log_chart_light")
@@ -226,6 +229,42 @@ class RenderSmokeTest {
                 scene.render(0)
             }
             scene.snapshot("dialog_stats_records")
+        }
+    }
+
+    /** The end of a match: the result bar with End, then the recap with its rematches; Home after it. */
+    @Test
+    fun rendersRecapOfASeries() {
+        val vm = offlineVm()
+        val options = MatchOptions(sheetMode = true, winRule = WinRule(WinMode.TARGET_SCORE, 50))
+        vm.dispatch(GameAction.NewGame(4, 0, "Burraco", options = options))
+        val ids = vm.session.value.players.map { it.id }
+        listOf("Mara", "Jonas", "Priya", "Theo").forEachIndexed { i, n -> vm.dispatch(GameAction.RenamePlayer(ids[i], n)) }
+        val saved = (0 until 3).map { m ->
+            if (m > 0) vm.dispatch(vm.session.value.rematch(sameSeries = true))
+            (1..3).forEach { round ->
+                ids.forEachIndexed { i, id -> vm.dispatch(GameAction.SetRoundPoints(id, round, if (i == m % 2) 18 else 4 * i + round - 3)) }
+                if (round < 3) vm.dispatch(GameAction.NextRound)
+            }
+            vm.session.value.copy(timestamp = 1_700_000_000_000L + m * 3_600_000L)
+        }
+        for ((w, tag) in listOf(360 to "narrow", 420 to "phone", 900 to "wide")) {
+            ImageComposeScene((w * 1.5f).toInt(), 1280, Density(1.5f)) { App(vm) }.use { it.snapshot("result_bar_$tag") }
+        }
+        val series = seriesOf(saved.last(), saved)
+        for (theme in listOf(ThemeMode.DARK, ThemeMode.LIGHT)) {
+            ImageComposeScene(630, 1700, Density(1.5f)) {
+                ChronoscoreTheme(theme) { RecapDialog(saved.last(), series, {}, {}, {}, {}) }
+            }.use { scene ->
+                scene.render(0)
+                scene.snapshot(if (theme == ThemeMode.DARK) "dialog_recap" else "dialog_recap_light")
+            }
+        }
+        ImageComposeScene(630, 1300, Density(1.5f)) {
+            ChronoscoreTheme(ThemeMode.DARK) { StartDialog(saved.last(), null, {}, {}, {}) }
+        }.use { scene ->
+            scene.render(0)
+            scene.snapshot("dialog_start_finished")
         }
     }
 

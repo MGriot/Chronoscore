@@ -182,7 +182,8 @@ fun RoundSheet(
                     }
                 }
             }
-            if (!session.roundLimitReached) {
+            // A decided match has no next round: the result bar takes over.
+            if (!outcome.finished) {
                 Box(Modifier.fillMaxWidth().padding(8.dp)) {
                     Pill(stringResource(Res.string.next_round_arrow), Modifier.fillMaxWidth(), style = PillStyle.PRIMARY, onClick = onNextRound)
                 }
