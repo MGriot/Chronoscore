@@ -141,6 +141,10 @@ INSERT OR REPLACE INTO setting(key, value) VALUES (?, ?);
 allSessionIds:
 SELECT id FROM session ORDER BY updated_at DESC;
 
+-- A series' first match, plus the rows whose state mentions it.
+seriesSessionIds:
+SELECT id FROM session WHERE id = ? OR state_json LIKE ? ORDER BY timestamp;
+
 presets:
 SELECT * FROM preset ORDER BY name COLLATE NOCASE;
 

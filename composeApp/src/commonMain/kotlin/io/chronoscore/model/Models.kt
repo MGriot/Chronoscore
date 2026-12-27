@@ -470,7 +470,12 @@ data class GameSession(
     val redoPlays: List<Play> = emptyList(),
     /** Dealer rotation: shifts which seat opens round 1 (see [firstSeatIndex]). */
     val dealerOffset: Int = 0,
+    /** The first match of the run of rematches this one belongs to; null when it isn't a rematch. */
+    val seriesId: String? = null,
 ) {
+    /** Shared by a match and all its rematches (see [io.chronoscore.engine.seriesOf]). */
+    val seriesKey: String get() = seriesId ?: id
+
     /** Display name: the game, or "Match" when none is set. */
     val title: String get() = gameName ?: "Match"
 

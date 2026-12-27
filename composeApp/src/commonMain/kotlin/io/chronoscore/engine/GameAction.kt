@@ -144,6 +144,8 @@ sealed interface GameAction {
      * Starts a fresh match. [counters] null keeps each carried-over seat's counter layout;
      * otherwise every seat gets exactly these counters. [options] null keeps the current ones.
      * [teamSize] makes every seat a team of that many players; null keeps seats as they were.
+     * [sameSeries] (Rematch) counts the new match with the one on the table: seats keep their
+     * ids, so wins and points can be added up per player even after a rename.
      */
     data class NewGame(
         val playerCount: Int,
@@ -152,6 +154,7 @@ sealed interface GameAction {
         val counters: List<String>? = null,
         val options: MatchOptions? = null,
         val teamSize: Int? = null,
+        val sameSeries: Boolean = false,
     ) : GameAction
 }
 

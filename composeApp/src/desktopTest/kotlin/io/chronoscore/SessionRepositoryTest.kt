@@ -6,6 +6,7 @@ import io.chronoscore.data.openDesktopDriver
 import io.chronoscore.db.ChronoscoreDatabase
 import io.chronoscore.engine.BulkMode
 import io.chronoscore.engine.GameAction
+import io.chronoscore.ui.dialogs.rematch
 import io.chronoscore.engine.GameEngine
 import io.chronoscore.data.BackupCodec
 import io.chronoscore.model.CounterTarget
@@ -351,6 +352,30 @@ class SessionRepositoryTest {
             assertEquals("LIGHT", repo.setting("theme"))
             assertEquals("COLORED", repo.setting("seat_style"))
         }
+    }
+
+    @Test
+    fun seriesLoadsTheFirstMatchAndItsRematchesInOrder() {
+        SessionRepository(openDesktopDriver(tempDbFile())).use { repo ->
+            val first = engine.newSession(2, 0).copy(id = "first", timestamp = 1)
+            repo.save(first.copy(id = "third", seriesId = "first", timestamp = 3))
+            repo.save(first.copy(id = "second", seriesId = "first", timestamp = 2))
+            repo.save(first)
+            repo.save(first.copy(id = "elsewhere", timestamp = 4))
+            assertEquals(listOf("first", "second", "third"), repo.series("first").map { it.id })
+        }
+    }
+
+    @Test
+    fun rematchesOnTheTableAreOneSeries() {
+        lateinit var vm: GameViewModel
+        SwingUtilities.invokeAndWait {
+            vm = GameViewModel(SessionRepository(openDesktopDriver(tempDbFile())), Dispatchers.Unconfined)
+            repeat(2) { vm.dispatch(vm.session.value.rematch(sameSeries = true)) }
+            vm.flush()
+            vm.refreshSeries()
+        }
+        SwingUtilities.invokeAndWait { assertEquals(3, vm.series.value.size) }
     }
 
     @Test

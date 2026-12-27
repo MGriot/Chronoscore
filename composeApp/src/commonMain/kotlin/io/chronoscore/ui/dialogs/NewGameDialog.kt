@@ -61,9 +61,12 @@ class NewGameSetup(
     val colors: Map<Int, String>,
 )
 
-/** The same game, players and options again: what Rematch and the last-match tile start. */
-fun GameSession.rematch(): GameAction.NewGame =
-    GameAction.NewGame(players.size, startingScore, gameName, counters = null, options = options, teamSize = null)
+/**
+ * The same game, players and options again: what Rematch and the last-match tile start.
+ * Rematch stays in the same series ([sameSeries]); the tile starts counting afresh.
+ */
+fun GameSession.rematch(sameSeries: Boolean = false): GameAction.NewGame =
+    GameAction.NewGame(players.size, startingScore, gameName, counters = null, options = options, teamSize = null, sameSeries = sameSeries)
 
 /** Starts a preset in one tap, with the players from the table. */
 fun GamePreset.newGameAction(): GameAction.NewGame =

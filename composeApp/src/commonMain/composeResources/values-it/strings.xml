@@ -20,6 +20,7 @@
     <string name="apply">Applica</string>
     <string name="around_the_clock_note">Colpisci da 1 a 20 in ordine, poi il centro. Ogni settore vale un colpo.</string>
     <string name="avg_caps">MEDIA</string>
+    <string name="back_to_home">Torna alla Home</string>
     <string name="backspace">Cancella</string>
     <string name="backup">Backup</string>
     <string name="backup_imported">Partite importate: %1$s, preset: %2$s, giocatori salvati: %3$s.</string>
@@ -58,6 +59,7 @@
     <string name="change_network">Cambia</string>
     <string name="change_setup">Cambia impostazioni</string>
     <string name="changed_suffix">· cambiato</string>
+    <string name="changes">Modifiche</string>
     <string name="chart_hint">Tocca o trascina sul grafico per leggere un round.</string>
     <string name="checkout_caps">CHIUS. %</string>
     <string name="clean_200">Puliti ×200</string>
@@ -146,6 +148,7 @@
     <string name="edit_named">Modifica %1$s</string>
     <string name="edit_seat">Modifica posto</string>
     <string name="empty_box">vuota</string>
+    <string name="end_match">Fine</string>
     <string name="end_turn">Fine turno</string>
     <string name="enter_a_value">Inserisci un valore</string>
     <string name="enter_counter">Inserisci %1$s</string>
@@ -160,6 +163,7 @@
     <string name="first_player_result">Primo giocatore → %1$s</string>
     <string name="flip_180">Gira di 180°</string>
     <string name="flip_coin">Lancia la moneta</string>
+    <string name="frame_n">Frame %1$s</string>
     <string name="frame_speech">Frame %1$s: %2$s</string>
     <string name="frames">Frame</string>
     <string name="game">Gioco</string>
@@ -194,6 +198,7 @@
     <string name="image_not_saved">Immagine non salvata.</string>
     <string name="image_saved">Immagine salvata.</string>
     <string name="import">Importa</string>
+    <string name="in_progress">in corso</string>
     <string name="in_this_match">In questa partita</string>
     <string name="increase">Aumenta</string>
     <string name="increase_counter">Aumenta %1$s%2$s</string>
@@ -243,10 +248,13 @@
     <string name="match_clock_note">Tempo totale della partita, con pausa e ripresa.</string>
     <string name="match_clock_running">Cronometro della partita in corso</string>
     <string name="match_log">Registro della partita</string>
+    <string name="match_n">Partita %1$s</string>
     <string name="match_options">Opzioni della partita</string>
     <string name="match_options_row">Opzioni della partita · %1$s</string>
+    <string name="match_over">Partita finita</string>
     <string name="match_tie_break">Tie-break decisivo</string>
     <string name="match_tie_break_note">Il set decisivo è un unico tie-break a 10 punti.</string>
+    <string name="matches_head">Partite</string>
     <string name="menu">Menu</string>
     <string name="minus_one_min">−1 min</string>
     <string name="miss">Mancato</string>
@@ -326,6 +334,7 @@
     <string name="not_bowled">non tirato</string>
     <string name="not_opened_note">Chi non apre paga 100 fissi.</string>
     <string name="nothing_imported">Nulla da importare.</string>
+    <string name="nothing_scored_yet">Ancora nessun punto.</string>
     <string name="of_n_caps">SU %1$s</string>
     <string name="off">Nessuno</string>
     <string name="on_for_some_seats">Attivo per alcuni posti</string>
@@ -346,6 +355,7 @@
     <string name="out_below_note">I posti a questo punteggio o sotto sono fuori. Vince l'ultimo posto rimasto.</string>
     <string name="out_of_time_caps">TEMPO SCADUTO</string>
     <string name="outer_bull_25">Centro esterno, 25</string>
+    <string name="overall">Totale generale</string>
     <string name="overtime">Tempo supplementare</string>
     <string name="pass_the_deal">Passa il mazzo</string>
     <string name="pass_the_deal_note">Il segnalino del mazziere avanza di un posto a ogni round. Con i turni attivi, ogni round inizia dal posto dopo il mazziere.</string>
@@ -363,6 +373,7 @@
     <string name="plus_one_min">+1 min</string>
     <string name="point_to">Punto a %1$s</string>
     <string name="points_for_round">Punti di %1$s, round %2$s</string>
+    <string name="points_in_all">%1$s punti</string>
     <string name="points_this_hand">Punti di questa mano</string>
     <string name="pozzetto_note">−100 altrimenti.</string>
     <string name="preset_changed_note">Cambiato rispetto al preset. Le modifiche valgono solo per questa partita, a meno che tu non le salvi qui sotto.</string>
@@ -382,6 +393,7 @@
     <string name="quick_start_note">Tocca per iniziare con i giocatori al tavolo. Tieni premuto per cambiare prima le impostazioni.</string>
     <string name="rally_tap_note">Tocca la parte che ha vinto ogni punto. Prima del primo punto, tocca BATTUTA per scegliere chi batte per primo.</string>
     <string name="rally_two_sides">Uno sport a set si gioca tra due parti. Aggiungi un posto dal menu.</string>
+    <string name="recap">Riepilogo</string>
     <string name="recent">Recenti</string>
     <string name="record_by">di %1$s</string>
     <string name="record_highest_score">Punteggio più alto</string>
@@ -411,6 +423,7 @@
     <string name="roll">Tira</string>
     <string name="rolled_d">Tirato d%1$s</string>
     <string name="rotate_by">Ruota di %1$s°</string>
+    <string name="round_by_round">Round per round</string>
     <string name="round_limit">Limite di round</string>
     <string name="round_limit_note">Chiude la partita dopo un numero fisso di round; vince il miglior punteggio rimasto. I round avanzano con Round successivo, o dopo il turno dell'ultimo posto.</string>
     <string name="round_n">Round %1$s</string>
@@ -477,6 +490,7 @@
     <string name="short_poison">VEL</string>
     <string name="short_treasure">TES</string>
     <string name="show_counter">Mostra %1$s sul tavolo</string>
+    <string name="show_rounds_of">Mostra i round di %1$s</string>
     <string name="shown_as">Compare come: %1$s</string>
     <string name="side_wins">%1$s vince</string>
     <string name="spare_pins">Spare, %1$s</string>
@@ -497,6 +511,7 @@
     <string name="start_new_game">Inizia la nuova partita</string>
     <string name="start_score_suffix">· parte da %1$s</string>
     <string name="started_at">· iniziata %1$s</string>
+    <string name="starting_points">Inizio</string>
     <string name="starting_score">Punteggio di partenza</string>
     <string name="stats_count_toward">Le statistiche di questo posto contano per %1$s.</string>
     <string name="step_game">1 · Gioco</string>
@@ -551,6 +566,7 @@
     <string name="tag_yours">TUO</string>
     <string name="tails">Croce</string>
     <string name="tap_entry_note">Tocca una voce per correggerla o eliminarla.</string>
+    <string name="tap_match_note">Tocca una partita per vedere i suoi round.</string>
     <string name="tap_step">Passo del tocco</string>
     <string name="tap_step_note">Quanto aggiunge o toglie un tocco, per esempio 5 a Burraco o 10 a Uno. Tenendo premuto si ripete, poi va di cinque passi alla volta.</string>
     <string name="tap_to_confirm">Tocca per confermare</string>
@@ -614,6 +630,7 @@
     <string name="use_wifi">Usa il Wi-Fi</string>
     <string name="vibrate_note">Un breve tocco per ogni cambio di punteggio, freccetta e turno, così puoi contare senza guardare. Segue l'impostazione di vibrazione al tocco del telefono.</string>
     <string name="vibrate_on_taps">Vibra ai tocchi</string>
+    <string name="view_result">Rivedi il risultato</string>
     <string name="visit_caps">VISITA</string>
     <string name="volleyball">Pallavolo</string>
     <string name="volleyball_rules_note">Set a 25, con due di scarto; il set decisivo a 15. Chi vince lo scambio batte.</string>

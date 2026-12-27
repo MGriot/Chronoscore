@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.chronoscore.engine.GameAction
+import io.chronoscore.engine.outcome
 import io.chronoscore.model.GamePreset
 import io.chronoscore.model.GameSession
 import io.chronoscore.model.SessionSummary
@@ -51,7 +52,11 @@ fun StartDialog(
     quickStarts: List<GamePreset> = emptyList(),
     onQuickStart: (GameAction.NewGame) -> Unit = {},
     onCustomize: (GamePreset?) -> Unit = { onNewGame() },
+    /** The last match is decided: there is nothing to continue, only its recap to look at. */
+    onViewResult: () -> Unit = onContinue,
 ) {
+    val over = session.outcome().finished
+    val openMatch = if (over) onViewResult else onContinue
     val c = ChronoTheme.colors
     // Dismissing keeps the match on the table, same as Continue.
     DialogFrame("Chronoscore", onContinue, maxWidth = 420.dp) {
@@ -62,21 +67,21 @@ fun StartDialog(
                 .clip(ChronoShapes.dialog)
                 .background(c.raised)
                 .border(1.dp, c.outline, ChronoShapes.dialog)
-                .clickable(onClick = onContinue)
+                .clickable(onClick = openMatch)
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(session.gameName?.let { builtInName(it) } ?: stringResource(Res.string.no_game), style = ChronoTheme.type.body, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Note(session.players.joinToString(", ") { it.name })
             Note(
-                stringResource(Res.string.round_n, session.round) +
+                (if (over) stringResource(Res.string.match_over) else stringResource(Res.string.round_n, session.round)) +
                     (summary?.let { (" " + stringResource(Res.string.last_played_suffix, formatDateTime(it.updatedAt))) } ?: ""),
             )
         }
         Pill(
-            stringResource(Res.string.continue_action), Modifier.fillMaxWidth(), style = PillStyle.PRIMARY,
-            leadingIcon = ChronoIcons.Play, trailingIcon = ChronoIcons.ArrowRight, textAlign = TextAlign.Start,
-            onClick = onContinue,
+            stringResource(if (over) Res.string.view_result else Res.string.continue_action), Modifier.fillMaxWidth(), style = PillStyle.PRIMARY,
+            leadingIcon = if (over) ChronoIcons.Trophy else ChronoIcons.Play, trailingIcon = ChronoIcons.ArrowRight, textAlign = TextAlign.Start,
+            onClick = openMatch,
         )
 
         SectionLabel(stringResource(Res.string.quick_start))

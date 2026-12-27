@@ -20,6 +20,7 @@
     <string name="apply">Apply</string>
     <string name="around_the_clock_note">Hit 1 to 20 in order, then the bull. Any ring counts as one hit.</string>
     <string name="avg_caps">AVG</string>
+    <string name="back_to_home">Back to Home</string>
     <string name="backspace">Backspace</string>
     <string name="backup">Backup</string>
     <string name="backup_imported">Matches imported: %1$s, presets: %2$s, saved players: %3$s.</string>
@@ -58,6 +59,7 @@
     <string name="change_network">Change</string>
     <string name="change_setup">Change setup</string>
     <string name="changed_suffix">· changed</string>
+    <string name="changes">Changes</string>
     <string name="chart_hint">Tap or drag across the chart to read a round.</string>
     <string name="checkout_caps">OUT %</string>
     <string name="clean_200">Clean ×200</string>
@@ -146,6 +148,7 @@
     <string name="edit_named">Edit %1$s</string>
     <string name="edit_seat">Edit seat</string>
     <string name="empty_box">empty</string>
+    <string name="end_match">End</string>
     <string name="end_turn">End turn</string>
     <string name="enter_a_value">Enter a value</string>
     <string name="enter_counter">Enter %1$s</string>
@@ -160,6 +163,7 @@
     <string name="first_player_result">First player → %1$s</string>
     <string name="flip_180">Flip 180°</string>
     <string name="flip_coin">Flip coin</string>
+    <string name="frame_n">Frame %1$s</string>
     <string name="frame_speech">Frame %1$s: %2$s</string>
     <string name="frames">Frames</string>
     <string name="game">Game</string>
@@ -194,6 +198,7 @@
     <string name="image_not_saved">Image not saved.</string>
     <string name="image_saved">Image saved.</string>
     <string name="import">Import</string>
+    <string name="in_progress">in progress</string>
     <string name="in_this_match">In this match</string>
     <string name="increase">Increase</string>
     <string name="increase_counter">Increase %1$s%2$s</string>
@@ -243,10 +248,13 @@
     <string name="match_clock_note">Total time for the match, with pause and resume.</string>
     <string name="match_clock_running">Match clock running</string>
     <string name="match_log">Match log</string>
+    <string name="match_n">Match %1$s</string>
     <string name="match_options">Match options</string>
     <string name="match_options_row">Match options · %1$s</string>
+    <string name="match_over">Match over</string>
     <string name="match_tie_break">Match tie-break</string>
     <string name="match_tie_break_note">The deciding set is one tie-break to 10 points.</string>
+    <string name="matches_head">Matches</string>
     <string name="menu">Menu</string>
     <string name="minus_one_min">−1 min</string>
     <string name="miss">Miss</string>
@@ -326,6 +334,7 @@
     <string name="not_bowled">not bowled</string>
     <string name="not_opened_note">Not opened costs a flat 100.</string>
     <string name="nothing_imported">Nothing imported.</string>
+    <string name="nothing_scored_yet">Nothing scored yet.</string>
     <string name="of_n_caps">OF %1$s</string>
     <string name="off">Off</string>
     <string name="on_for_some_seats">On for some seats</string>
@@ -346,6 +355,7 @@
     <string name="out_below_note">Seats at or below this score are out. The last seat standing wins.</string>
     <string name="out_of_time_caps">OUT OF TIME</string>
     <string name="outer_bull_25">Outer bull, 25</string>
+    <string name="overall">Overall</string>
     <string name="overtime">Overtime</string>
     <string name="pass_the_deal">Pass the deal</string>
     <string name="pass_the_deal_note">A dealer badge moves one seat on each round. With the turn tracker, each round starts with the seat after the dealer.</string>
@@ -363,6 +373,7 @@
     <string name="plus_one_min">+1 min</string>
     <string name="point_to">Point to %1$s</string>
     <string name="points_for_round">Points for %1$s, round %2$s</string>
+    <string name="points_in_all">%1$s points</string>
     <string name="points_this_hand">Points this hand</string>
     <string name="pozzetto_note">−100 if not.</string>
     <string name="preset_changed_note">Changed from the preset. The changes apply to this game only unless you save them below.</string>
@@ -382,6 +393,7 @@
     <string name="quick_start_note">Tap to start with the players at the table. Long-press to change the setup first.</string>
     <string name="rally_tap_note">Tap the side that won each point. Before the first point, tap SERVE to pick who serves first.</string>
     <string name="rally_two_sides">A set sport is played between two sides. Add a seat from the menu.</string>
+    <string name="recap">Recap</string>
     <string name="recent">Recent</string>
     <string name="record_by">by %1$s</string>
     <string name="record_highest_score">Highest score</string>
@@ -411,6 +423,7 @@
     <string name="roll">Roll</string>
     <string name="rolled_d">Rolled d%1$s</string>
     <string name="rotate_by">Rotate %1$s°</string>
+    <string name="round_by_round">Round by round</string>
     <string name="round_limit">Round limit</string>
     <string name="round_limit_note">End the match after a set number of rounds; the best score left wins. Rounds advance with Next round, or after the last seat's turn.</string>
     <string name="round_n">Round %1$s</string>
@@ -477,6 +490,7 @@
     <string name="short_poison">PSN</string>
     <string name="short_treasure">TRSR</string>
     <string name="show_counter">Show %1$s on the table</string>
+    <string name="show_rounds_of">Show the rounds of %1$s</string>
     <string name="shown_as">Shows up as: %1$s</string>
     <string name="side_wins">%1$s wins</string>
     <string name="spare_pins">Spare, %1$s</string>
@@ -497,6 +511,7 @@
     <string name="start_new_game">Start new game</string>
     <string name="start_score_suffix">· start %1$s</string>
     <string name="started_at">· started %1$s</string>
+    <string name="starting_points">Start</string>
     <string name="starting_score">Starting score</string>
     <string name="stats_count_toward">Stats for this seat count toward %1$s.</string>
     <string name="step_game">1 · Game</string>
@@ -551,6 +566,7 @@
     <string name="tag_yours">YOURS</string>
     <string name="tails">Tails</string>
     <string name="tap_entry_note">Tap an entry to correct or delete it.</string>
+    <string name="tap_match_note">Tap a match to see its rounds.</string>
     <string name="tap_step">Tap step</string>
     <string name="tap_step_note">How much one tap adds or takes away, e.g. 5 for Burraco or 10 for Uno. Holding repeats it, then goes five steps at a time.</string>
     <string name="tap_to_confirm">Tap to confirm</string>
@@ -614,6 +630,7 @@
     <string name="use_wifi">Use Wi-Fi</string>
     <string name="vibrate_note">A short tick for each score change, dart and turn, so you can count without looking. Follows the phone's own touch vibration setting.</string>
     <string name="vibrate_on_taps">Vibrate on taps</string>
+    <string name="view_result">View the result</string>
     <string name="visit_caps">VISIT</string>
     <string name="volleyball">Volleyball</string>
     <string name="volleyball_rules_note">Sets to 25, two clear; the deciding set to 15. The side that wins a rally serves.</string>

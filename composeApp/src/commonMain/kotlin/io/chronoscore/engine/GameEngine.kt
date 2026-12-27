@@ -295,9 +295,10 @@ class GameEngine(
             // Tap steps belong to a game (Uno counts in tens), so they carry over only into the same game.
             val sameGame = fresh.gameName.equals(session.gameName, ignoreCase = true)
             // Keep names, colors, profiles and (unless counters were given) counter layout for seats that carry over.
-            fresh.copy(players = fresh.players.map { p ->
+            val players = fresh.players.map { p ->
                 val old = session.players.getOrNull(p.seatIndex)
                 val carried = if (old == null) p else p.copy(
+                    id = if (action.sameSeries) old.id else p.id,
                     name = old.name,
                     colorHex = old.colorHex,
                     rotation = old.rotation,
@@ -319,7 +320,12 @@ class GameEngine(
                         members = List(teamSize) { TeamMember("Player ${p.seatIndex * teamSize + it + 1}") },
                     )
                 }
-            })
+            }
+            fresh.copy(
+                players = players,
+                activePlayerId = fresh.activePlayerId?.let { players.first().id },
+                seriesId = if (action.sameSeries) session.seriesKey else null,
+            )
         }
     }
 

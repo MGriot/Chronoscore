@@ -1,0 +1,4 @@
+• Fine chiude una partita vinta: il riepilogo mostra il vincitore, ogni round e i totali, poi si torna alla Home
+• Scheda Riepilogo nel registro, con ogni round, set o frame e il grafico dei punti
+• Le rivincite giocate di fila contano come una serie, con vittorie e punti di ciascuno
+• Guida e README in italiano

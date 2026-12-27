@@ -169,41 +169,70 @@ private fun DayNightChip(day: Boolean, showText: Boolean) {
     }
 }
 
-/**
- * "Mara wins" (or a draw) once the win rule decides the match. It takes the turn bar's place,
- * with Rematch (same setup and players) and New game, so a finished match isn't a dead end.
- */
+/** "Mara wins", "Mara & Theo tie" or a draw. */
 @Composable
-fun ResultBanner(session: GameSession, outcome: Outcome, onRematch: () -> Unit, onNewGame: () -> Unit, onShare: (() -> Unit)? = null) {
-    if (!outcome.finished) return
-    val c = ChronoTheme.colors
+internal fun resultHeadline(session: GameSession, outcome: Outcome): String {
     val winners = outcome.winners.mapNotNull(session::player)
-    val text = when (winners.size) {
+    return when (winners.size) {
         0 -> stringResource(Res.string.draw_nobody)
         1 -> stringResource(Res.string.named_wins, winners[0].name)
         else -> winners.joinToString(" & ") { it.name } + (" " + stringResource(Res.string.tie_suffix))
     }
-    val accent = winners.singleOrNull()?.colorHex?.let(::parseHex)
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
-        val narrow = maxWidth < 360.dp
-        Row(
-            Modifier.widthIn(max = 520.dp).fillMaxWidth()
-                .clip(ChronoShapes.hub).background(c.surface).border(1.dp, accent ?: c.outline, ChronoShapes.hub)
-                .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+}
+
+/**
+ * "Mara wins" (or a draw) once the win rule decides the match. It takes the turn bar's place,
+ * with Rematch (same setup and players), End (the recap, then Home) and New game, so a finished
+ * match isn't a dead end.
+ */
+@Composable
+fun ResultBanner(
+    session: GameSession,
+    outcome: Outcome,
+    onRematch: () -> Unit,
+    onEnd: () -> Unit,
+    onNewGame: () -> Unit,
+    onShare: (() -> Unit)? = null,
+) {
+    if (!outcome.finished) return
+    val c = ChronoTheme.colors
+    val accent = outcome.winners.singleOrNull()?.let(session::player)?.colorHex?.let(::parseHex)
+    val headline = @Composable { modifier: Modifier ->
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             Icon(ChronoIcons.Trophy, null, Modifier.size(20.dp), tint = accent ?: c.text)
             Spacer(Modifier.width(8.dp))
             Text(
-                text, style = ChronoTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.text,
+                resultHeadline(session, outcome), style = ChronoTheme.type.body.copy(fontWeight = FontWeight.SemiBold), color = c.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             onShare?.let { IconTap(ChronoIcons.Share, stringResource(Res.string.share_result), onClick = it) }
-            // On phones New game shrinks to an icon, so the winner's name keeps the room.
-            if (narrow) IconTap(ChronoIcons.Plus, stringResource(Res.string.new_game), onClick = onNewGame)
-            else Pill(stringResource(Res.string.new_game), onClick = onNewGame)
-            Spacer(Modifier.width(4.dp))
-            Pill(stringResource(Res.string.rematch), style = PillStyle.PRIMARY, onClick = onRematch)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
+        val frame = Modifier.widthIn(max = 560.dp).fillMaxWidth()
+            .clip(ChronoShapes.hub).background(c.surface).border(1.dp, accent ?: c.outline, ChronoShapes.hub)
+            .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+        if (maxWidth < 480.dp) {
+            // On phones the actions take a second line, so the winner's name keeps the room.
+            Column(frame) {
+                headline(Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth().padding(end = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconTap(ChronoIcons.Plus, stringResource(Res.string.new_game), onClick = onNewGame)
+                    Spacer(Modifier.width(4.dp))
+                    Pill(stringResource(Res.string.end_match), Modifier.weight(1f), onClick = onEnd)
+                    Spacer(Modifier.width(8.dp))
+                    Pill(stringResource(Res.string.rematch), Modifier.weight(1f), style = PillStyle.PRIMARY, onClick = onRematch)
+                }
+            }
+        } else {
+            Row(frame.padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                headline(Modifier.weight(1f))
+                Pill(stringResource(Res.string.new_game), onClick = onNewGame)
+                Spacer(Modifier.width(4.dp))
+                Pill(stringResource(Res.string.end_match), onClick = onEnd)
+                Spacer(Modifier.width(4.dp))
+                Pill(stringResource(Res.string.rematch), style = PillStyle.PRIMARY, onClick = onRematch)
+            }
         }
     }
 }

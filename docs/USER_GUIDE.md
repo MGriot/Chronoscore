@@ -2,7 +2,7 @@
 
 Chronoscore keeps score on one shared screen. Put the device in the middle of the table, or pass it around. Everything stays on the device: there's no account, no sync and no server. Other phones can follow along on a [party table](#party-tables), and only then does Chronoscore use Wi-Fi or Bluetooth.
 
-For the full illustrated guide, open **[docs/guide/index.html](guide/index.html)** in a browser.
+For the full illustrated guide, open the **[HTML guide](https://mgriot.github.io/Chronoscore/guide/)** (also in **[Italian](https://mgriot.github.io/Chronoscore/guide/it.html)**), or `docs/guide/index.html` in a browser.
 
 Everything new in 1.1 (turns, timers, win rules, presets, round sheet, MTG extras, stats and backups) is an **optional per-match setting**. With all of it off, the table works exactly like 1.0.
 
@@ -127,12 +127,13 @@ Seats that are out are dimmed but stay editable from their editor. Results are w
 #### Result rules and marks
 
 - **Result rules** (in Match options and New game) turn a score into a result: *If a seat's score is = / ≤ / ≥ / < / > a value → Winner or Loser*. For example, **0 points = loser**. A Loser is out; a Winner ends the match. Rules are saved with presets.
-- **Edit seat → Auto / Winner / Loser** marks a whole seat by hand, and overrides the rules. **Auto** hands the call back to them.
+- **Edit seat → Auto / Winner / Out** marks a whole seat by hand, and overrides the rules. **Auto** hands the call back to them.
 - On a team seat, each member also has **Seat / Winner / Loser**. A marked member shows ✓ or ✗ next to their name, and Stats count that result for them instead of the team's. Hand-set marks are not part of Undo; set them back to Auto or Seat.
 
 When the match is decided, the **result bar** names the winner and offers:
 
-- **Rematch:** the same game, players and options, with scores back to the start. One tap.
+- **Rematch:** the same game, players and options, with scores back to the start. One tap. Matches played this way count as one series in the [recap](#match-log).
+- **End:** shows the recap (winner, every round, and the overall score after rematches). **Back to Home** leaves the match; × goes back to the table.
 - **New game** (**+** on a phone): opens the [New game](#new-game) setup.
 
 ### Round sheet
@@ -295,11 +296,26 @@ Each seat shows its preview as *old → new*. Seats the change leaves as they ar
 
 ## Match log
 
-<img src="images/dialog-log.png" width="320" alt="Match log">
+<p>
+  <img src="images/dialog-recap.png" width="320" alt="Recap of three matches">
+  <img src="images/dialog-log.png" width="320" alt="Match log, Changes tab">
+</p>
+
+The log has two tabs. It opens on **Changes** while you play and on **Recap** once the match is decided.
+
+### Recap
+
+- **Overall** (after a Rematch): each player's wins across the matches played in a row, and their points where adding them up makes sense (games that start from 0; not life totals, X01 or sets).
+- **Matches** (after a Rematch): one row per match with the final scores and the winner. Tap a match to see its rounds below.
+- **Round by round:** what each seat scored in every round, with the total. Set sports list sets, bowling frames, score sheets categories; darts show the [darts table](#darts).
+
+Only matches started with **Rematch** are joined; a new game, or the same game started from Home, begins a new series.
+
+### Changes
 
 Every change is listed under its round, with the player, what changed, the change (green for up, red for down) and the resulting value. Darts over several legs group it by leg and round.
 
-From round 2, **Score by round** charts every seat's score at the end of each round, one line in each seat's colour. The legend names every seat with its score; tap or drag across the chart to read the scores after any round. The list under it is the same data as a table.
+From round 2, **Score by round** (in the Recap tab) charts every seat's score at the end of each round, one line in each seat's colour. The legend names every seat with its score; tap or drag across the chart to read the scores after any round. The round by round table above it has the same data.
 
 - **Next round →** starts a new round. With the turn tracker on it is hidden, because passing the last seat's turn already moves the round on.
 - **Undo** reverts the most recent entry, and **Redo** puts it back.
