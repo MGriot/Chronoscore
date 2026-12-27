@@ -1,0 +1,4 @@
+• End a won match: a recap shows the winner, every round and the totals, then back to Home
+• Recap tab in the match log, with every round, set or frame and the score chart
+• Rematches played in a row count as a series, with wins and points per player
+• Guide and README in Italian

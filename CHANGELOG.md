@@ -6,6 +6,8 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-27
+
 ### Added
 
 - **End** in the result bar closes a decided match: a recap with the winner, every round and the overall score, then back to Home.
@@ -133,7 +135,8 @@ The release workflow publishes the section that matches the tag (`## [1.5.0]` fo
 
 - First release: 1–8 seats on one screen, tap to count, counters, keypad, dice and coin, match log with undo, saved matches.
 
-[Unreleased]: https://github.com/MGriot/Chronoscore/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/MGriot/Chronoscore/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/MGriot/Chronoscore/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/MGriot/Chronoscore/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/MGriot/Chronoscore/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/MGriot/Chronoscore/compare/v1.4.0...v1.4.1

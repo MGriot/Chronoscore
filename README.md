@@ -31,11 +31,11 @@ Get the latest build from [**Releases**](https://github.com/MGriot/Chronoscore/r
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| Android 7.0+ | `Chronoscore-1.5.0.apk` | Signed release build. Allow installs from your browser or file manager, then open the file. Updating keeps all your matches. |
-| Windows x64 | `Chronoscore-1.5.0.exe` | Installer with its own Java runtime, so you don't need Java. Adds Chronoscore to the Start menu. |
-| Windows x64 (portable) | `Chronoscore-windows-x64-1.5.0.jar` | Needs Java 17+. Run it with `java -jar Chronoscore-windows-x64-1.5.0.jar`. |
-| Linux x64 (Debian, Ubuntu) | `chronoscore_1.5.0-1_amd64.deb` | Install it with `sudo apt install ./chronoscore_1.5.0-1_amd64.deb`. |
-| Linux x64 (portable) | `Chronoscore-linux-x64-1.5.0.jar` | Needs Java 17+. |
+| Android 7.0+ | `Chronoscore-1.6.0.apk` | Signed release build. Allow installs from your browser or file manager, then open the file. Updating keeps all your matches. |
+| Windows x64 | `Chronoscore-1.6.0.exe` | Installer with its own Java runtime, so you don't need Java. Adds Chronoscore to the Start menu. |
+| Windows x64 (portable) | `Chronoscore-windows-x64-1.6.0.jar` | Needs Java 17+. Run it with `java -jar Chronoscore-windows-x64-1.6.0.jar`. |
+| Linux x64 (Debian, Ubuntu) | `chronoscore_1.6.0-1_amd64.deb` | Install it with `sudo apt install ./chronoscore_1.6.0-1_amd64.deb`. |
+| Linux x64 (portable) | `Chronoscore-linux-x64-1.6.0.jar` | Needs Java 17+. |
 
 For other Linux packages, build from source (see below).
 
@@ -57,7 +57,7 @@ Everything beyond plain counting is optional and set per match. With every optio
 - **Turn tracker** with rounds, and a dealer badge that passes each round.
 - **Timers:** a match clock, seat timers and a turn limit, or a **chess clock** for 1–8 seats with an increment or delay.
 - **Win rules:** first to a target, out below or above a score, a round limit, and rules such as *0 points = loser*.
-- **Ending a match** (after 1.5.0): **End** shows a recap with the winner, every round and the totals. **Rematch** starts again in one tap, and matches played in a row count as a series with an overall score.
+- **Ending a match**: **End** shows a recap with the winner, every round and the totals. **Rematch** starts again in one tap, and matches played in a row count as a series with an overall score.
 
 ### Games with their own scoring
 
@@ -76,7 +76,7 @@ Everything beyond plain counting is optional and set per match. With every optio
 
 ### History and stats
 
-- **Match log:** a **Recap** tab with every round, the totals and a chart (after 1.5.0), and a **Changes** tab where any entry can be corrected or deleted. Undo and redo work throughout.
+- **Match log:** a **Recap** tab with every round, the totals and a chart, and a **Changes** tab where any entry can be corrected or deleted. Undo and redo work throughout.
 - **Saved matches**, grouped by game. Any match can be continued.
 - **Players & stats:** wins, averages, head to head and records.
 - **Backups** as a JSON file, and CSV export of a match.

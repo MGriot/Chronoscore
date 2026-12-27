@@ -30,11 +30,11 @@ Scarica l'ultima versione dalle [**Release**](https://github.com/MGriot/Chronosc
 
 | Piattaforma | File | Note |
 | --- | --- | --- |
-| Android 7.0+ | `Chronoscore-1.5.0.apk` | Versione firmata. Consenti l'installazione dal browser o dal gestore file, poi apri il file. Gli aggiornamenti conservano tutte le partite. |
-| Windows x64 | `Chronoscore-1.5.0.exe` | Programma di installazione con il suo runtime Java: non serve avere Java. Aggiunge Chronoscore al menu Start. |
-| Windows x64 (portatile) | `Chronoscore-windows-x64-1.5.0.jar` | Richiede Java 17+. Avvialo con `java -jar Chronoscore-windows-x64-1.5.0.jar`. |
-| Linux x64 (Debian, Ubuntu) | `chronoscore_1.5.0-1_amd64.deb` | Installalo con `sudo apt install ./chronoscore_1.5.0-1_amd64.deb`. |
-| Linux x64 (portatile) | `Chronoscore-linux-x64-1.5.0.jar` | Richiede Java 17+. |
+| Android 7.0+ | `Chronoscore-1.6.0.apk` | Versione firmata. Consenti l'installazione dal browser o dal gestore file, poi apri il file. Gli aggiornamenti conservano tutte le partite. |
+| Windows x64 | `Chronoscore-1.6.0.exe` | Programma di installazione con il suo runtime Java: non serve avere Java. Aggiunge Chronoscore al menu Start. |
+| Windows x64 (portatile) | `Chronoscore-windows-x64-1.6.0.jar` | Richiede Java 17+. Avvialo con `java -jar Chronoscore-windows-x64-1.6.0.jar`. |
+| Linux x64 (Debian, Ubuntu) | `chronoscore_1.6.0-1_amd64.deb` | Installalo con `sudo apt install ./chronoscore_1.6.0-1_amd64.deb`. |
+| Linux x64 (portatile) | `Chronoscore-linux-x64-1.6.0.jar` | Richiede Java 17+. |
 
 Per altri pacchetti Linux, compila dai sorgenti (vedi sotto).
 
@@ -56,7 +56,7 @@ Tutto quello che va oltre il semplice conteggio è facoltativo e si imposta part
 - **Turni** con i round, e il segnalino del mazziere che passa a ogni round.
 - **Tempo:** cronometro della partita, timer dei posti e limite di turno, oppure un **orologio da scacchi** da 1 a 8 posti con incremento o ritardo.
 - **Regole di vittoria:** primo a un obiettivo, fuori sotto o sopra un punteggio, limite di round, e regole come *0 punti = perdente*.
-- **Fine della partita** (dopo la 1.5.0): **Fine** mostra un riepilogo con il vincitore, ogni round e i totali. **Rivincita** fa ripartire il gioco con un tocco, e le partite giocate di fila contano come una serie con un totale generale.
+- **Fine della partita**: **Fine** mostra un riepilogo con il vincitore, ogni round e i totali. **Rivincita** fa ripartire il gioco con un tocco, e le partite giocate di fila contano come una serie con un totale generale.
 
 ### Giochi con il loro punteggio
 
@@ -75,7 +75,7 @@ Tutto quello che va oltre il semplice conteggio è facoltativo e si imposta part
 
 ### Storico e statistiche
 
-- **Registro della partita:** la scheda **Riepilogo** con ogni round, i totali e un grafico (dopo la 1.5.0), e la scheda **Modifiche**, dove ogni voce si può correggere o eliminare. Annulla e Ripeti valgono ovunque.
+- **Registro della partita:** la scheda **Riepilogo** con ogni round, i totali e un grafico, e la scheda **Modifiche**, dove ogni voce si può correggere o eliminare. Annulla e Ripeti valgono ovunque.
 - **Partite salvate**, raggruppate per gioco. Ognuna si può riprendere.
 - **Giocatori e statistiche:** vittorie, medie, testa a testa e record.
 - **Backup** in un file JSON, ed esportazione di una partita in CSV.
